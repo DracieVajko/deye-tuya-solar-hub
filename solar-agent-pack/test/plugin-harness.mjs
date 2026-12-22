@@ -81,7 +81,10 @@ for (const [tool, args] of [
   ['list_devices', {}],
   ['get_device', { device_id: 'demo-inverter' }],
   ['get_energy_history', { metric: 'pv_power', hours: 1 }],
-  ['get_source_health', {}]
+  ['get_source_health', {}],
+  ['get_energy_report', { hours: 1, metrics: 'pv_power' }],
+  ['get_recent_logs', { limit: 5 }],
+  ['get_ai_skills', {}]
 ]) {
   const reply = await call(tool, args);
   report(tool, reply && reply.ok === true, reply && reply.result ? (reply.result.summary || '').split('\n')[0] : JSON.stringify(reply));
@@ -98,5 +101,8 @@ const refused = await call('set_device_property', {
 report('set_device_property without confirm is refused',
   refused && refused.ok === false && refused.errorCode === 'CONFIRM_REQUIRED',
   JSON.stringify(refused));
+
+const badChat = await call('chat_energy_agent', {});
+report('chat_energy_agent validates message', badChat && badChat.ok === false && badChat.errorCode === 'INVALID_ARGS', JSON.stringify(badChat));
 
 process.exit(failures === 0 ? 0 : 1);

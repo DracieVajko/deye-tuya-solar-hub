@@ -1,0 +1,54 @@
+# UI Test Report — Deye & Tuya Solar Hub 1.0.0 / Cindy plugin 1.0.0
+
+Date: 2026-12-22
+Public snapshot tested: 1.0.0 unified release (hub 1.0.0 / plugin 1.0.0)
+Scope: standalone Web UI (`solar-hub-rs/crates/solar-hub/src/web/index.html`), Cindy plugin panel/settings (`solar-agent-pack/cindy`), live Raspberry Pi hub read-only smoke.
+
+## Tools and environment
+
+- Playwright 1.66.1 (Chromium, Firefox, WebKit installed locally)
+- `@axe-core/playwright` — WCAG 2.2 AA tags (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`)
+- Rust `cargo test --workspace` (79 tests)
+- Cindy plugin harness `solar-agent-pack/test/plugin-harness.mjs` (11 checks)
+- Cindy plugin pack preflight `ghost_forge_pack --intent check` (1.0.0)
+- Targets: demo hub `http://127.0.0.1:18787`; live Pi `http://<pi-tailnet>:8787` read-only smoke (address intentionally not recorded in this public-facing report).
+
+## Results
+
+| Suite | Result |
+|---|---|
+| Playwright UI suite — Chromium | **34/34 passed** |
+| Playwright UI suite — Firefox | **34/34 passed** |
+| Playwright UI suite — WebKit | **34/34 passed** |
+| Axe WCAG 2.2 AA — dashboard, history, activity, widget dialog, plugin panel, plugin settings | **0 violations** |
+| Rust workspace tests | **79/79 passed** (40 core + 19 connectors + 20 hub) |
+| Plugin harness | **11/11 passed** |
+| Plugin preflight | version `1.0.0`, installed via ghost_forge_install (updated) |
+| Live Pi read-only smoke | version `1.0.0`, status ok, 15 devices, 0 horizontal overflow at 390/768/1440 px, axe 0 violations, 4 history chart cards, 12 range options, zoom 1× → 2× |
+| Keyboard pass (live UI) | Tab traversal reaches nav links, language select, Refresh with visible `solid 2px` outline |
+| Load smoke (live Pi) | first `.card` rendered in 1367 ms |
+
+### Covered behaviour
+
+- Overview cards, energy flow, system summary, configurable widgets, drag/drop ordering
+- Devices tab: 3-column grid, labeled toolbar, room edit, custom type tags, sorting, hide/restore, collapsible offline section, quick switch, full filterable Tuya DP dialog
+- Automation: policy CRUD, templates, custom roles
+- History: charts, totals, 1 h–365 d range + custom hours, zoom 1×–16×, scrollable log, CSV button
+- Activity: sources, events, system logs with level filter
+- Advisor: chat bubbles/suggestions/clear, Agent mode confirmation and action execution, skills panel
+- Settings: language switch, credentials/AI/MQTT/safety forms, model picker, update panel
+- UI language switching (Slovak, Arabic RTL, English) and dark/light theme
+- Responsive overflow: 390 / 640 / 768 / 1280 / 1920 px and RTL; plugin panel/settings 320 / 390 px
+- 1.0.0 parity: plugin panel now mirrors hub history charts (6 h / 24 h / 7 d, hover + keyboard tooltip) and Errors & logs with localized `[CODE]` messages; plugin tools `get_energy_report`, `chat_energy_agent`, `get_ai_skills` mirror `/api/v1/energy/report`, `/api/v1/ai/chat`, `/api/v1/ai/skills`.
+
+## Visual checks
+
+Evidence screenshots were generated from the demo hub (simulated data only): `solar-agent-pack/screenshots/dashboard-1280.png`, `solar-agent-pack/screenshots/plugin-panel-320.png`. Screenshots containing local LAN examples were removed in 0.5.5. Live UI screenshots were inspected during the pass; the earlier Devices tab collapse bug and the oversized/empty Offline panel were fixed and confirmed.
+
+## Gaps / not tested
+
+- Lighthouse CI not available in this environment (not installed); no performance score recorded beyond the load smoke above.
+- Manual screen-reader passes (NVDA/VoiceOver/TalkBack) were not performed.
+- Native mobile apps (Android/iOS/desktop packaging) do not exist in this project; only web + Cindy plugin pages apply.
+- Real mobile hardware/browser cloud (BrowserStack) was not used; automated mobile viewports and Firefox/WebKit were used instead.
+- Live Pi Agent command execution was not triggered during smoke (read-only checks only) to avoid controlling real devices; Agent execution is covered against the demo hub (`dry_run` safety).

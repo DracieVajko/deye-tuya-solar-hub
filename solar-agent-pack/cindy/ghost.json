@@ -4,8 +4,8 @@
   "name": "Deye & Tuya Solar Hub",
   "description": "Deye hybrid inverter + Tuya smart devices through a local Solar Hub: live PV/grid/battery data, Tuya devices, Deye settings and TOU schedule, automation policies, AI model picker and validated, audited commands. Extensible to more data sources via hub connectors.",
   "whenToUse": "When the user asks about their Deye hybrid inverter, solar production, battery state, grid import/export, home consumption, Tuya smart devices, Deye settings/TOU schedule, energy automation policies, or wants to switch/configure an energy device safely.",
-  "version": "0.8.3",
-  "releaseNotes": "Deye & Tuya Solar Hub 0.8.3: new get_recent_logs tool gives agents immediate access to recent hub logs, errors/warnings, events and command audit; pairs with hub 0.5.6 localized error codes, copyable raw details and agent diagnostics context.",
+  "version": "1.0.0",
+  "releaseNotes": "Deye & Tuya Solar Hub 1.0.0 (unified version with standalone hub 1.0.0): panel now includes 6h/24h/7d history charts with hover/keyboard inspection and a Recent errors & logs panel; new agent tools get_energy_report, chat_energy_agent and get_ai_skills beside get_recent_logs; localized code-prefixed errors with copyable raw detail in panel/settings; matches standalone hub diagnostics, agent and chart features.",
   "minCindyVersion": "0.1.180",
   "entry": "main.js",
   "launch": "on-demand",
@@ -330,6 +330,82 @@
             "description": "Include recent command audit entries (default true)."
           }
         }
+      }
+    },
+    {
+      "name": "get_energy_report",
+      "description": "Read aggregated energy history report from the hub (downsampled series + min/max/avg/latest stats + production/consumption/import/export totals). Useful for charts and trend questions.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "hours": {
+            "type": "integer",
+            "title": "Hours",
+            "minimum": 1,
+            "maximum": 8760,
+            "description": "History window in hours (default 24)."
+          },
+          "metrics": {
+            "type": "string",
+            "title": "Metrics",
+            "description": "Comma-separated canonical metrics (default pv_power, load_power, grid_power, battery_soc, battery_power, energy totals)."
+          }
+        }
+      }
+    },
+    {
+      "name": "chat_energy_agent",
+      "description": "Talk to the hub energy advisor in chat or agent mode. Chat gives advice; agent can plan/execute device commands, automation templates and UI actions through the safety gate (requires confirm=true for writes). Agent context includes recent hub logs, events, command audit and client errors.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "User prompt or question."
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode",
+            "enum": [
+              "chat",
+              "agent"
+            ],
+            "description": "chat = advisory; agent = may execute actions after confirmation."
+          },
+          "confirm": {
+            "type": "boolean",
+            "title": "Confirm actions",
+            "description": "Set true only after the user agrees to execute planned actions."
+          },
+          "history": {
+            "type": "array",
+            "title": "History",
+            "items": {
+              "type": "object"
+            },
+            "description": "Optional prior messages [{role, content}]."
+          },
+          "client_errors": {
+            "type": "array",
+            "title": "Recent UI errors",
+            "items": {
+              "type": "string"
+            },
+            "description": "Optional recent UI/API error details."
+          }
+        },
+        "required": [
+          "message"
+        ]
+      }
+    },
+    {
+      "name": "get_ai_skills",
+      "description": "Read the advisor/agent built-in skill, safety rules, modes and automation templates used by the hub.",
+      "parameters": {
+        "type": "object",
+        "properties": {}
       }
     }
   ],

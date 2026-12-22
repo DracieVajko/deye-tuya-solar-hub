@@ -294,7 +294,7 @@ impl Store {
     ) -> Result<Vec<HistoryPoint>> {
         let conn = self.conn()?;
         let mut stmt = conn.prepare(
-            "SELECT ts, value FROM measurements
+            "SELECT ts, AVG(value) AS value FROM measurements
              WHERE metric = ?1
                AND (?2 IS NULL OR device_id = ?2)
                AND (
@@ -304,6 +304,7 @@ impl Store {
                )
                AND (?3 IS NULL OR ts >= ?3)
                AND (?4 IS NULL OR ts <= ?4)
+             GROUP BY ts
              ORDER BY ts DESC LIMIT ?5",
         )?;
         let rows = stmt.query_map(
@@ -769,6 +770,23 @@ mod tests {
         assert_eq!(latest[0].unit, MetricUnit::Watt);
         let overview = store.overview(300).unwrap();
         assert_eq!(overview.values["pv_power"].unit, "W");
+    }
+
+    #[test]
+    fn history_collapses_same_timestamp_rows() {
+        let store = Store::open_memory().unwrap();
+        let mut a = sample();
+        let mut b = sample();
+        b.value = 900.0;
+        a.device_id = "deye-a".into();
+        b.device_id = "deye-b".into();
+        a.ts = b.ts;
+        store.insert_measurements(&[a, b]).unwrap();
+        let points = store
+            .history(None, "pv_power", None, None, 100)
+            .unwrap();
+        assert_eq!(points.len(), 1);
+        assert!((points[0].value - 1067.0).abs() < 1e-9);
     }
 
 }

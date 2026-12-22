@@ -55,6 +55,28 @@
   .kv { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; font-size: 12px; margin-bottom: 10px; }
   .kv .k { color: var(--text-secondary, #666); }
   .kv .v { font-weight: 600; text-align: right; }
+
+  .range-buttons { display: flex; gap: 4px; }
+  .range-buttons button { padding: 2px 7px; font-size: 11px; }
+  .range-buttons button[aria-pressed="true"] { background: var(--accent-soft, #ccfbf1); border-color: var(--accent, #0f766e); font-weight: 600; }
+  .chart-grid { display: flex; flex-direction: column; gap: 8px; }
+  .chart-card { border: 1px solid var(--border-default, #e4e4e0); border-radius: 10px; padding: 8px; background: var(--surface, rgba(255,255,255,.6)); position: relative; }
+  .chart-card h3 { margin: 0 0 2px; font-size: 11px; color: var(--text-secondary, #666); font-weight: 600; }
+  .chart-meta { font-size: 10px; color: var(--text-secondary, #666); margin-bottom: 4px; }
+  svg.chart { width: 100%; height: auto; display: block; outline: none; }
+  .chart-card:focus-visible { outline: 2px solid var(--accent, #0f766e); outline-offset: 1px; }
+  .chart-cursor-line { stroke: var(--text-secondary, #666); stroke-width: 1; stroke-dasharray: 3 3; pointer-events: none; }
+  .chart-cursor-dot { stroke: #fff; stroke-width: 1.5; pointer-events: none; }
+  .chart-tooltip { position: absolute; top: 4px; left: 0; transform: translateX(-50%); background: #1f2937; color: #fff; border-radius: 6px; padding: 3px 6px; font-size: 10px; white-space: nowrap; pointer-events: none; z-index: 3; }
+  .chart-tooltip[hidden] { display: none; }
+  .event-list { list-style: none; margin: 0; padding: 0; max-height: 210px; overflow-y: auto; }
+  .event-list li { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 6px; padding: 4px 0; border-bottom: 1px solid var(--border-default, #e4e4e0); font-size: 11px; align-items: start; }
+  .event-list li:last-child { border-bottom: none; }
+  .log-level { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; padding-top: 1px; }
+  .log-level.warn { color: var(--warning, #b54708); }
+  .log-level.error, .log-level.failed, .log-level.rejected { color: var(--danger, #b42318); }
+  .log-level.info, .log-level.debug { color: var(--text-secondary, #666); }
+  .log-msg { overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
@@ -71,6 +93,24 @@
   </div>
   <div class="status" id="status">Connecting…</div>
   <div class="hint" id="hint"></div>
+  <div class="section" id="history-section">
+    <div class="section-head">
+      <h2>History</h2>
+      <div class="range-buttons" role="group" aria-label="History range">
+        <button type="button" data-panel-hours="6">6 h</button>
+        <button type="button" data-panel-hours="24" aria-pressed="true">24 h</button>
+        <button type="button" data-panel-hours="168">7 d</button>
+      </div>
+    </div>
+    <div class="chart-grid" id="panel-charts"><div class="hint">Loading history…</div></div>
+  </div>
+  <div class="section" id="logs-section">
+    <div class="section-head">
+      <h2>Errors &amp; logs</h2>
+      <button id="logs-refresh" type="button">Refresh</button>
+    </div>
+    <ul class="event-list" id="panel-logs" tabindex="0"><li class="hint">Loading…</li></ul>
+  </div>
   <div class="section" id="schedule-section" hidden>
     <div class="section-head">
       <h2 id="settings-title">Settings &amp; schedule</h2>
@@ -78,6 +118,7 @@
     </div>
     <div id="settings-body"></div>
   </div>
+  <script src="/errors.js"></script>
   <script src="/panel.js"></script>
 </body>
 </html>

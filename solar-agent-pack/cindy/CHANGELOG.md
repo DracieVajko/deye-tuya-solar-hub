@@ -1,9 +1,16 @@
 # Changelog — Deye & Tuya Solar Hub (Cindy plugin)
 
+## 1.0.0 — 2026-12-22 (unified with standalone hub 1.0.0)
+
+- **Panel parity:** added 6 h / 24 h / 7 d history charts (PV + Battery SOC) with hover/touch tooltip and keyboard Arrow/Home/End inspection; added **Errors & logs** panel showing recent warnings/errors/events with localized code-prefixed messages.
+- **Agent parity tools:** `get_energy_report` (series/stats/totals), `chat_energy_agent` (chat/agent mode with confirm + history + client errors), `get_ai_skills`, plus existing `get_recent_logs`.
+- **Localized errors:** shared `errors.js` localizes known Tuya/Deye/safety/DP/AI/network errors with stable codes (`[TUYA-1199]`, `[SAFETY-CONFIRM]`, `[DP-RANGE]`, …); raw detail stays available via title / click-to-copy in settings status.
+- Version unified with standalone hub at **1.0.0**; public manifest remains localhost-only.
+
 ## 0.8.3 — 2026-12-22
 
 - Added **get_recent_logs** tool: agents can immediately read recent hub logs (level/search filters), warnings/errors, recent events and command audit entries for troubleshooting; returns structured data and a concise error summary.
-- Pairs with hub 0.5.6: localized error codes, copyable raw error details, browser recent errors sent to the advisor and hub logs/events/audit included in the agent context.
+- Pairs with hub 0.5.6 / unified 1.0.0: localized error codes, copyable raw error details, browser recent errors sent to the advisor and hub logs/events/audit included in the agent context.
 - Public manifest remains localhost-only; remote hub origins are a local customization.
 
 ## 0.8.2 — 2026-12-22

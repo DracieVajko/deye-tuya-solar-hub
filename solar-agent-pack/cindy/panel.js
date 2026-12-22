@@ -187,24 +187,184 @@ async function refreshSettings() {
   }
 }
 
+
+/* ----- History charts + recent errors/logs (parity with standalone Web UI) ----- */
+let panelHours = 24;
+function errText(error) {
+  const raw = error && (error.raw || error.message) ? (error.raw || error.message) : String(error || '');
+  return window.SHErrors ? window.SHErrors.format(raw) : raw;
+}
+function errRaw(error) {
+  return error && (error.raw || error.message) ? (error.raw || error.message) : String(error || '');
+}
+function chartFmt(metric, value) {
+  if (value == null || isNaN(value)) return '–';
+  if (metric === 'battery_soc') return percent(value);
+  return watts(value);
+}
+function preparePanelChart(points) {
+  const raw = (Array.isArray(points) ? points : [])
+    .map((p) => ({ ts: new Date(p.ts).getTime(), value: Number(p.value) }))
+    .filter((p) => Number.isFinite(p.ts) && Number.isFinite(p.value));
+  if (!raw.length) return null;
+  const w = 280, h = 84, padL = 8, padR = 8, padT = 8, padB = 14;
+  const values = raw.map((p) => p.value);
+  let min = Math.min(...values), max = Math.max(...values);
+  if (min === max) { min -= 1; max += 1; }
+  const span = max - min;
+  min -= span * 0.12; max += span * 0.12;
+  const x = (i) => padL + (raw.length === 1 ? (w - padL - padR) / 2 : (i / (raw.length - 1)) * (w - padL - padR));
+  const y = (v) => padT + (1 - (v - min) / (max - min)) * (h - padT - padB);
+  const coords = raw.map((p, i) => [x(i), y(p.value)]);
+  return { raw, coords, min, max, w, h, padL, padR, padT, padB, x, y };
+}
+function panelSvg(metric, points, fmt, color) {
+  const geo = preparePanelChart(points);
+  if (!geo) return '<div class="hint">No data yet.</div>';
+  const line = geo.coords.map(([px, py], i) => (i ? 'L' : 'M') + px.toFixed(1) + ' ' + py.toFixed(1)).join(' ');
+  const area = line + ' L' + geo.x(geo.raw.length - 1).toFixed(1) + ' ' + (geo.h - geo.padB) + ' L' + geo.x(0).toFixed(1) + ' ' + (geo.h - geo.padB) + ' Z';
+  const latest = geo.raw[geo.raw.length - 1].value;
+  const aria = metric + ' — latest ' + fmt(latest) + ', ' + geo.raw.length + ' points';
+  return '<svg class="chart" viewBox="0 0 ' + geo.w + ' ' + geo.h + '" role="img" aria-label="' + esc(aria) + '">' +
+    '<path d="' + area + '" fill="' + color + '" opacity=".12"/>' +
+    '<path d="' + line + '" fill="none" stroke="' + color + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>' +
+    '<circle cx="' + geo.coords[geo.coords.length - 1][0].toFixed(1) + '" cy="' + geo.coords[geo.coords.length - 1][1].toFixed(1) + '" r="2.8" fill="' + color + '"/>' +
+    '<g class="chart-cursor" style="display:none"><line class="chart-cursor-line" x1="0" y1="' + geo.padT + '" x2="0" y2="' + (geo.h - geo.padB) + '"/><circle class="chart-cursor-dot" cx="0" cy="0" r="3.8" fill="' + color + '"/></g>' +
+    '</svg>';
+}
+function bindPanelChart(card, geo, metric, fmt) {
+  if (!card || !geo) return;
+  const svg = card.querySelector('svg.chart');
+  const cursor = card.querySelector('.chart-cursor');
+  const line = card.querySelector('.chart-cursor-line');
+  const dot = card.querySelector('.chart-cursor-dot');
+  const tip = card.querySelector('.chart-tooltip');
+  let active = -1;
+  const hide = () => { if (cursor) cursor.style.display = 'none'; if (tip) tip.hidden = true; };
+  const show = (idx) => {
+    active = Math.max(0, Math.min(geo.raw.length - 1, idx));
+    const p = geo.raw[active];
+    const [px, py] = geo.coords[active];
+    if (cursor) cursor.style.display = '';
+    if (line) { line.setAttribute('x1', px.toFixed(1)); line.setAttribute('x2', px.toFixed(1)); }
+    if (dot) { dot.setAttribute('cx', px.toFixed(1)); dot.setAttribute('cy', py.toFixed(1)); }
+    if (tip) {
+      tip.hidden = false;
+      tip.textContent = fmt(p.value) + ' · ' + new Date(p.ts).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      const rect = card.getBoundingClientRect();
+      const left = Math.max(46, Math.min(Math.max(46, rect.width - 46), (px / geo.w) * rect.width));
+      tip.style.left = left + 'px';
+    }
+  };
+  const indexFromX = (clientX) => {
+    const rect = svg.getBoundingClientRect();
+    if (!rect.width) return 0;
+    const vx = ((clientX - rect.left) / rect.width) * geo.w;
+    const ratio = Math.max(0, Math.min(1, (vx - geo.padL) / (geo.w - geo.padL - geo.padR)));
+    return Math.round(ratio * (geo.raw.length - 1));
+  };
+  card.addEventListener('pointermove', (e) => show(indexFromX(e.clientX)));
+  card.addEventListener('pointerleave', hide);
+  card.addEventListener('focus', () => { if (active < 0) show(geo.raw.length - 1); });
+  card.addEventListener('blur', hide);
+  card.addEventListener('keydown', (e) => {
+    let idx = active < 0 ? geo.raw.length - 1 : active;
+    if (e.key === 'ArrowLeft') idx -= 1; else if (e.key === 'ArrowRight') idx += 1;
+    else if (e.key === 'Home') idx = 0; else if (e.key === 'End') idx = geo.raw.length - 1; else return;
+    e.preventDefault(); show(idx);
+  });
+}
+function renderPanelCharts(report) {
+  const host = document.getElementById('panel-charts');
+  if (!host) return;
+  const series = (report && report.series) || {};
+  const defs = [['pv_power', 'Solar', '#eab308'], ['battery_soc', 'Battery', '#16a34a']];
+  host.innerHTML = defs.map(([metric, label, color]) => {
+    const points = series[metric] || [];
+    const geo = preparePanelChart(points);
+    const fmt = (v) => chartFmt(metric, v);
+    const latest = points.length ? fmt(points[points.length - 1].value) : '–';
+    return '<div class="chart-card" tabindex="0" data-panel-chart="' + esc(metric) + '">' +
+      '<h3>' + esc(label) + '</h3><div class="chart-meta">' + esc(latest + (points.length ? ' · ' + points.length + ' pts' : '')) + '</div>' +
+      panelSvg(metric, points, fmt, color) + '<div class="chart-tooltip" hidden></div></div>';
+  }).join('');
+  host.querySelectorAll('[data-panel-chart]').forEach((card) => {
+    const metric = card.dataset.panelChart;
+    const points = series[metric] || [];
+    const geo = preparePanelChart(points);
+    bindPanelChart(card, geo, metric, (v) => chartFmt(metric, v));
+  });
+}
+async function refreshPanelReport(hours) {
+  panelHours = hours || panelHours;
+  document.querySelectorAll('[data-panel-hours]').forEach((btn) => btn.setAttribute('aria-pressed', btn.dataset.panelHours === String(panelHours) ? 'true' : 'false'));
+  try {
+    const reply = await ask('panel-report', { hours: panelHours, metrics: 'pv_power,battery_soc,grid_power,load_power' });
+    if (reply && reply.ok) renderPanelCharts(reply.data);
+    else {
+      const host = document.getElementById('panel-charts');
+      if (host) host.innerHTML = '<div class="hint">' + esc(errText(reply && reply.error ? reply.error : 'History unavailable')) + '</div>';
+    }
+  } catch (error) {
+    const host = document.getElementById('panel-charts');
+    if (host) host.innerHTML = '<div class="hint">' + esc(errText(error)) + '</div>';
+  }
+}
+function renderPanelLogs(data) {
+  const list = document.getElementById('panel-logs');
+  if (!list) return;
+  const logs = (data && Array.isArray(data.logs)) ? data.logs : [];
+  const events = (data && Array.isArray(data.events)) ? data.events : [];
+  const rows = [];
+  for (const e of logs) {
+    const level = String(e.level || 'info').toLowerCase();
+    const msg = ['warn', 'error'].includes(level) ? (window.SHErrors ? SHErrors.format(e.message) : e.message) : e.message;
+    rows.push({ ts: e.ts, level, text: msg, raw: e.message + (e.fields ? ' (' + e.fields + ')' : '') });
+  }
+  for (const e of events) {
+    const level = String(e.level || 'info').toLowerCase();
+    const msg = ['warn', 'error'].includes(level) ? (window.SHErrors ? SHErrors.format(e.message) : e.message) : e.message;
+    rows.push({ ts: e.ts, level, text: (e.kind ? e.kind + ': ' : '') + msg, raw: e.message });
+  }
+  rows.sort((a, b) => new Date(b.ts) - new Date(a.ts));
+  const problems = rows.filter((r) => ['warn', 'error', 'failed', 'rejected'].includes(r.level));
+  const show = (problems.length ? problems : rows).slice(0, 8);
+  if (!show.length) { list.innerHTML = '<li class="hint">No recent logs or errors.</li>'; return; }
+  list.innerHTML = show.map((r) => '<li><span class="log-level ' + esc(r.level) + '">' + esc(r.level) + '</span><span class="log-msg" title="' + esc(r.raw) + '">' + esc(r.text) + '</span></li>').join('');
+}
+async function refreshPanelLogs() {
+  try {
+    const reply = await ask('panel-logs', { limit: 12 });
+    if (reply && reply.ok) renderPanelLogs(reply.data);
+    else {
+      const list = document.getElementById('panel-logs');
+      if (list) list.innerHTML = '<li class="hint">' + esc(errText(reply && reply.error ? reply.error : 'Logs unavailable')) + '</li>';
+    }
+  } catch (error) {
+    const list = document.getElementById('panel-logs');
+    if (list) list.innerHTML = '<li class="hint">' + esc(errText(error)) + '</li>';
+  }
+}
+
 async function refresh() {
   if (refreshing) return;
   refreshing = true;
   const status = document.getElementById('status');
-  if (status) status.textContent = 'Refreshing…';
+  if (status) status.textContent = window.SHErrors ? SHErrors.tf('err_refresh') : 'Refreshing…';
   try {
     await wake();
     const reply = await ask('panel-refresh');
     if (reply.ok) {
       render(reply.data);
-      await refreshSettings();
+      await Promise.allSettled([refreshSettings(), refreshPanelReport(panelHours), refreshPanelLogs()]);
     } else {
       throw Object.assign(new Error(reply.error || 'Unknown error'), { hint: reply.hint });
     }
   } catch (error) {
     if (status) {
       status.classList.add('error');
-      status.textContent = error.message;
+      status.textContent = errText(error);
+      status.title = errRaw(error);
     }
     const hint = document.getElementById('hint');
     if (hint) hint.textContent = error.hint || 'Is `solarhub serve` running on the hub machine?';
@@ -253,11 +413,16 @@ if (settingsBody) {
       const freshHint = document.getElementById('dp-hint');
       if (freshHint) freshHint.textContent = message;
     } catch (error) {
-      if (hint) hint.textContent = error.message + (error.hint ? ' (' + error.hint + ')' : '');
+      if (hint) { hint.textContent = errText(error) + (error.hint ? ' (' + error.hint + ')' : ''); hint.title = errRaw(error); }
     } finally {
       btn.disabled = false;
     }
   });
 }
+document.querySelectorAll('[data-panel-hours]').forEach((btn) => {
+  btn.addEventListener('click', () => refreshPanelReport(Number(btn.dataset.panelHours || 24)));
+});
+const logsRefresh = document.getElementById('logs-refresh');
+if (logsRefresh) logsRefresh.addEventListener('click', refreshPanelLogs);
 refresh();
 setInterval(refresh, 15000);

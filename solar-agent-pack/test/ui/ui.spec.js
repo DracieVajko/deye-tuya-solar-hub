@@ -43,6 +43,34 @@ const TUYA_SETTINGS = {
   ]
 };
 
+const PANEL_REPORT = {
+  hours: 24,
+  series: {
+    pv_power: [
+      { ts: new Date(Date.now() - 3600000).toISOString(), value: 500 },
+      { ts: new Date(Date.now() - 1800000).toISOString(), value: 1800 },
+      { ts: new Date().toISOString(), value: 3200 }
+    ],
+    battery_soc: [
+      { ts: new Date(Date.now() - 3600000).toISOString(), value: 75 },
+      { ts: new Date(Date.now() - 1800000).toISOString(), value: 79 },
+      { ts: new Date().toISOString(), value: 82 }
+    ],
+    grid_power: [],
+    load_power: []
+  },
+  values: {}
+};
+const PANEL_LOGS = {
+  logs: [
+    { ts: new Date().toISOString(), level: 'warn', message: 'Tuya error 1199: your requests are too frequent', fields: 'device=demo', target: 'solar_connectors::tuya' },
+    { ts: new Date().toISOString(), level: 'info', message: 'initial poll finished', fields: '', target: 'solarhub' }
+  ],
+  events: [
+    { ts: new Date().toISOString(), level: 'warn', kind: 'device_refresh_error', message: 'Tuya error 1199: rate limit cooldown active' }
+  ]
+};
+
 const HUB_CONFIG = {
   hub: { host: '127.0.0.1', port: 8787, api_token_set: false, poll_interval_secs: 15, stale_after_secs: 120, log_level: 'info', retention_days: 365, watch_config: true },
   network: { subnet: '192.168.1.0/24', scan_ports: [502, 8899, 6668], scan_timeout_ms: 400, tuya_discovery: false },
@@ -134,7 +162,7 @@ test.afterAll(async () => {
 });
 
 async function pluginPage(page, file) {
-  await page.addInitScript(({ overview, devices, settings, hubConfig, meta, rules, tuyaSettings }) => {
+  await page.addInitScript(({ overview, devices, settings, hubConfig, meta, rules, tuyaSettings, panelReport, panelLogs }) => {
     window.__overview = overview;
     window.__devices = devices;
     window.__settings = settings;
@@ -142,6 +170,8 @@ async function pluginPage(page, file) {
     window.__meta = meta;
     window.__rules = rules.map((r) => JSON.parse(JSON.stringify(r)));
     window.__tuyaSettings = tuyaSettings;
+    window.__panelReport = panelReport;
+    window.__panelLogs = panelLogs;
     window.__panelCommands = [];
     const channels = [];
     class FakeBroadcastChannel {
@@ -158,6 +188,10 @@ async function pluginPage(page, file) {
         };
         if (data && data.type === 'panel-refresh') {
           deliver({ type: 'panel-data', reqId: data.reqId, ok: true, data: window.__overview });
+        } else if (data && data.type === 'panel-report') {
+          deliver({ type: 'panel-data', reqId: data.reqId, ok: true, data: window.__panelReport });
+        } else if (data && data.type === 'panel-logs') {
+          deliver({ type: 'panel-data', reqId: data.reqId, ok: true, data: window.__panelLogs });
         } else if (data && data.type === 'panel-devices') {
           deliver({ type: 'panel-data', reqId: data.reqId, ok: true, data: window.__devices });
         } else if (data && data.type === 'panel-settings') {
@@ -236,7 +270,7 @@ async function pluginPage(page, file) {
       close() {}
     }
     window.BroadcastChannel = FakeBroadcastChannel;
-  }, { overview: OVERVIEW, devices: DEVICES, settings: SETTINGS, hubConfig: HUB_CONFIG, meta: META, rules: RULES, tuyaSettings: TUYA_SETTINGS });
+  }, { overview: OVERVIEW, devices: DEVICES, settings: SETTINGS, hubConfig: HUB_CONFIG, meta: META, rules: RULES, tuyaSettings: TUYA_SETTINGS, panelReport: PANEL_REPORT, panelLogs: PANEL_LOGS });
   await page.goto(base + '/' + file);
 }
 
@@ -702,6 +736,18 @@ test.describe('Cindy plugin panel', () => {
     await expect(page.locator('#settings-body')).toContainText('zero_export_to_ct');
     await expect(page.locator('#settings-body')).toContainText('15:00');
     await expect(page.locator('#settings-body')).toContainText('10000 W');
+  });
+
+  test('panel shows history charts with tooltip and localized errors/logs', async ({ page }) => {
+    await pluginPage(page, 'panel.html');
+    await expect(page.locator('#panel-charts .chart-card')).toHaveCount(2);
+    const card = page.locator('#panel-charts .chart-card').first();
+    await card.focus();
+    await expect(card.locator('.chart-tooltip')).toBeVisible();
+    await page.keyboard.press('ArrowLeft');
+    await expect(card.locator('.chart-tooltip')).toBeVisible();
+    await expect(page.locator('#panel-logs')).toContainText('[TUYA-1199]');
+    await expect(page.locator('#panel-logs')).toContainText('Tuya rate limit reached');
   });
 
   test('renders Tuya DP controls and sends a current setpoint through the panel', async ({ page }) => {

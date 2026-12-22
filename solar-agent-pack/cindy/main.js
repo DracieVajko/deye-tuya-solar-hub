@@ -326,6 +326,46 @@ async function toolSetDeviceProperty(args, callId) {
   return { ok: true, summary: result.message || 'Command accepted', result: result };
 }
 
+async function toolGetEnergyReport(args, callId) {
+  const hours = Math.min(8760, Math.max(1, Number(args.hours || 24)));
+  const metrics = args.metrics || 'pv_power,load_power,grid_power,battery_soc,battery_power,energy_production_today,energy_consumption_today,energy_grid_import_today,energy_grid_export_today';
+  const data = await api('/api/v1/energy/report?hours=' + encodeURIComponent(hours) + '&metrics=' + encodeURIComponent(metrics), null, callId);
+  const stats = (data && data.stats) || {};
+  const parts = Object.keys(stats).map((m) => m + ': latest ' + (stats[m].latest != null ? Math.round(stats[m].latest * 100) / 100 : '–') + ', min ' + stats[m].min + ', max ' + stats[m].max + ', ' + stats[m].count + ' pts');
+  return { ok: true, summary: 'Energy report (' + hours + ' h): ' + (parts.join(' | ') || 'no data'), report: data };
+}
+
+async function toolChatEnergyAgent(args, callId) {
+  const text = String(args.message || args.question || '').trim();
+  if (!text) throw new HubError('INVALID_ARGS', 'message is required');
+  const messages = Array.isArray(args.history) ? args.history.slice(-20) : [];
+  if (!messages.length || messages[messages.length - 1].content !== text) messages.push({ role: 'user', content: text });
+  const body = JSON.stringify({
+    messages: messages.map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '') })),
+    mode: args.mode === 'agent' ? 'agent' : 'chat',
+    confirm: args.confirm === true,
+    client_errors: Array.isArray(args.client_errors) ? args.client_errors : []
+  });
+  const data = await api('/api/v1/ai/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body,
+    timeoutMs: 65000
+  }, callId);
+  const actions = Array.isArray(data.actions) ? data.actions : [];
+  const actionText = actions.map((a) => a.type + ':' + (a.status || '')).join(', ');
+  return {
+    ok: true,
+    summary: (data.answer || '') + (actionText ? ' [actions: ' + actionText + ']' : '') + (data.needs_confirmation ? ' [confirmation required]' : ''),
+    answer: data.answer || '', actions, needs_confirmation: !!data.needs_confirmation, mode: data.mode, model: data.model
+  };
+}
+
+async function toolGetAiSkills(args, callId) {
+  const data = await api('/api/v1/ai/skills', null, callId);
+  return { ok: true, summary: 'Agent skill + ' + ((data.rules || []).length) + ' rules, ' + ((data.templates || []).length) + ' templates', skill: data.skill, rules: data.rules, templates: data.templates };
+}
+
 const TOOLS = {
   energy_status: { handler: toolEnergyStatus },
   list_devices: { handler: toolListDevices },
@@ -333,6 +373,9 @@ const TOOLS = {
   get_energy_history: { handler: toolEnergyHistory },
   get_source_health: { handler: toolSourceHealth },
   get_recent_logs: { handler: toolRecentLogs },
+  get_energy_report: { handler: toolGetEnergyReport },
+  chat_energy_agent: { handler: toolChatEnergyAgent },
+  get_ai_skills: { handler: toolGetAiSkills },
   get_device_statistics: { handler: toolDeviceStatistics },
   get_device_settings: { handler: toolGetDeviceSettings },
   set_device_setting: { handler: toolSetDeviceSetting },
@@ -383,6 +426,16 @@ channel.onmessage = async function (event) {
     if (msg.type === 'panel-refresh') {
       const overview = await api('/api/v1/energy/overview');
       channel.postMessage({ type: 'panel-data', reqId: msg.reqId, ok: true, data: overview });
+    } else if (msg.type === 'panel-report') {
+      const hours = Math.min(8760, Math.max(1, Number(msg.hours || 24)));
+      const metrics = msg.metrics || 'pv_power,battery_soc,grid_power,load_power';
+      const report = await api('/api/v1/energy/report?hours=' + encodeURIComponent(hours) + '&metrics=' + encodeURIComponent(metrics));
+      channel.postMessage({ type: 'panel-data', reqId: msg.reqId, ok: true, data: report });
+    } else if (msg.type === 'panel-logs') {
+      const limit = Math.min(100, Math.max(1, Number(msg.limit || 12)));
+      const logs = await api('/api/v1/logs?limit=' + limit + '&level=' + encodeURIComponent(msg.level || ''));
+      const events = await api('/api/v1/events?limit=8');
+      channel.postMessage({ type: 'panel-data', reqId: msg.reqId, ok: true, data: { logs: (logs && logs.entries) || [], events: Array.isArray(events) ? events : [] } });
     } else if (msg.type === 'panel-devices') {
       const devices = await api('/api/v1/devices');
       channel.postMessage({ type: 'panel-data', reqId: msg.reqId, ok: true, data: devices });

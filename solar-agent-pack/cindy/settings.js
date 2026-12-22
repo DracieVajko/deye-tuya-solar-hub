@@ -69,9 +69,29 @@ function ask(type, payload) {
 function status(id, text, isError) {
   const element = document.getElementById(id);
   if (!element) return;
-  element.textContent = text;
+  if (isError && window.SHErrors) {
+    element.textContent = SHErrors.format(text);
+    element.title = 'Click to copy detail: ' + text;
+    element.dataset.raw = text;
+  } else {
+    element.textContent = text;
+    if (!isError) { element.title = ''; delete element.dataset.raw; }
+  }
   element.classList.toggle('error', !!isError);
 }
+function bindStatusCopy() {
+  document.querySelectorAll('.status').forEach((element) => {
+    element.addEventListener('click', () => {
+      if (!element.dataset.raw) return;
+      const text = element.dataset.raw;
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(() => {});
+      else { const area = document.createElement('textarea'); area.value = text; document.body.appendChild(area); area.select(); try { document.execCommand('copy'); } catch (_) {} area.remove(); }
+      element.textContent = window.SHErrors ? SHErrors.tf('err_copied') : 'Error detail copied';
+      setTimeout(() => { element.textContent = window.SHErrors ? SHErrors.format(text) : text; }, 1400);
+    });
+  });
+}
+bindStatusCopy();
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -529,7 +549,7 @@ async function refreshModels() {
     const target = current || data.current_model || '';
     picker.value = models.includes(target) ? target : '';
     if (data.error) {
-      status('ai-models-status', 'Model list unavailable: ' + data.error, true);
+      status('ai-models-status', data.error, true);
     } else if (models.length) {
       status('ai-models-status', models.length + ' model(s) from ' + (data.base_url || 'endpoint'));
     } else {
