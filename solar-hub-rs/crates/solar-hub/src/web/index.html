@@ -511,6 +511,18 @@
     .device-toolbar .toolbar-field { flex: 1 1 100%; }
     .history-toolbar { padding: 10px; }
   }
+
+  .device-tags { margin: 0; }
+  .device-tags > summary {
+    cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 6px;
+    font-size: var(--fs-xs); color: var(--muted); font-weight: 600; padding: 3px 0; user-select: none;
+  }
+  .device-tags > summary::-webkit-details-marker { display: none; }
+  .device-tags > summary::before { content: "▸"; display: inline-block; transition: transform .15s ease; color: var(--muted); }
+  .device-tags[open] > summary::before { transform: rotate(90deg); }
+  .device-tags > summary .pill { padding: 1px 6px; font-size: var(--fs-xs); }
+  .device-tags .chips { margin-top: 6px; max-height: none; }
+  .device-card .chips { max-height: none; }
 </style>
 </head>
 <body>
@@ -1060,7 +1072,7 @@ const I18N = {
     activity_sub: 'Connector health, recent events, system logs and the audited command history.',
     overview_sub: 'Live state of your Deye hybrid inverter, battery, grid and home load.',
     advisor_sub: 'Uses the configured AI endpoint and the current telemetry. Chat is advisory; Agent can plan and run actions through the safety gate.',
-    sort_by: 'Sort by', hide_hidden: 'Hide hidden', unassigned: 'Unassigned', custom_hours: 'Custom hours', apply: 'Apply', zoom_reset: 'Reset', show_hidden: 'Show hidden', drag_hint: 'Drag cards to reorder', chat_mode: 'Chat', agent_mode: 'Agent', auto_confirm: 'Auto-confirm actions', clear_chat: 'Clear chat', message: 'Message', send: 'Send',
+    sort_by: 'Sort by', hide_hidden: 'Hide hidden', unassigned: 'Unassigned', tags_commands: 'Tags & commands', custom_hours: 'Custom hours', apply: 'Apply', zoom_reset: 'Reset', show_hidden: 'Show hidden', drag_hint: 'Drag cards to reorder', chat_mode: 'Chat', agent_mode: 'Agent', auto_confirm: 'Auto-confirm actions', clear_chat: 'Clear chat', message: 'Message', send: 'Send',
     skills_rules: 'Skills & rules the agent follows', hide_device: 'Hide', restore_device: 'Restore', offline_devices: 'Offline devices', room: 'Room', save_room: 'Save room',
     sort_custom: 'Custom order', sort_room: 'Room', sort_online: 'Online first', sort_name: 'Name', sort_type: 'Type', move_up: 'Move up', move_down: 'Move down',
     suggest_status: 'Summarize current state and next step', suggest_savings: 'How can I save energy today?', suggest_boiler_rule: 'Create PV surplus boiler rule', suggest_ev: 'Set EV charger to 16 A', suggest_devices: 'Which devices are offline?', chat_welcome: 'Hi! Ask about your energy state, devices, history or automation — switch to Agent mode to run actions through the safety gate.', confirm_run: 'Confirm & run'
@@ -1084,7 +1096,7 @@ const I18N = {
     activity_sub: 'Stav konektorov, nedávne udalosti, systémové logy a audit príkazov.',
     overview_sub: 'Aktuálny stav Deye meniča, batérie, siete a spotreby domu.',
     advisor_sub: 'Používa nastavený AI endpoint a aktuálnu telemetriu. Chat len radí; Agent vie naplánovať a vykonať akcie cez safety gate.',
-    sort_by: 'Zoradiť podľa', hide_hidden: 'Skryť skryté', unassigned: 'Nepriradené', custom_hours: 'Vlastné hodiny', apply: 'Použiť', zoom_reset: 'Reset', show_hidden: 'Zobraziť skryté', drag_hint: 'Potiahni karty na zmenu poradia', chat_mode: 'Chat', agent_mode: 'Agent', auto_confirm: 'Automaticky potvrdiť akcie', clear_chat: 'Vymazať chat', message: 'Správa', send: 'Poslať',
+    sort_by: 'Zoradiť podľa', hide_hidden: 'Skryť skryté', unassigned: 'Nepriradené', tags_commands: 'Tagy a príkazy', custom_hours: 'Vlastné hodiny', apply: 'Použiť', zoom_reset: 'Reset', show_hidden: 'Zobraziť skryté', drag_hint: 'Potiahni karty na zmenu poradia', chat_mode: 'Chat', agent_mode: 'Agent', auto_confirm: 'Automaticky potvrdiť akcie', clear_chat: 'Vymazať chat', message: 'Správa', send: 'Poslať',
     skills_rules: 'Skilly a pravidlá, ktorými sa agent riadi', hide_device: 'Skryť', restore_device: 'Obnoviť', offline_devices: 'Offline zariadenia', room: 'Miestnosť', save_room: 'Uložiť miestnosť',
     sort_custom: 'Vlastné poradie', sort_room: 'Miestnosť', sort_online: 'Online prvé', sort_name: 'Názov', sort_type: 'Typ', move_up: 'Posunúť hore', move_down: 'Posunúť dole',
     suggest_status: 'Zhrň aktuálny stav a ďalší krok', suggest_savings: 'Ako dnes ušetriť energiu?', suggest_boiler_rule: 'Vytvor pravidlo pre bojler z PV prebytku', suggest_ev: 'Nastav EV nabíjačku na 16 A', suggest_devices: 'Ktoré zariadenia sú offline?', chat_welcome: 'Ahoj! Spýtaj sa na stav energie, zariadenia, históriu alebo automatizáciu — prepni na Agent mód a vykoná akcie cez safety gate.', confirm_run: 'Potvrdiť a vykonať'
@@ -2289,11 +2301,13 @@ function deviceCardHtml(device) {
     ? '<button class="btn btn-sm btn-ghost" type="button" data-action="move-device" data-dir="-1" data-device="' + esc(device.id) + '" aria-label="' + esc(t('move_up')) + '">↑</button>' +
       '<button class="btn btn-sm btn-ghost" type="button" data-action="move-device" data-dir="1" data-device="' + esc(device.id) + '" aria-label="' + esc(t('move_down')) + '">↓</button>'
     : '';
+  const tagCount = (device.role ? 1 : 0) + (vals.length ? Math.min(vals.length, 2) : 1) + (writableControls.length > 3 ? 3 + 1 : writableControls.length);
+  const chipsHtml = (hidden ? '<span class="pill">hidden</span>' : '') + (device.role ? '<span class="pill write">' + esc(roleLabel(device.role)) + '</span>' : '') + metrics + controlChips;
   return '<article class="device-card' + (hidden ? ' hidden-device' : '') + '" data-device-id="' + esc(device.id) + '" draggable="true">' +
     '<div class="device-head"><div><h4>' + esc(device.name) + '</h4>' +
     '<div class="device-meta">' + esc(meta) + '</div></div>' +
     '<span class="pill ' + (device.online ? 'online' : 'offline') + '">' + (device.online ? 'online' : 'offline') + '</span></div>' +
-    '<div class="chips">' + (hidden ? '<span class="pill">hidden</span>' : '') + (device.role ? '<span class="pill write">' + esc(roleLabel(device.role)) + '</span>' : '') + metrics + controlChips + '</div>' +
+    '<details class="device-tags"><summary>' + esc(t('tags_commands')) + ' <span class="pill">' + tagCount + '</span></summary><div class="chips">' + chipsHtml + '</div></details>' +
     '<div class="role-inline"><label class="muted" for="role-' + esc(device.id) + '" style="font-size: var(--fs-xs)">Type</label>' +
     '<select id="role-' + esc(device.id) + '" data-role-select="' + esc(device.id) + '">' + options + '</select>' +
     '<input class="role-custom hidden" data-custom-role="' + esc(device.id) + '" type="text" maxlength="40" placeholder="custom_tag" aria-label="Custom type tag for ' + esc(device.name) + '">' +

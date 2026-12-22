@@ -491,7 +491,10 @@ test.describe('Solar Hub dashboard', () => {
     await page.goto(HUB_URL);
     await page.locator('[data-nav="devices"]').click();
     const card = page.locator('.device-card[data-device-id="demo-boiler"]');
+    await expect(card.locator('.device-tags')).not.toHaveAttribute('open', '');
+    await card.locator('.device-tags summary').click();
     await expect(card).toContainText('Set32A 8–32');
+    await expect(card.locator('.device-tags')).toHaveAttribute('open', '');
     await card.locator('[data-action="quick-toggle"]').click();
     await expect.poll(() => command && command.command).toBe('switch_1');
     expect(command.params.value).toBe(true);
@@ -604,7 +607,7 @@ test.describe('Solar Hub dashboard', () => {
     await page.goto(HUB_URL);
     await page.locator('[data-nav="devices"]').click();
     await expect(page.locator('#offline-devices')).toContainText('Offline devices (1)');
-    await page.locator('#offline-devices summary').click();
+    await page.locator('#offline-devices > summary').click();
     await expect(page.locator('#offline-devices .device-card[data-device-id="demo-boiler"]')).toBeVisible();
   });
 
