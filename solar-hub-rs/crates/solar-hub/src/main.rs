@@ -822,3 +822,29 @@ async fn main() -> anyhow::Result<()> {
     }
     Ok(())
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fmt_reading_numbers_and_units() {
+        assert_eq!(fmt_reading(&serde_json::json!({"value": 3.2, "unit": "kW"})), "3.2 kW");
+        assert_eq!(fmt_reading(&serde_json::json!({"value": 42})), "42");
+    }
+
+    #[test]
+    fn fmt_reading_handles_text_and_missing_values() {
+        assert_eq!(fmt_reading(&serde_json::json!({"value": true})), "true");
+        assert_eq!(fmt_reading(&serde_json::json!({})), "?");
+    }
+
+    #[test]
+    fn cli_parses_version_independent_subcommands() {
+        let cli = Cli::try_parse_from(["solarhub", "status"]).expect("status parses");
+        assert!(matches!(cli.command, Commands::Status { .. }));
+        let cli = Cli::try_parse_from(["solarhub", "model", "local-model"]).expect("model parses");
+        assert!(matches!(cli.command, Commands::Model { .. }));
+    }
+}

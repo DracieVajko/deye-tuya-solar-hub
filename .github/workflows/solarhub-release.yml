@@ -7,7 +7,7 @@ on:
       - "solarhub-v*"
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -32,8 +32,8 @@ jobs:
             target: aarch64-apple-darwin
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           targets: ${{ matrix.target }}
       - name: Build
@@ -66,16 +66,26 @@ jobs:
           printf '%s *%s\n' "$HASH" "$ASSET" > "$ASSET.sha256"
           echo "ASSET=$ASSET" >> "$GITHUB_ENV"
           echo "CHECKSUM=$ASSET.sha256" >> "$GITHUB_ENV"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: solarhub-${{ matrix.label }}
           path: |
             ${{ env.ASSET }}
             ${{ env.CHECKSUM }}
-      - name: Publish GitHub release
-        if: startsWith(github.ref, 'refs/tags/solarhub-v')
-        uses: softprops/action-gh-release@v2
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/solarhub-v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          files: |
-            ${{ env.ASSET }}
-            ${{ env.CHECKSUM }}
+          path: release-assets
+          merge-multiple: true
+      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        with:
+          files: release-assets/*
+      - name: List release assets
+        run: ls -lh release-assets

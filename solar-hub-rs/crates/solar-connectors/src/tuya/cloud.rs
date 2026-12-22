@@ -306,16 +306,19 @@ impl TuyaCloudConnector {
         path: &str,
         body: Option<Value>,
     ) -> Result<Value> {
-        // Serialize and pace calls so bursts do not trigger Tuya rate limits.
-        {
+        // Reserve the next call slot under the lock, then sleep outside it so
+        // concurrent readers cannot block each other while pacing Tuya calls.
+        let wait = {
             let mut last = self.call_gate.lock().await;
-            if let Some(previous) = *last {
-                let elapsed = previous.elapsed();
-                if elapsed < TUYA_MIN_CALL_GAP {
-                    tokio::time::sleep(TUYA_MIN_CALL_GAP - elapsed).await;
-                }
-            }
-            *last = Some(Instant::now());
+            let now = Instant::now();
+            let wait = last
+                .map(|previous| (previous + TUYA_MIN_CALL_GAP).checked_duration_since(now).unwrap_or_default())
+                .unwrap_or_default();
+            *last = Some(now + wait);
+            wait
+        };
+        if !wait.is_zero() {
+            tokio::time::sleep(wait).await;
         }
         let method = reqwest::Method::from_bytes(method.as_bytes())
             .map_err(|e| ConnectorError::Config(format!("invalid HTTP method: {e}")))?;

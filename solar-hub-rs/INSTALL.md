@@ -114,7 +114,7 @@ solarhub update --force     # reinstall current latest release
 - macOS: replaces `~/.local/bin/solarhub` and restarts the LaunchAgent.
 - Release assets are `solarhub-<os>-<arch>.tar.gz` / `.zip` plus `.sha256`
   checksum files (built by `.github/workflows/solarhub-release.yml`); the
-  updater refuses a mismatched checksum.
+  updater refuses a missing or mismatched checksum.
 
 ## Build / download options
 

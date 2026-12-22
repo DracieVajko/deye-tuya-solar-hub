@@ -16058,7 +16058,7 @@ function extractErrorCode(errorOrText) {
   if (m) return 'HTTP-' + m[1];
   if (/unauthorized/i.test(text)) return 'AUTH-401';
   if (/timed out|timeout/i.test(text)) return 'TIMEOUT';
-  if (/failed to fetch|error sending request|cannot reach|connection refused|networkerror/i.test(text)) return 'NETWORK';
+  if (/failed to fetch|load failed|error sending request|cannot reach|connection refused|networkerror/i.test(text)) return 'NETWORK';
   return 'ERROR';
 }
 function localizeError(errorOrText) {
@@ -16089,7 +16089,7 @@ function localizeError(errorOrText) {
   else if (/HTTP 500/i.test(text)) key = 'err_internal';
   else if (/HTTP (\d+)/i.test(text)) { key = 'err_http'; vars = { code: (text.match(/HTTP (\d+)/i) || [])[1] || '' }; }
   else if (/timed out|timeout/i.test(text)) key = 'err_timeout';
-  else if (/failed to fetch|error sending request|cannot reach|connection refused|networkerror/i.test(text)) key = 'err_network';
+  else if (/failed to fetch|load failed|error sending request|cannot reach|connection refused|networkerror/i.test(text)) key = 'err_network';
   else if (/settings (?:view )?(?:is not supported|unavailable)/i.test(text)) key = 'err_settings_unavailable';
   else if (/Fill at least one field/i.test(text)) key = 'err_credentials_required';
   else if (/Update is taking longer than expected/i.test(text)) key = 'update_slow';

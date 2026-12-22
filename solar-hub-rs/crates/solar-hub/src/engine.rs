@@ -218,29 +218,35 @@ impl HubRuntime {
                     let connector_online = matches!(connector_health.state, HealthState::Online);
                     let roles = self.store.list_device_roles().unwrap_or_default();
                     let manual_rooms = self.store.list_device_rooms().unwrap_or_default();
-                    let mut device_map = self.devices.write().await;
-                    let mut owner_map = self.device_owner.write().await;
-                    for mut device in devices {
-                        // Inverter connectors build their static inventory
-                        // without a liveness probe; reflect connector health.
-                        if matches!(device.kind, DeviceKind::DeyeInverter) {
-                            device.online = connector_online;
+                    let mut refreshed = Vec::new();
+                    {
+                        let mut device_map = self.devices.write().await;
+                        let mut owner_map = self.device_owner.write().await;
+                        for mut device in devices {
+                            // Inverter connectors build their static inventory
+                            // without a liveness probe; reflect connector health.
+                            if matches!(device.kind, DeviceKind::DeyeInverter) {
+                                device.online = connector_online;
+                            }
+                            device.role = roles.get(&device.id).cloned();
+                            if let Some(room) = manual_rooms.get(&device.id) {
+                                device.room = Some(room.clone());
+                            }
+                            let _ = self.store.upsert_device(&device);
+                            owner_map.insert(device.id.clone(), connector.id().to_string());
+                            device_map.insert(device.id.clone(), device.clone());
+                            refreshed.push(device);
                         }
-                        device.role = roles.get(&device.id).cloned();
-                        if let Some(room) = manual_rooms.get(&device.id) {
-                            device.room = Some(room.clone());
-                        }
-                        let _ = self.store.upsert_device(&device);
-                        owner_map.insert(device.id.clone(), connector.id().to_string());
-                        if let Some(publisher) = &self.mqtt {
+                    }
+                    if let Some(publisher) = &self.mqtt {
+                        for device in &refreshed {
                             for capability in &device.capabilities {
                                 let _ = publisher
-                                    .publish_discovery(&device, capability.metric)
+                                    .publish_discovery(device, capability.metric)
                                     .await;
                             }
-                            let _ = publisher.publish_device(&device).await;
+                            let _ = publisher.publish_device(device).await;
                         }
-                        device_map.insert(device.id.clone(), device);
                     }
                 }
                 Err(e) => {

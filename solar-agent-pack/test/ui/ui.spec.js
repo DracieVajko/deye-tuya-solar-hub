@@ -287,8 +287,8 @@ test.describe('Solar Hub dashboard', () => {
     await expect(page.locator('#error')).toHaveText('');
   });
 
-  test('has no horizontal overflow at 390/640/768/1280/1920 and in RTL', async ({ page }) => {
-    for (const width of [390, 640, 768, 1280, 1920]) {
+  test('has no horizontal overflow at 375/390/640/768/1280/1920 and in RTL', async ({ page }) => {
+    for (const width of [375, 390, 640, 768, 1280, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(HUB_URL);
       await expect(page.locator('#cards .card').first()).toBeVisible();

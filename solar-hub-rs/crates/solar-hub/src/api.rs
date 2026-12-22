@@ -137,6 +137,17 @@ async fn security_headers(request: Request, next: Next) -> Response {
     response
 }
 
+fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut diff = 0u8;
+    for (x, y) in a.iter().zip(b.iter()) {
+        diff |= x ^ y;
+    }
+    diff == 0
+}
+
 async fn auth(State(runtime): State<AppState>, request: Request, next: Next) -> Response {
     let config = runtime.config_snapshot().await;
     let token = config.hub.api_token.trim();
@@ -161,7 +172,7 @@ async fn auth(State(runtime): State<AppState>, request: Request, next: Next) -> 
         .get(header::AUTHORIZATION)
         .and_then(|value| value.to_str().ok())
         .unwrap_or_default();
-    if provided == expected {
+    if constant_time_eq(provided.as_bytes(), expected.as_bytes()) {
         next.run(request).await
     } else {
         (
@@ -1550,5 +1561,18 @@ async fn handle_socket(mut socket: WebSocket, runtime: AppState) {
                 }
             }
         }
+    }
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::constant_time_eq;
+
+    #[test]
+    fn bearer_compare_is_constant_time_equivalent() {
+        assert!(constant_time_eq(b"Bearer abc", b"Bearer abc"));
+        assert!(!constant_time_eq(b"Bearer abc", b"Bearer abd"));
+        assert!(!constant_time_eq(b"Bearer abc", b"Bearer abcd"));
     }
 }

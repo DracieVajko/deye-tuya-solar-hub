@@ -680,14 +680,15 @@ pub async fn run(options: UpdateOptions) -> Result<()> {
     let client = github_client()?;
     let bytes = download_bytes(&client, asset_url).await?;
     let checksum_name = format!("{asset}.sha256");
-    if let Some(checksum_url) = release.assets.get(&checksum_name) {
-        let checksum_bytes = download_bytes(&client, checksum_url).await?;
-        let checksum_text = String::from_utf8_lossy(&checksum_bytes);
-        verify_checksum(&bytes, &checksum_text)?;
-        println!("Checksum verified (SHA-256).");
-    } else {
-        println!("Warning: release has no {checksum_name}; skipping checksum verification.");
-    }
+    let checksum_url = release.assets.get(&checksum_name).ok_or_else(|| {
+        anyhow::anyhow!(
+            "release has no {checksum_name}; refusing to install an unverified update"
+        )
+    })?;
+    let checksum_bytes = download_bytes(&client, checksum_url).await?;
+    let checksum_text = String::from_utf8_lossy(&checksum_bytes);
+    verify_checksum(&bytes, &checksum_text)?;
+    println!("Checksum verified (SHA-256).");
     let temp_base = private_temp_dir("solarhub-update")?;
     let archive = temp_base.join(&asset);
     std::fs::write(&archive, &bytes)?;
@@ -737,6 +738,21 @@ mod tests {
         assert!(!is_safe_archive_entry("/etc/passwd"));
         assert!(!is_safe_archive_entry("C:\\Windows\\evil"));
         assert!(!is_safe_archive_entry("a\\..\\evil"));
+    }
+
+    #[test]
+    fn checksum_verification_accepts_matching_and_rejects_mismatch() {
+        let bytes = b"release archive bytes";
+        let digest = {
+            let mut hasher = Sha256::new();
+            hasher.update(bytes);
+            hex::encode(hasher.finalize())
+        };
+        assert!(verify_checksum(bytes, &format!("{digest} *solarhub.tar.gz")).is_ok());
+        assert!(verify_checksum(bytes, &format!("{digest} solarhub.tar.gz")).is_ok());
+        let wrong = "0".repeat(64);
+        assert!(verify_checksum(bytes, &format!("{wrong} *solarhub.tar.gz")).is_err());
+        assert!(verify_checksum(bytes, "not-a-checksum").is_err());
     }
 
     #[test]

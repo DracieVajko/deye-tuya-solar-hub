@@ -142,3 +142,37 @@ pub fn utc_from_millis(ms: i64) -> DateTime<Utc> {
     use chrono::TimeZone;
     Utc.timestamp_millis_opt(ms).single().unwrap_or_else(Utc::now)
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn io_timeout_maps_to_connector_timeout() {
+        let err: ConnectorError =
+            std::io::Error::new(std::io::ErrorKind::TimedOut, "slow").into();
+        assert!(matches!(err, ConnectorError::Timeout(_)));
+    }
+
+    #[test]
+    fn io_other_maps_to_network_error() {
+        let err: ConnectorError =
+            std::io::Error::new(std::io::ErrorKind::ConnectionRefused, "refused").into();
+        assert!(matches!(err, ConnectorError::Network(_)));
+    }
+
+    #[test]
+    fn invalid_json_maps_to_protocol_error() {
+        let err: ConnectorError = serde_json::from_str::<serde_json::Value>("{")
+            .unwrap_err()
+            .into();
+        assert!(matches!(err, ConnectorError::Protocol(_)));
+    }
+
+    #[test]
+    fn utc_from_millis_roundtrips_epoch() {
+        let ts = utc_from_millis(1_700_000_000_000);
+        assert_eq!(ts.timestamp_millis(), 1_700_000_000_000);
+    }
+}
