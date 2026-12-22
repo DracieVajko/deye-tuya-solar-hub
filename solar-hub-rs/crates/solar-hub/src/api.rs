@@ -1096,6 +1096,8 @@ struct AiChatBody {
     mode: Option<String>,
     #[serde(default)]
     confirm: bool,
+    #[serde(default)]
+    client_errors: Vec<String>,
 }
 
 async fn ai_skills() -> Json<Value> {
@@ -1284,6 +1286,60 @@ async fn ai_chat(
     }
     if needs_confirmation {
         context.push_str("\nThe planned actions below are waiting for explicit user confirmation.\n");
+    }
+    context.push_str("\nRecent hub logs (newest first):\n");
+    let recent_logs = crate::logs::snapshot(30, None, None);
+    if recent_logs.is_empty() {
+        context.push_str("- none\n");
+    }
+    for entry in &recent_logs {
+        let msg: String = entry.message.chars().take(220).collect();
+        let fields: String = entry.fields.chars().take(120).collect();
+        context.push_str(&format!(
+            "- {} [{}] {} {} {}\n",
+            entry.ts.to_rfc3339(),
+            entry.level,
+            msg,
+            fields,
+            entry.target
+        ));
+    }
+    let recent_events = runtime.store.list_events(15).unwrap_or_default();
+    context.push_str("\nRecent hub events (newest first):\n");
+    if recent_events.is_empty() {
+        context.push_str("- none\n");
+    }
+    for event in &recent_events {
+        let msg: String = event.message.chars().take(200).collect();
+        context.push_str(&format!(
+            "- {} [{}] {}\n",
+            event.ts.to_rfc3339(),
+            event.kind,
+            msg
+        ));
+    }
+    let recent_commands = runtime.store.list_commands(15).unwrap_or_default();
+    context.push_str("\nRecent command audit (newest first):\n");
+    if recent_commands.is_empty() {
+        context.push_str("- none\n");
+    }
+    for cmd in &recent_commands {
+        let msg: String = cmd.message.chars().take(160).collect();
+        context.push_str(&format!(
+            "- {} {} {} -> {} ({})\n",
+            cmd.ts.to_rfc3339(),
+            cmd.device_id,
+            cmd.command,
+            cmd.outcome,
+            msg
+        ));
+    }
+    if !body.client_errors.is_empty() {
+        context.push_str("\nRecent UI/API errors reported by the user's browser (newest first):\n");
+        for err in body.client_errors.iter().take(10) {
+            let short: String = err.chars().take(300).collect();
+            context.push_str(&format!("- {short}\n"));
+        }
     }
     context.push_str(
         "\nAnswer in the user's language. Be concise, use units, ground answers in the telemetry above, and suggest one concrete next step or follow-up question.",

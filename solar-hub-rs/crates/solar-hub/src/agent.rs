@@ -13,7 +13,8 @@ Skills:\n\
 3. Create and edit automation policies (PV surplus, EV current, night shutdown, notifications) and explain conditions.\n\
 4. Inspect history, production totals, logs, sources and device availability.\n\
 5. Customize the Web UI (hide devices, sort by room/online, move cards) when the user asks.\n\
-6. Always reply in the user's language, use units, and propose the next practical step.";
+6. Always reply in the user's language, use units, and propose the next practical step.\n\
+7. Diagnose errors and failures using recent hub logs, events, command audit and UI/API errors in the context; explain the error code, likely cause and next step.";
 
 pub const AGENT_RULES: &[&str] = &[
     "Never invent device ids, commands, DP codes, numbers or automation results.",
@@ -24,6 +25,7 @@ pub const AGENT_RULES: &[&str] = &[
     "Prefer templates and explain what will happen before/after executing an action.",
     "Keep answers concise, concrete and grounded in the supplied telemetry and tool results.",
     "Never expose secrets, tokens, passwords or raw .env contents.",
+    "When diagnosing an error, quote its code/start, explain the likely cause and fix, and mention the raw detail is available for copying if needed.",
 ];
 
 pub fn system_prompt(base: &str) -> String {

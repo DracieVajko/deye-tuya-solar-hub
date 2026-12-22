@@ -567,6 +567,15 @@
   @media (prefers-reduced-motion: reduce) {
     .page.active, dialog[open] .modal-card, dialog[open]::backdrop, .anim-pop { animation: none !important; }
   }
+
+  .toast { display: flex; align-items: center; gap: 10px; }
+  .toast.show { pointer-events: auto; }
+  .toast .toast-msg { flex: 1 1 auto; min-width: 0; }
+  .toast .toast-copy {
+    flex: none; border: 1px solid currentColor; background: transparent; color: inherit;
+    border-radius: 7px; padding: 3px 7px; font-size: var(--fs-xs); font-weight: 600; cursor: pointer; opacity: .9;
+  }
+  .toast .toast-copy:hover { opacity: 1; }
 </style>
 </head>
 <body>
@@ -1083,6 +1092,7 @@ const state = {
   deviceOrder: [],
   deviceSort: 'online',
   showHidden: false,
+  recentErrors: [],
 };
 
 /* ----- Internationalisation: core UI in many languages, English fallback ----- */
@@ -1123,7 +1133,7 @@ const I18N = {
     sort_by: 'Sort by', hide_hidden: 'Hide hidden', unassigned: 'Unassigned', tags_commands: 'Tags & commands', presets: 'Presets', preset_standard: 'Standard', preset_standard_desc: '6 cards · all panels', preset_minimal_desc: '4 cards · clean overview', preset_production_desc: 'PV, production & totals', preset_battery_desc: 'Battery & temperatures', preset_energy_desc: 'All metrics & panels', preset_minimal: 'Minimal', preset_energy: 'Energy full', preset_production: 'Production', preset_battery: 'Battery', clear_all: 'Clear all', remove: 'Remove', chart_hint: 'Hover or focus a chart to inspect values', custom_hours: 'Custom hours', apply: 'Apply', zoom_reset: 'Reset', show_hidden: 'Show hidden', drag_hint: 'Drag cards to reorder', chat_mode: 'Chat', agent_mode: 'Agent', auto_confirm: 'Auto-confirm actions', clear_chat: 'Clear chat', message: 'Message', send: 'Send',
     skills_rules: 'Skills & rules the agent follows', hide_device: 'Hide', restore_device: 'Restore', offline_devices: 'Offline devices', room: 'Room', save_room: 'Save room',
     sort_custom: 'Custom order', sort_room: 'Room', sort_online: 'Online first', sort_name: 'Name', sort_type: 'Type', move_up: 'Move up', move_down: 'Move down',
-    suggest_status: 'Summarize current state and next step', suggest_savings: 'How can I save energy today?', suggest_boiler_rule: 'Create PV surplus boiler rule', suggest_ev: 'Set EV charger to 16 A', suggest_devices: 'Which devices are offline?', chat_welcome: 'Hi! Ask about your energy state, devices, history or automation — switch to Agent mode to run actions through the safety gate.', confirm_run: 'Confirm & run', metric_switch: 'Switch', metric_power: 'Power', metric_voltage: 'Voltage', metric_current: 'Current', metric_temperature: 'Temperature', metric_humidity: 'Humidity', metric_pv1: 'PV string 1', metric_pv2: 'PV string 2', metric_battery_voltage: 'Battery voltage', metric_battery_temp: 'Battery temperature', metric_battery_charge_today: 'Battery charge today', metric_battery_discharge_today: 'Battery discharge today', metric_production_total: 'Total production', metric_consumption_total: 'Total consumption', metric_grid_voltage: 'Grid voltage', metric_grid_frequency: 'Grid frequency', source_local: 'local', source_cloud: 'cloud', source_mqtt: 'mqtt', source_http: 'http', source_simulated: 'simulated', source_cache: 'cache', estimated: 'estimated', stale: 'stale', live: 'live', waiting_data: 'waiting for data', updated: 'updated', stale_metrics: 'Stale metrics', all_metrics_fresh: 'All visible metrics are fresh.', metrics_tracked: 'live metrics tracked', all_sources_healthy: 'all sources healthy', check_sources: 'check Activity for source health', cannot_reach_hub: 'Cannot reach the hub', online: 'online', offline: 'offline', no_live_readings: 'no live readings', untyped: '— untyped —', hidden_label: 'hidden', type_label: 'Type', you: 'You', advisor_label: 'Advisor', thinking: 'Thinking…', error_prefix: 'Error', entries: 'entries', ai_placeholder: 'Ask a question or command… (e.g. turn on boiler 33, set EV to 16 A, create a PV surplus rule)', rule_when_short: 'When', rule_for_short: 'for', rule_cooldown_short: 'cooldown', rule_edit: 'Edit', rule_delete: 'Delete', rule_enable_btn: 'Enable', rule_disable_btn: 'Disable', rule_edit_title: 'Edit policy', action_command_one: 'command', action_command_role_prefix: 'all', action_notify_prefix: 'notify', enable_word: 'enable', disable_word: 'disable', rule_required: 'ID, name and expression are required.', saving: 'Saving…', saved: 'Saved', saved_policy: 'Saved policy', settings_saved: 'Settings saved', policy_saved: 'Policy saved:', policy_deleted: 'Policy deleted:', rule_id_label: 'Policy', secret_set_placeholder: '•••• set — leave blank to keep', secret_title_set: 'is set; type a new value to replace it, or - to clear', secret_title_unset: 'is not set', update_available: 'Update available', update_up_to_date: 'You are up to date', update_checking: 'Checking GitHub releases…', update_failed: 'Update check failed', update_confirm: 'Download and install Solar Hub', update_starting: 'Starting update…', settings_intro: 'All hub environment, credentials, polling, AI, MQTT and safety settings. Secrets are stored in the hub\'s git-ignored .env; leave a secret blank to keep it.', update_intro_full: 'Standalone app updates from github.com/DracieVajko/deye-tuya-solar-hub releases. Downloads are SHA-256 verified when a checksum asset is published.', role_inverter: 'Inverter / hybrid', role_battery: 'Battery / storage', role_meter: 'Energy meter', role_sensor: 'Sensor', role_ev_charger: 'EV charger', role_smart_plug: 'Smart plug', role_boiler: 'Boiler / water heater', role_heat_pump: 'Heat pump', role_pool_pump: 'Pool pump', role_irrigation: 'Irrigation / pump', role_lighting: 'Lighting', role_air_conditioner: 'Air conditioner', role_appliance: 'Appliance', role_water_heater: 'Water heater', role_washing_machine: 'Washing machine', role_dishwasher: 'Dishwasher', role_refrigerator: 'Refrigerator / freezer', role_dehumidifier: 'Dehumidifier', role_camera: 'Camera', role_gateway: 'Gateway / network', role_other: 'Other', brand_sub: 'Deye inverter · Tuya devices', devices_word: 'devices', sidebar_hub: 'Standalone local hub ·', sidebar_safety: 'Control goes through the audited API · safety allowlist applies.', connecting: 'connecting…', flow_note: 'Positive grid = import, negative = export. Battery power positive = charging.', deye_inverter: 'Deye inverter', snapshot_range: '24 h', device_search_ph: 'name, id, room…', rule_new_title: 'New policy', rule_id: 'Rule ID', rule_id_ph: 'pv-smart-plugs-off', rule_name: 'Name', rule_name_ph: 'Turn smart plugs off when no PV', rule_when: 'When (expression)', rule_when_ph: 'pv_power < 150 AND battery_soc < 80', rule_hint_supported: 'Supported:', rule_hint_metrics: 'with canonical metrics.', rule_for: 'For (seconds)', rule_cooldown: 'Cooldown (seconds)', rule_action: 'Action', action_command_role: 'Command all devices with a role', action_command: 'Command one device', action_notify: 'Notify / log event', action_set_enabled: 'Enable / disable another rule', rule_device: 'Device', rule_command: 'Command / DP / setting', rule_command_ph: 'switch_1', rule_value: 'Value', rule_value_ph: 'true / false / number', rule_role: 'Role', rule_message: 'Message', rule_message_ph: 'PV surplus available', rule_target: 'Rule', rule_enabled: 'Enabled', rule_dry_run: 'Dry run', rule_true_enable: 'true (enable)', rule_false_disable: 'false (disable)', history_custom_ph: 'e.g. 72', settings_sub: 'All hub environment, credentials, polling, AI, MQTT and safety settings. Secrets are stored in the hub', settings_sub2: '; leave a secret blank to keep it.', polling_h3: 'Polling, data & network', polling_interval: 'Polling interval (s)', stale_after: 'Stale after (s)', history_retention: 'History retention (days)', lan_subnet: 'LAN scan subnet', scan_ports: 'Scan ports', scan_timeout: 'Scan timeout (ms)', hot_reload: 'Hot-reload config/.env', tuya_discovery: 'Tuya UDP discovery', save_polling: 'Save polling & network', credentials_h3: 'API keys & cloud credentials', stored_env: 'stored on hub .env', tuya_key: 'Tuya end-user API key (sk-…)', not_set: 'not set', optional: 'optional', tuya_access_id: 'Tuya IoT Access ID', tuya_access_secret: 'Tuya IoT Access Secret', tuya_uid: 'Tuya UID', tuya_region: 'Tuya region', keep: '(keep)', deye_app_id: 'Deye Cloud App ID', deye_app_secret: 'Deye Cloud App Secret', deye_email: 'Deye e-mail', deye_password: 'Deye password', deye_region: 'Deye region', deye_region_eu: 'EU / Africa / APAC', deye_region_us: 'Americas', deye_region_in: 'India', modbus_host: 'Modbus / inverter IP', modbus_port: 'Modbus TCP port', solarman_port: 'Solarman port', logger_url: 'Logger web URL', logger_user: 'Logger user', logger_password: 'Logger password', save_credentials: 'Save credentials', ai_h3: 'AI advisor', ai_readonly: 'read-only advice', ai_base_url: 'Base URL (with /v1)', ai_model: 'Model', ai_model_picker: 'Model picker', ai_pick_model: '— refresh to load models —', ai_key: 'API key (empty for local)', ai_timeout: 'Timeout (s)', ai_max_tokens: 'Max tokens', ai_reasoning: 'Reasoning effort', server_default: 'Server default', reasoning_none: 'None (fast, no thinking)', reasoning_minimal: 'Minimal', reasoning_low: 'Low', reasoning_medium: 'Medium', reasoning_high: 'High', ai_system_prompt: 'System prompt', enable_ai: 'Enable AI advisor', save_ai: 'Save AI', refresh_models: 'Refresh models', mqtt_h3: 'MQTT & Home Assistant', restart_apply: 'restart to apply', mqtt_host: 'Broker host', port: 'Port', client_id: 'Client ID', username: 'Username', password: 'Password', topic_prefix: 'Topic prefix', enable_mqtt: 'Enable MQTT', ha_discovery: 'Home Assistant discovery', save_mqtt: 'Save MQTT', safety_h3: 'Safety & control', safety_allowlist: 'Allowlist (device:command, comma separated)', max_commands: 'Max commands per minute', control_enabled: 'Control enabled', allow_cloud: 'Allow cloud control', require_confirmation: 'Require confirmation', save_safety: 'Save safety', update_h3: 'Software update', update_releases_pill: 'GitHub releases', update_desc: 'Standalone app updates from', update_desc2: 'releases. Downloads are SHA-256 verified when a checksum asset is published.', check_updates: 'Check for updates', install_update: 'Install update', github_releases: 'GitHub releases', hub_api_h3: 'Hub & API', hub_api_hint: 'OpenAI-compatible endpoint', openapi_spec: 'OpenAPI spec', mcp_endpoint: 'MCP HTTP endpoint', config_file: 'Config file', api_token: 'API token', token_set: 'set (bearer token required)', token_not_set: 'not set (loopback only)', sources_h3: 'Sources', logs_placeholder: 'message, target…', telemetry_metric: 'Metric', telemetry_value: 'Value', telemetry_source: 'Source', telemetry_updated: 'Updated', no_telemetry: 'No telemetry yet.', live_readings: 'Live readings', settings_group: 'Settings', tuya_dps: 'Tuya data points', no_dps: 'No data points reported.', on_off: 'On / off', writable: 'writable', read_only: 'read-only', inverter_settings: 'Inverter settings', no_settings: 'No settings reported.', other_group: 'Other', tou_title: 'Time of Use', enabled_word: 'enabled', disabled_word: 'disabled', tou_slot: 'Slot', tou_time: 'Time', tou_power: 'Power', tou_voltage: 'Voltage', tou_soc: 'SOC', tou_charge: 'Charge', tou_mode: 'Mode', tou_sell: 'Sell', yes: 'yes', no: 'no', tou_note: 'Edit TOU fields (tou_prog1_time, tou_prog1_power, …) in the settings list above; changes are written with read-back.', no_settings_device: 'No settings reported by this device.', device_not_found: 'Device not found.', loading_settings: 'Loading device settings…', controls_suffix: 'controls', settings_unavailable: 'Settings unavailable', filter_dps_ph: 'Search data point…', writable_only: 'writable only', chart_latest: 'latest', chart_min: 'min', chart_max: 'max', chart_pts: 'pts', history_time: 'Time', history_metric: 'Metric', history_value: 'Value', history_source: 'Source', history_export: 'Export CSV', history_log_title: 'History log', logs_count: 'entries', all_levels_label: 'all levels', close: 'Close', save_role: 'Saved role:', untyped_word: 'untyped', no_sources: 'No sources configured.', no_events: 'No events yet.', no_commands: 'No commands audited yet.', activity_sources_connector: 'Connector', activity_kind: 'Kind', activity_source: 'Source', activity_health: 'Health', activity_time: 'Time', activity_device: 'Device', activity_command: 'Command', activity_outcome: 'Outcome', activity_message: 'Message', empty_rules: 'No automation policies yet. Create one with the form.', empty_rules_tip: 'No automation policies yet. Choose a template or fill the form.', widget_label_placeholder: 'Label', widget_remove: 'Remove', ai_placeholder_attr: 'Ask a question or command… (e.g. turn on boiler 33, set EV to 16 A, create a PV surplus rule)', range_3h: '3 h', range_12h: '12 h', range_48h: '48 h', range_3d: '3 d', range_14d: '14 d', range_90d: '90 d', range_365d: '365 d'
+    suggest_status: 'Summarize current state and next step', suggest_savings: 'How can I save energy today?', suggest_boiler_rule: 'Create PV surplus boiler rule', suggest_ev: 'Set EV charger to 16 A', suggest_devices: 'Which devices are offline?', chat_welcome: 'Hi! Ask about your energy state, devices, history or automation — switch to Agent mode to run actions through the safety gate.', confirm_run: 'Confirm & run', metric_switch: 'Switch', metric_power: 'Power', metric_voltage: 'Voltage', metric_current: 'Current', metric_temperature: 'Temperature', metric_humidity: 'Humidity', metric_pv1: 'PV string 1', metric_pv2: 'PV string 2', metric_battery_voltage: 'Battery voltage', metric_battery_temp: 'Battery temperature', metric_battery_charge_today: 'Battery charge today', metric_battery_discharge_today: 'Battery discharge today', metric_production_total: 'Total production', metric_consumption_total: 'Total consumption', metric_grid_voltage: 'Grid voltage', metric_grid_frequency: 'Grid frequency', source_local: 'local', source_cloud: 'cloud', source_mqtt: 'mqtt', source_http: 'http', source_simulated: 'simulated', source_cache: 'cache', estimated: 'estimated', stale: 'stale', live: 'live', waiting_data: 'waiting for data', updated: 'updated', stale_metrics: 'Stale metrics', all_metrics_fresh: 'All visible metrics are fresh.', metrics_tracked: 'live metrics tracked', all_sources_healthy: 'all sources healthy', check_sources: 'check Activity for source health', cannot_reach_hub: 'Cannot reach the hub', online: 'online', offline: 'offline', no_live_readings: 'no live readings', untyped: '— untyped —', hidden_label: 'hidden', type_label: 'Type', you: 'You', advisor_label: 'Advisor', thinking: 'Thinking…', error_prefix: 'Error', entries: 'entries', ai_placeholder: 'Ask a question or command… (e.g. turn on boiler 33, set EV to 16 A, create a PV surplus rule)', rule_when_short: 'When', rule_for_short: 'for', rule_cooldown_short: 'cooldown', rule_edit: 'Edit', rule_delete: 'Delete', rule_enable_btn: 'Enable', rule_disable_btn: 'Disable', rule_edit_title: 'Edit policy', action_command_one: 'command', action_command_role_prefix: 'all', action_notify_prefix: 'notify', enable_word: 'enable', disable_word: 'disable', rule_required: 'ID, name and expression are required.', saving: 'Saving…', saved: 'Saved', saved_policy: 'Saved policy', settings_saved: 'Settings saved', policy_saved: 'Policy saved:', policy_deleted: 'Policy deleted:', rule_id_label: 'Policy', secret_set_placeholder: '•••• set — leave blank to keep', secret_title_set: 'is set; type a new value to replace it, or - to clear', secret_title_unset: 'is not set', update_available: 'Update available', update_up_to_date: 'You are up to date', update_checking: 'Checking GitHub releases…', update_failed: 'Update check failed', update_confirm: 'Download and install Solar Hub', update_starting: 'Starting update…', settings_intro: 'All hub environment, credentials, polling, AI, MQTT and safety settings. Secrets are stored in the hub\'s git-ignored .env; leave a secret blank to keep it.', update_intro_full: 'Standalone app updates from github.com/DracieVajko/deye-tuya-solar-hub releases. Downloads are SHA-256 verified when a checksum asset is published.', role_inverter: 'Inverter / hybrid', role_battery: 'Battery / storage', role_meter: 'Energy meter', role_sensor: 'Sensor', role_ev_charger: 'EV charger', role_smart_plug: 'Smart plug', role_boiler: 'Boiler / water heater', role_heat_pump: 'Heat pump', role_pool_pump: 'Pool pump', role_irrigation: 'Irrigation / pump', role_lighting: 'Lighting', role_air_conditioner: 'Air conditioner', role_appliance: 'Appliance', role_water_heater: 'Water heater', role_washing_machine: 'Washing machine', role_dishwasher: 'Dishwasher', role_refrigerator: 'Refrigerator / freezer', role_dehumidifier: 'Dehumidifier', role_camera: 'Camera', role_gateway: 'Gateway / network', role_other: 'Other', brand_sub: 'Deye inverter · Tuya devices', devices_word: 'devices', err_copied: 'Error detail copied', err_copy_fallback: 'Copy this error detail:', err_copy_detail: 'Copy detail', err_detail: 'Detail', err_tuya_rate: 'Tuya rate limit reached — too many requests. Wait a moment or issue a new sk- API key.', err_tuya_auth: 'Tuya API key is invalid or expired. Issue a new sk- key or configure IoT access ID/secret.', err_tuya: 'Tuya cloud rejected the request (code {n}).', err_deye: 'Deye rejected the request. Check the device state or try again.', err_cloud_disabled: 'Cloud control is disabled in Safety settings (allow_cloud_control).', err_allowlist: 'This device/command is not in the safety allowlist.', err_confirmation: 'Explicit confirmation is required. Confirm the action to continue.', err_denied: 'This command is permanently blocked by the safety policy.', err_rate_limit: 'Too many commands in a short time. Wait a minute and try again.', err_dp_readonly: 'This data point is read-only and cannot be changed.', err_dp_missing: 'This control/data point does not exist on the device.', err_dp_range: 'Value is outside the allowed range for this data point.', err_dp_type: 'Value has an invalid type or format for this data point.', err_ai_disabled: 'AI advisor is disabled in hub settings.', err_ai_upstream: 'The AI endpoint did not respond correctly.', err_unauthorized: 'Authentication failed — check the hub API token.', err_forbidden: 'Access denied.', err_not_found: 'Requested resource or device was not found.', err_bad_request: 'The hub rejected the request (validation error).', err_internal: 'Internal hub error. Check the logs for details.', err_http: 'Hub returned HTTP {code}.', err_timeout: 'The request timed out. Check connectivity and try again.', err_network: 'Cannot reach the hub or network endpoint.', err_settings_unavailable: 'Settings are not available for this device (connector may be offline or rate-limited).', err_unknown: 'Unexpected error: {detail}', err_credentials_required: 'Fill at least one field (- clears a secret).', err_skills_unavailable: 'Skills unavailable.', update_slow: 'Update is taking longer than expected. Check the tray icon or logs.', update_started: 'Update started; waiting for the hub to restart…', update_applied: 'Updated to v{version}. Reloading…', update_sudo_hint: 'Run `sudo solarhub update` on the hub machine.', update_no_asset: 'No matching release asset for this platform.', update_confirm_title: 'Download and install Solar Hub', sidebar_hub: 'Standalone local hub ·', sidebar_safety: 'Control goes through the audited API · safety allowlist applies.', connecting: 'connecting…', flow_note: 'Positive grid = import, negative = export. Battery power positive = charging.', deye_inverter: 'Deye inverter', snapshot_range: '24 h', device_search_ph: 'name, id, room…', rule_new_title: 'New policy', rule_id: 'Rule ID', rule_id_ph: 'pv-smart-plugs-off', rule_name: 'Name', rule_name_ph: 'Turn smart plugs off when no PV', rule_when: 'When (expression)', rule_when_ph: 'pv_power < 150 AND battery_soc < 80', rule_hint_supported: 'Supported:', rule_hint_metrics: 'with canonical metrics.', rule_for: 'For (seconds)', rule_cooldown: 'Cooldown (seconds)', rule_action: 'Action', action_command_role: 'Command all devices with a role', action_command: 'Command one device', action_notify: 'Notify / log event', action_set_enabled: 'Enable / disable another rule', rule_device: 'Device', rule_command: 'Command / DP / setting', rule_command_ph: 'switch_1', rule_value: 'Value', rule_value_ph: 'true / false / number', rule_role: 'Role', rule_message: 'Message', rule_message_ph: 'PV surplus available', rule_target: 'Rule', rule_enabled: 'Enabled', rule_dry_run: 'Dry run', rule_true_enable: 'true (enable)', rule_false_disable: 'false (disable)', history_custom_ph: 'e.g. 72', settings_sub: 'All hub environment, credentials, polling, AI, MQTT and safety settings. Secrets are stored in the hub', settings_sub2: '; leave a secret blank to keep it.', polling_h3: 'Polling, data & network', polling_interval: 'Polling interval (s)', stale_after: 'Stale after (s)', history_retention: 'History retention (days)', lan_subnet: 'LAN scan subnet', scan_ports: 'Scan ports', scan_timeout: 'Scan timeout (ms)', hot_reload: 'Hot-reload config/.env', tuya_discovery: 'Tuya UDP discovery', save_polling: 'Save polling & network', credentials_h3: 'API keys & cloud credentials', stored_env: 'stored on hub .env', tuya_key: 'Tuya end-user API key (sk-…)', not_set: 'not set', optional: 'optional', tuya_access_id: 'Tuya IoT Access ID', tuya_access_secret: 'Tuya IoT Access Secret', tuya_uid: 'Tuya UID', tuya_region: 'Tuya region', keep: '(keep)', deye_app_id: 'Deye Cloud App ID', deye_app_secret: 'Deye Cloud App Secret', deye_email: 'Deye e-mail', deye_password: 'Deye password', deye_region: 'Deye region', deye_region_eu: 'EU / Africa / APAC', deye_region_us: 'Americas', deye_region_in: 'India', modbus_host: 'Modbus / inverter IP', modbus_port: 'Modbus TCP port', solarman_port: 'Solarman port', logger_url: 'Logger web URL', logger_user: 'Logger user', logger_password: 'Logger password', save_credentials: 'Save credentials', ai_h3: 'AI advisor', ai_readonly: 'read-only advice', ai_base_url: 'Base URL (with /v1)', ai_model: 'Model', ai_model_picker: 'Model picker', ai_pick_model: '— refresh to load models —', ai_key: 'API key (empty for local)', ai_timeout: 'Timeout (s)', ai_max_tokens: 'Max tokens', ai_reasoning: 'Reasoning effort', server_default: 'Server default', reasoning_none: 'None (fast, no thinking)', reasoning_minimal: 'Minimal', reasoning_low: 'Low', reasoning_medium: 'Medium', reasoning_high: 'High', ai_system_prompt: 'System prompt', enable_ai: 'Enable AI advisor', save_ai: 'Save AI', refresh_models: 'Refresh models', mqtt_h3: 'MQTT & Home Assistant', restart_apply: 'restart to apply', mqtt_host: 'Broker host', port: 'Port', client_id: 'Client ID', username: 'Username', password: 'Password', topic_prefix: 'Topic prefix', enable_mqtt: 'Enable MQTT', ha_discovery: 'Home Assistant discovery', save_mqtt: 'Save MQTT', safety_h3: 'Safety & control', safety_allowlist: 'Allowlist (device:command, comma separated)', max_commands: 'Max commands per minute', control_enabled: 'Control enabled', allow_cloud: 'Allow cloud control', require_confirmation: 'Require confirmation', save_safety: 'Save safety', update_h3: 'Software update', update_releases_pill: 'GitHub releases', update_desc: 'Standalone app updates from', update_desc2: 'releases. Downloads are SHA-256 verified when a checksum asset is published.', check_updates: 'Check for updates', install_update: 'Install update', github_releases: 'GitHub releases', hub_api_h3: 'Hub & API', hub_api_hint: 'OpenAI-compatible endpoint', openapi_spec: 'OpenAPI spec', mcp_endpoint: 'MCP HTTP endpoint', config_file: 'Config file', api_token: 'API token', token_set: 'set (bearer token required)', token_not_set: 'not set (loopback only)', sources_h3: 'Sources', logs_placeholder: 'message, target…', telemetry_metric: 'Metric', telemetry_value: 'Value', telemetry_source: 'Source', telemetry_updated: 'Updated', no_telemetry: 'No telemetry yet.', live_readings: 'Live readings', settings_group: 'Settings', tuya_dps: 'Tuya data points', no_dps: 'No data points reported.', on_off: 'On / off', writable: 'writable', read_only: 'read-only', inverter_settings: 'Inverter settings', no_settings: 'No settings reported.', other_group: 'Other', tou_title: 'Time of Use', enabled_word: 'enabled', disabled_word: 'disabled', tou_slot: 'Slot', tou_time: 'Time', tou_power: 'Power', tou_voltage: 'Voltage', tou_soc: 'SOC', tou_charge: 'Charge', tou_mode: 'Mode', tou_sell: 'Sell', yes: 'yes', no: 'no', tou_note: 'Edit TOU fields (tou_prog1_time, tou_prog1_power, …) in the settings list above; changes are written with read-back.', no_settings_device: 'No settings reported by this device.', device_not_found: 'Device not found.', loading_settings: 'Loading device settings…', controls_suffix: 'controls', settings_unavailable: 'Settings unavailable', filter_dps_ph: 'Search data point…', writable_only: 'writable only', chart_latest: 'latest', chart_min: 'min', chart_max: 'max', chart_pts: 'pts', history_time: 'Time', history_metric: 'Metric', history_value: 'Value', history_source: 'Source', history_export: 'Export CSV', history_log_title: 'History log', logs_count: 'entries', all_levels_label: 'all levels', close: 'Close', save_role: 'Saved role:', untyped_word: 'untyped', no_sources: 'No sources configured.', no_events: 'No events yet.', no_commands: 'No commands audited yet.', activity_sources_connector: 'Connector', activity_kind: 'Kind', activity_source: 'Source', activity_health: 'Health', activity_time: 'Time', activity_device: 'Device', activity_command: 'Command', activity_outcome: 'Outcome', activity_message: 'Message', empty_rules: 'No automation policies yet. Create one with the form.', empty_rules_tip: 'No automation policies yet. Choose a template or fill the form.', widget_label_placeholder: 'Label', widget_remove: 'Remove', ai_placeholder_attr: 'Ask a question or command… (e.g. turn on boiler 33, set EV to 16 A, create a PV surplus rule)', range_3h: '3 h', range_12h: '12 h', range_48h: '48 h', range_3d: '3 d', range_14d: '14 d', range_90d: '90 d', range_365d: '365 d'
   },
   sk: {
     nav_overview: 'Prehľad', nav_devices: 'Zariadenia', nav_automation: 'Automatizácia', nav_history: 'História', nav_activity: 'Aktivita', nav_settings: 'Nastavenia', preferences: 'Predvoľby nástennej dosky',
@@ -1147,7 +1157,7 @@ const I18N = {
     sort_by: 'Zoradiť podľa', hide_hidden: 'Skryť skryté', unassigned: 'Nepriradené', tags_commands: 'Tagy a príkazy', presets: 'Presety', preset_standard: 'Štandard', preset_standard_desc: '6 kariet · všetky panely', preset_minimal_desc: '4 karty · čistý prehľad', preset_production_desc: 'PV, výroba a súčty', preset_battery_desc: 'Batéria a teploty', preset_energy_desc: 'Všetky metriky a panely', preset_minimal: 'Minimál', preset_energy: 'Energia komplet', preset_production: 'Výroba', preset_battery: 'Batéria', clear_all: 'Vymazať všetko', remove: 'Odstrániť', chart_hint: 'Prejdite myšou alebo fokusom na graf pre hodnoty', custom_hours: 'Vlastné hodiny', apply: 'Použiť', zoom_reset: 'Reset', show_hidden: 'Zobraziť skryté', drag_hint: 'Potiahni karty na zmenu poradia', chat_mode: 'Chat', agent_mode: 'Agent', auto_confirm: 'Automaticky potvrdiť akcie', clear_chat: 'Vymazať chat', message: 'Správa', send: 'Poslať',
     skills_rules: 'Skilly a pravidlá, ktorými sa agent riadi', hide_device: 'Skryť', restore_device: 'Obnoviť', offline_devices: 'Offline zariadenia', room: 'Miestnosť', save_room: 'Uložiť miestnosť',
     sort_custom: 'Vlastné poradie', sort_room: 'Miestnosť', sort_online: 'Online prvé', sort_name: 'Názov', sort_type: 'Typ', move_up: 'Posunúť hore', move_down: 'Posunúť dole',
-    suggest_status: 'Zhrň aktuálny stav a ďalší krok', suggest_savings: 'Ako dnes ušetriť energiu?', suggest_boiler_rule: 'Vytvor pravidlo pre bojler z PV prebytku', suggest_ev: 'Nastav EV nabíjačku na 16 A', suggest_devices: 'Ktoré zariadenia sú offline?', chat_welcome: 'Ahoj! Spýtaj sa na stav energie, zariadenia, históriu alebo automatizáciu — prepni na Agent mód a vykoná akcie cez safety gate.', confirm_run: 'Potvrdiť a vykonať', metric_switch: 'Vypínač', metric_power: 'Výkon', metric_voltage: 'Napätie', metric_current: 'Prúd', metric_temperature: 'Teplota', metric_humidity: 'Vlhkosť', metric_pv1: 'Fotovoltaický reťazec 1', metric_pv2: 'Fotovoltaický reťazec 2', metric_battery_voltage: 'Napätie batérie', metric_battery_temp: 'Teplota batérie', metric_battery_charge_today: 'Dnešné nabitie batérie', metric_battery_discharge_today: 'Dnešné vybitie batérie', metric_production_total: 'Celková výroba', metric_consumption_total: 'Celková spotreba', metric_grid_voltage: 'Napätie siete', metric_grid_frequency: 'Frekvencia siete', source_local: 'lokálne', source_cloud: 'cloud', source_mqtt: 'mqtt', source_http: 'http', source_simulated: 'simulované', source_cache: 'cache', estimated: 'odhadnuté', stale: 'zastarané', live: 'živé', waiting_data: 'čaká na dáta', updated: 'aktualizované', stale_metrics: 'Zastarané metriky', all_metrics_fresh: 'Všetky viditeľné metriky sú aktuálne.', metrics_tracked: 'sledovaných metrík', all_sources_healthy: 'všetky zdroje sú v poriadku', check_sources: 'skontrolujte Activity pre stav zdrojov', cannot_reach_hub: 'Nepodarilo sa spojiť s hubom', online: 'online', offline: 'offline', no_live_readings: 'žiadne živé hodnoty', untyped: '— bez typu —', hidden_label: 'skryté', type_label: 'Typ', you: 'Vy', advisor_label: 'Poradca', thinking: 'Premýšľam…', error_prefix: 'Chyba', entries: 'záznamov', ai_placeholder: 'Napíš otázku alebo príkaz… (napr. zapni bojler 33, nastav EV na 16 A, vytvor pravidlo pre prebytok PV)', rule_when_short: 'Keď', rule_for_short: 'po dobu', rule_cooldown_short: 'čakanie', rule_edit: 'Upraviť', rule_delete: 'Vymazať', rule_enable_btn: 'Zapnúť', rule_disable_btn: 'Vypnúť', rule_edit_title: 'Upraviť politiku', action_command_one: 'príkaz', action_command_role_prefix: 'všetky', action_notify_prefix: 'notifikácia', enable_word: 'zapnúť', disable_word: 'vypnúť', rule_required: 'ID, názov a výraz sú povinné.', saving: 'Ukladá sa…', saved: 'Uložené', saved_policy: 'Uložená politika', settings_saved: 'Nastavenia uložené', policy_saved: 'Politika uložená:', policy_deleted: 'Politika vymazaná:', rule_id_label: 'Politika', secret_set_placeholder: '•••• nastavené — nechajte prázdne pre ponechanie', secret_title_set: 'je nastavené; zadajte novú hodnotu alebo - pre vymazanie', secret_title_unset: 'nie je nastavené', update_available: 'Dostupná aktualizácia', update_up_to_date: 'Máte najnovšiu verziu', update_checking: 'Kontrolujem GitHub releases…', update_failed: 'Kontrola aktualizácií zlyhala', update_confirm: 'Stiahnuť a nainštalovať Solar Hub', update_starting: 'Spúšťam aktualizáciu…', settings_intro: 'Všetky nastavenia hubu, prihlasovacie údaje, polling, AI, MQTT a bezpečnosť. Tajomstvá sú uložené v git-ignorovanom .env na hube; prázdne pole tajomstvo ponechá.', update_intro_full: 'Aktualizácie samostatnej aplikácie z github.com/DracieVajko/deye-tuya-solar-hub releases. Sťahovania sú overené SHA-256, keď je priložený checksum.', role_inverter: 'Menič / hybrid', role_battery: 'Batéria / úložisko', role_meter: 'Elektromer', role_sensor: 'Senzor', role_ev_charger: 'EV nabíjačka', role_smart_plug: 'Smart plug', role_boiler: 'Bojler / ohrievač vody', role_heat_pump: 'Tepelné čerpadlo', role_pool_pump: 'Bazénové čerpadlo', role_irrigation: 'Závlaha / čerpadlo', role_lighting: 'Osvetlenie', role_air_conditioner: 'Klimatizácia', role_appliance: 'Spotrebič', role_water_heater: 'Ohrievač vody', role_washing_machine: 'Práčka', role_dishwasher: 'Umývačka riadu', role_refrigerator: 'Chladnička / mraznička', role_dehumidifier: 'Odvlhčovač', role_camera: 'Kamera', role_gateway: 'Brána / sieť', role_other: 'Iné', brand_sub: 'Deye menič · Tuya zariadenia', devices_word: 'zariadení', sidebar_hub: 'Lokálny samostatný hub ·', sidebar_safety: 'Ovládanie ide cez auditované API · platí bezpečnostný allowlist.', connecting: 'pripája sa…', flow_note: 'Kladná sieť = odber, záporná = prebytok. Kladný výkon batérie = nabíjanie.', deye_inverter: 'Deye menič', snapshot_range: '24 h', device_search_ph: 'názov, id, miestnosť…', rule_new_title: 'Nová politika', rule_id: 'ID pravidla', rule_id_ph: 'pv-smart-plugs-off', rule_name: 'Názov', rule_name_ph: 'Vypni smart plugy, keď nie je PV', rule_when: 'Keď (výraz)', rule_when_ph: 'pv_power < 150 AND battery_soc < 80', rule_hint_supported: 'Podporované:', rule_hint_metrics: 's kanonickými metrikami.', rule_for: 'Po dobu (s)', rule_cooldown: 'Čakanie (s)', rule_action: 'Akcia', action_command_role: 'Príkaz všetkým zariadeniam s rolou', action_command: 'Príkaz jednému zariadeniu', action_notify: 'Notifikácia / zápis udalosti', action_set_enabled: 'Zapnúť / vypnúť iné pravidlo', rule_device: 'Zariadenie', rule_command: 'Príkaz / DP / nastavenie', rule_command_ph: 'switch_1', rule_value: 'Hodnota', rule_value_ph: 'true / false / číslo', rule_role: 'Rola', rule_message: 'Správa', rule_message_ph: 'Dostupný PV prebytok', rule_target: 'Pravidlo', rule_enabled: 'Aktívne', rule_dry_run: 'Dry run (len test)', rule_true_enable: 'true (zapnúť)', rule_false_disable: 'false (vypnúť)', history_custom_ph: 'napr. 72', settings_sub: 'Všetky nastavenia hubu, prihlasovacie údaje, polling, AI, MQTT a bezpečnosť. Tajomstvá sú uložené v hub', settings_sub2: '; prázdne pole tajomstvo ponechá.', polling_h3: 'Polling, dáta a sieť', polling_interval: 'Interval pollingu (s)', stale_after: 'Zastarané po (s)', history_retention: 'Uchovávanie histórie (dni)', lan_subnet: 'Subnet pre LAN sken', scan_ports: 'Porty skenu', scan_timeout: 'Timeout skenu (ms)', hot_reload: 'Hot-reload config/.env', tuya_discovery: 'Tuya UDP discovery', save_polling: 'Uložiť polling a sieť', credentials_h3: 'API kľúče a cloudové prihlasovanie', stored_env: 'uložené v .env na hube', tuya_key: 'Tuya end-user API kľúč (sk-…)', not_set: 'nenastavené', optional: 'voliteľné', tuya_access_id: 'Tuya IoT Access ID', tuya_access_secret: 'Tuya IoT Access Secret', tuya_uid: 'Tuya UID', tuya_region: 'Tuya región', keep: '(ponechať)', deye_app_id: 'Deye Cloud App ID', deye_app_secret: 'Deye Cloud App Secret', deye_email: 'Deye e-mail', deye_password: 'Deye heslo', deye_region: 'Deye región', deye_region_eu: 'EÚ / Afrika / APAC', deye_region_us: 'Amerika', deye_region_in: 'India', modbus_host: 'Modbus / IP meniča', modbus_port: 'Modbus TCP port', solarman_port: 'Solarman port', logger_url: 'Web URL loggera', logger_user: 'Používateľ loggera', logger_password: 'Heslo loggera', save_credentials: 'Uložiť prihlasovacie údaje', ai_h3: 'AI poradca', ai_readonly: 'len poradenstvo', ai_base_url: 'Base URL (s /v1)', ai_model: 'Model', ai_model_picker: 'Výber modelu', ai_pick_model: '— obnovte pre načítanie modelov —', ai_key: 'API kľúč (prázdny pre lokálny)', ai_timeout: 'Timeout (s)', ai_max_tokens: 'Max tokenov', ai_reasoning: 'Reasoning effort', server_default: 'Predvolené serverom', reasoning_none: 'Žiadne (rýchle, bez rozmýšľania)', reasoning_minimal: 'Minimálne', reasoning_low: 'Nízke', reasoning_medium: 'Stredné', reasoning_high: 'Vysoké', ai_system_prompt: 'Systémový prompt', enable_ai: 'Zapnúť AI poradcu', save_ai: 'Uložiť AI', refresh_models: 'Obnoviť modely', mqtt_h3: 'MQTT & Home Assistant', restart_apply: 'vyžaduje reštart', mqtt_host: 'Broker host', port: 'Port', client_id: 'Client ID', username: 'Používateľ', password: 'Heslo', topic_prefix: 'Predpona topicu', enable_mqtt: 'Zapnúť MQTT', ha_discovery: 'Home Assistant discovery', save_mqtt: 'Uložiť MQTT', safety_h3: 'Bezpečnosť a ovládanie', safety_allowlist: 'Allowlist (zariadenie:príkaz, oddelene čiarkou)', max_commands: 'Maximálne príkazov za minútu', control_enabled: 'Ovládanie zapnuté', allow_cloud: 'Povoliť cloudové ovládanie', require_confirmation: 'Vyžadovať potvrdenie', save_safety: 'Uložiť bezpečnosť', update_h3: 'Aktualizácia softvéru', update_releases_pill: 'GitHub releases', update_desc: 'Aktualizácie samostatnej aplikácie z', update_desc2: 'releases. Sťahovania sú overené SHA-256, keď je priložený checksum.', check_updates: 'Skontrolovať aktualizácie', install_update: 'Nainštalovať aktualizáciu', github_releases: 'GitHub releases', hub_api_h3: 'Hub & API', hub_api_hint: 'OpenAI-kompatibilný endpoint', openapi_spec: 'OpenAPI špecifikácia', mcp_endpoint: 'MCP HTTP endpoint', config_file: 'Konfiguračný súbor', api_token: 'API token', token_set: 'nastavený (vyžaduje bearer token)', token_not_set: 'nenastavený (len loopback)', sources_h3: 'Zdroje', logs_placeholder: 'správa, cieľ…', telemetry_metric: 'Metrika', telemetry_value: 'Hodnota', telemetry_source: 'Zdroj', telemetry_updated: 'Aktualizované', no_telemetry: 'Zatiaľ žiadna telemetria.', live_readings: 'Živé hodnoty', settings_group: 'Nastavenia', tuya_dps: 'Tuya dátové body', no_dps: 'Žiadne dátové body.', on_off: 'Zapnuté / vypnuté', writable: 'zapisovateľné', read_only: 'len na čítanie', inverter_settings: 'Nastavenia meniča', no_settings: 'Žiadne nastavenia.', other_group: 'Iné', tou_title: 'Time of Use', enabled_word: 'zapnuté', disabled_word: 'vypnuté', tou_slot: 'Slot', tou_time: 'Čas', tou_power: 'Výkon', tou_voltage: 'Napätie', tou_soc: 'SOC', tou_charge: 'Nabíjanie', tou_mode: 'Režim', tou_sell: 'Predaj', yes: 'áno', no: 'nie', tou_note: 'TOU polia (tou_prog1_time, tou_prog1_power, …) upravte v zozname nastavení vyššie; zmeny sa zapisujú s read-backom.', no_settings_device: 'Toto zariadenie nehlási žiadne nastavenia.', device_not_found: 'Zariadenie sa nenašlo.', loading_settings: 'Načítavajú sa nastavenia zariadenia…', controls_suffix: 'ovládanie', settings_unavailable: 'Nastavenia nie sú dostupné', filter_dps_ph: 'Hľadať dátový bod…', writable_only: 'len zapisovateľné', chart_latest: 'najnovšie', chart_min: 'min', chart_max: 'max', chart_pts: 'bodov', history_time: 'Čas', history_metric: 'Metrika', history_value: 'Hodnota', history_source: 'Zdroj', history_export: 'Exportovať CSV', history_log_title: 'História meraní', logs_count: 'záznamov', all_levels_label: 'všetky úrovne', close: 'Zavrieť', save_role: 'Uložená rola:', untyped_word: 'bez typu', no_sources: 'Nie sú nakonfigurované žiadne zdroje.', no_events: 'Zatiaľ žiadne udalosti.', no_commands: 'Zatiaľ žiadne auditované príkazy.', activity_sources_connector: 'Konektor', activity_kind: 'Typ', activity_source: 'Zdroj', activity_health: 'Stav', activity_time: 'Čas', activity_device: 'Zariadenie', activity_command: 'Príkaz', activity_outcome: 'Výsledok', activity_message: 'Správa', empty_rules: 'Zatiaľ žiadne automatizačné politiky. Vytvorte ich formulárom.', empty_rules_tip: 'Zatiaľ žiadne politiky. Vyberte šablónu alebo vyplňte formulár.', widget_label_placeholder: 'Popisok', widget_remove: 'Odstrániť', ai_placeholder_attr: 'Napíš otázku alebo príkaz… (napr. zapni bojler 33, nastav EV na 16 A, vytvor pravidlo pre prebytok PV)', range_3h: '3 h', range_12h: '12 h', range_48h: '48 h', range_3d: '3 d', range_14d: '14 d', range_90d: '90 d', range_365d: '365 d'
+    suggest_status: 'Zhrň aktuálny stav a ďalší krok', suggest_savings: 'Ako dnes ušetriť energiu?', suggest_boiler_rule: 'Vytvor pravidlo pre bojler z PV prebytku', suggest_ev: 'Nastav EV nabíjačku na 16 A', suggest_devices: 'Ktoré zariadenia sú offline?', chat_welcome: 'Ahoj! Spýtaj sa na stav energie, zariadenia, históriu alebo automatizáciu — prepni na Agent mód a vykoná akcie cez safety gate.', confirm_run: 'Potvrdiť a vykonať', metric_switch: 'Vypínač', metric_power: 'Výkon', metric_voltage: 'Napätie', metric_current: 'Prúd', metric_temperature: 'Teplota', metric_humidity: 'Vlhkosť', metric_pv1: 'Fotovoltaický reťazec 1', metric_pv2: 'Fotovoltaický reťazec 2', metric_battery_voltage: 'Napätie batérie', metric_battery_temp: 'Teplota batérie', metric_battery_charge_today: 'Dnešné nabitie batérie', metric_battery_discharge_today: 'Dnešné vybitie batérie', metric_production_total: 'Celková výroba', metric_consumption_total: 'Celková spotreba', metric_grid_voltage: 'Napätie siete', metric_grid_frequency: 'Frekvencia siete', source_local: 'lokálne', source_cloud: 'cloud', source_mqtt: 'mqtt', source_http: 'http', source_simulated: 'simulované', source_cache: 'cache', estimated: 'odhadnuté', stale: 'zastarané', live: 'živé', waiting_data: 'čaká na dáta', updated: 'aktualizované', stale_metrics: 'Zastarané metriky', all_metrics_fresh: 'Všetky viditeľné metriky sú aktuálne.', metrics_tracked: 'sledovaných metrík', all_sources_healthy: 'všetky zdroje sú v poriadku', check_sources: 'skontrolujte Activity pre stav zdrojov', cannot_reach_hub: 'Nepodarilo sa spojiť s hubom', online: 'online', offline: 'offline', no_live_readings: 'žiadne živé hodnoty', untyped: '— bez typu —', hidden_label: 'skryté', type_label: 'Typ', you: 'Vy', advisor_label: 'Poradca', thinking: 'Premýšľam…', error_prefix: 'Chyba', entries: 'záznamov', ai_placeholder: 'Napíš otázku alebo príkaz… (napr. zapni bojler 33, nastav EV na 16 A, vytvor pravidlo pre prebytok PV)', rule_when_short: 'Keď', rule_for_short: 'po dobu', rule_cooldown_short: 'čakanie', rule_edit: 'Upraviť', rule_delete: 'Vymazať', rule_enable_btn: 'Zapnúť', rule_disable_btn: 'Vypnúť', rule_edit_title: 'Upraviť politiku', action_command_one: 'príkaz', action_command_role_prefix: 'všetky', action_notify_prefix: 'notifikácia', enable_word: 'zapnúť', disable_word: 'vypnúť', rule_required: 'ID, názov a výraz sú povinné.', saving: 'Ukladá sa…', saved: 'Uložené', saved_policy: 'Uložená politika', settings_saved: 'Nastavenia uložené', policy_saved: 'Politika uložená:', policy_deleted: 'Politika vymazaná:', rule_id_label: 'Politika', secret_set_placeholder: '•••• nastavené — nechajte prázdne pre ponechanie', secret_title_set: 'je nastavené; zadajte novú hodnotu alebo - pre vymazanie', secret_title_unset: 'nie je nastavené', update_available: 'Dostupná aktualizácia', update_up_to_date: 'Máte najnovšiu verziu', update_checking: 'Kontrolujem GitHub releases…', update_failed: 'Kontrola aktualizácií zlyhala', update_confirm: 'Stiahnuť a nainštalovať Solar Hub', update_starting: 'Spúšťam aktualizáciu…', settings_intro: 'Všetky nastavenia hubu, prihlasovacie údaje, polling, AI, MQTT a bezpečnosť. Tajomstvá sú uložené v git-ignorovanom .env na hube; prázdne pole tajomstvo ponechá.', update_intro_full: 'Aktualizácie samostatnej aplikácie z github.com/DracieVajko/deye-tuya-solar-hub releases. Sťahovania sú overené SHA-256, keď je priložený checksum.', role_inverter: 'Menič / hybrid', role_battery: 'Batéria / úložisko', role_meter: 'Elektromer', role_sensor: 'Senzor', role_ev_charger: 'EV nabíjačka', role_smart_plug: 'Smart plug', role_boiler: 'Bojler / ohrievač vody', role_heat_pump: 'Tepelné čerpadlo', role_pool_pump: 'Bazénové čerpadlo', role_irrigation: 'Závlaha / čerpadlo', role_lighting: 'Osvetlenie', role_air_conditioner: 'Klimatizácia', role_appliance: 'Spotrebič', role_water_heater: 'Ohrievač vody', role_washing_machine: 'Práčka', role_dishwasher: 'Umývačka riadu', role_refrigerator: 'Chladnička / mraznička', role_dehumidifier: 'Odvlhčovač', role_camera: 'Kamera', role_gateway: 'Brána / sieť', role_other: 'Iné', brand_sub: 'Deye menič · Tuya zariadenia', devices_word: 'zariadení', err_copied: 'Detail chyby skopírovaný', err_copy_fallback: 'Skopírujte detail chyby:', err_copy_detail: 'Kopírovať detail', err_detail: 'Detail', err_tuya_rate: 'Tuya dosiahlo rate limit — príliš veľa požiadaviek. Chvíľu počkajte alebo vygenerujte nový sk- API kľúč.', err_tuya_auth: 'Tuya API kľúč je neplatný alebo expirovaný. Vygenerujte nový sk- kľúč alebo nastavte IoT access ID/secret.', err_tuya: 'Tuya cloud odmietol požiadavku (kód {n}).', err_deye: 'Deye odmietol požiadavku. Skontrolujte stav zariadenia alebo to skúste znova.', err_cloud_disabled: 'Cloudové ovládanie je vypnuté v nastaveniach Safety (allow_cloud_control).', err_allowlist: 'Toto zariadenie/príkaz nie je v bezpečnostnom allowliste.', err_confirmation: 'Vyžaduje sa výslovné potvrdenie. Potvrďte akciu pre pokračovanie.', err_denied: 'Tento príkaz je trvalo zakázaný bezpečnostnou politikou.', err_rate_limit: 'Príliš veľa príkazov za krátky čas. Počkajte minútu a skúste znova.', err_dp_readonly: 'Tento dátový bod je len na čítanie a nedá sa zmeniť.', err_dp_missing: 'Tento ovládací prvok/dátový bod na zariadení neexistuje.', err_dp_range: 'Hodnota je mimo povoleného rozsahu pre tento dátový bod.', err_dp_type: 'Hodnota má neplatný typ alebo formát pre tento dátový bod.', err_ai_disabled: 'AI poradca je vypnutý v nastaveniach hubu.', err_ai_upstream: 'AI endpoint neodpovedal správne.', err_unauthorized: 'Overenie zlyhalo — skontrolujte API token hubu.', err_forbidden: 'Prístup zamietnutý.', err_not_found: 'Požadovaný zdroj alebo zariadenie sa nenašlo.', err_bad_request: 'Hub odmietol požiadavku (chyba validácie).', err_internal: 'Interná chyba hubu. Detaily nájdete v logoch.', err_http: 'Hub vrátil HTTP {code}.', err_timeout: 'Požiadavka vypršala. Skontrolujte pripojenie a skúste znova.', err_network: 'Nepodarilo sa spojiť s hubom alebo sieťovým endpointom.', err_settings_unavailable: 'Nastavenia pre toto zariadenie nie sú dostupné (konektor môže byť offline alebo rate-limitovaný).', err_unknown: 'Neočakávaná chyba: {detail}', err_credentials_required: 'Vyplňte aspoň jedno pole (- vymaže tajomstvo).', err_skills_unavailable: 'Skilly nie sú dostupné.', update_slow: 'Aktualizácia trvá dlhšie, než sa očakávalo. Skontrolujte logy alebo to skúste znova.', update_started: 'Aktualizácia spustená; čaká sa na reštart hubu…', update_applied: 'Aktualizované na v{version}. Načítava sa…', update_sudo_hint: 'Na stroji s hubom spustite `sudo solarhub update`.', update_no_asset: 'Pre túto platformu nie je dostupný vhodný release asset.', update_confirm_title: 'Stiahnuť a nainštalovať Solar Hub', sidebar_hub: 'Lokálny samostatný hub ·', sidebar_safety: 'Ovládanie ide cez auditované API · platí bezpečnostný allowlist.', connecting: 'pripája sa…', flow_note: 'Kladná sieť = odber, záporná = prebytok. Kladný výkon batérie = nabíjanie.', deye_inverter: 'Deye menič', snapshot_range: '24 h', device_search_ph: 'názov, id, miestnosť…', rule_new_title: 'Nová politika', rule_id: 'ID pravidla', rule_id_ph: 'pv-smart-plugs-off', rule_name: 'Názov', rule_name_ph: 'Vypni smart plugy, keď nie je PV', rule_when: 'Keď (výraz)', rule_when_ph: 'pv_power < 150 AND battery_soc < 80', rule_hint_supported: 'Podporované:', rule_hint_metrics: 's kanonickými metrikami.', rule_for: 'Po dobu (s)', rule_cooldown: 'Čakanie (s)', rule_action: 'Akcia', action_command_role: 'Príkaz všetkým zariadeniam s rolou', action_command: 'Príkaz jednému zariadeniu', action_notify: 'Notifikácia / zápis udalosti', action_set_enabled: 'Zapnúť / vypnúť iné pravidlo', rule_device: 'Zariadenie', rule_command: 'Príkaz / DP / nastavenie', rule_command_ph: 'switch_1', rule_value: 'Hodnota', rule_value_ph: 'true / false / číslo', rule_role: 'Rola', rule_message: 'Správa', rule_message_ph: 'Dostupný PV prebytok', rule_target: 'Pravidlo', rule_enabled: 'Aktívne', rule_dry_run: 'Dry run (len test)', rule_true_enable: 'true (zapnúť)', rule_false_disable: 'false (vypnúť)', history_custom_ph: 'napr. 72', settings_sub: 'Všetky nastavenia hubu, prihlasovacie údaje, polling, AI, MQTT a bezpečnosť. Tajomstvá sú uložené v hub', settings_sub2: '; prázdne pole tajomstvo ponechá.', polling_h3: 'Polling, dáta a sieť', polling_interval: 'Interval pollingu (s)', stale_after: 'Zastarané po (s)', history_retention: 'Uchovávanie histórie (dni)', lan_subnet: 'Subnet pre LAN sken', scan_ports: 'Porty skenu', scan_timeout: 'Timeout skenu (ms)', hot_reload: 'Hot-reload config/.env', tuya_discovery: 'Tuya UDP discovery', save_polling: 'Uložiť polling a sieť', credentials_h3: 'API kľúče a cloudové prihlasovanie', stored_env: 'uložené v .env na hube', tuya_key: 'Tuya end-user API kľúč (sk-…)', not_set: 'nenastavené', optional: 'voliteľné', tuya_access_id: 'Tuya IoT Access ID', tuya_access_secret: 'Tuya IoT Access Secret', tuya_uid: 'Tuya UID', tuya_region: 'Tuya región', keep: '(ponechať)', deye_app_id: 'Deye Cloud App ID', deye_app_secret: 'Deye Cloud App Secret', deye_email: 'Deye e-mail', deye_password: 'Deye heslo', deye_region: 'Deye región', deye_region_eu: 'EÚ / Afrika / APAC', deye_region_us: 'Amerika', deye_region_in: 'India', modbus_host: 'Modbus / IP meniča', modbus_port: 'Modbus TCP port', solarman_port: 'Solarman port', logger_url: 'Web URL loggera', logger_user: 'Používateľ loggera', logger_password: 'Heslo loggera', save_credentials: 'Uložiť prihlasovacie údaje', ai_h3: 'AI poradca', ai_readonly: 'len poradenstvo', ai_base_url: 'Base URL (s /v1)', ai_model: 'Model', ai_model_picker: 'Výber modelu', ai_pick_model: '— obnovte pre načítanie modelov —', ai_key: 'API kľúč (prázdny pre lokálny)', ai_timeout: 'Timeout (s)', ai_max_tokens: 'Max tokenov', ai_reasoning: 'Reasoning effort', server_default: 'Predvolené serverom', reasoning_none: 'Žiadne (rýchle, bez rozmýšľania)', reasoning_minimal: 'Minimálne', reasoning_low: 'Nízke', reasoning_medium: 'Stredné', reasoning_high: 'Vysoké', ai_system_prompt: 'Systémový prompt', enable_ai: 'Zapnúť AI poradcu', save_ai: 'Uložiť AI', refresh_models: 'Obnoviť modely', mqtt_h3: 'MQTT & Home Assistant', restart_apply: 'vyžaduje reštart', mqtt_host: 'Broker host', port: 'Port', client_id: 'Client ID', username: 'Používateľ', password: 'Heslo', topic_prefix: 'Predpona topicu', enable_mqtt: 'Zapnúť MQTT', ha_discovery: 'Home Assistant discovery', save_mqtt: 'Uložiť MQTT', safety_h3: 'Bezpečnosť a ovládanie', safety_allowlist: 'Allowlist (zariadenie:príkaz, oddelene čiarkou)', max_commands: 'Maximálne príkazov za minútu', control_enabled: 'Ovládanie zapnuté', allow_cloud: 'Povoliť cloudové ovládanie', require_confirmation: 'Vyžadovať potvrdenie', save_safety: 'Uložiť bezpečnosť', update_h3: 'Aktualizácia softvéru', update_releases_pill: 'GitHub releases', update_desc: 'Aktualizácie samostatnej aplikácie z', update_desc2: 'releases. Sťahovania sú overené SHA-256, keď je priložený checksum.', check_updates: 'Skontrolovať aktualizácie', install_update: 'Nainštalovať aktualizáciu', github_releases: 'GitHub releases', hub_api_h3: 'Hub & API', hub_api_hint: 'OpenAI-kompatibilný endpoint', openapi_spec: 'OpenAPI špecifikácia', mcp_endpoint: 'MCP HTTP endpoint', config_file: 'Konfiguračný súbor', api_token: 'API token', token_set: 'nastavený (vyžaduje bearer token)', token_not_set: 'nenastavený (len loopback)', sources_h3: 'Zdroje', logs_placeholder: 'správa, cieľ…', telemetry_metric: 'Metrika', telemetry_value: 'Hodnota', telemetry_source: 'Zdroj', telemetry_updated: 'Aktualizované', no_telemetry: 'Zatiaľ žiadna telemetria.', live_readings: 'Živé hodnoty', settings_group: 'Nastavenia', tuya_dps: 'Tuya dátové body', no_dps: 'Žiadne dátové body.', on_off: 'Zapnuté / vypnuté', writable: 'zapisovateľné', read_only: 'len na čítanie', inverter_settings: 'Nastavenia meniča', no_settings: 'Žiadne nastavenia.', other_group: 'Iné', tou_title: 'Time of Use', enabled_word: 'zapnuté', disabled_word: 'vypnuté', tou_slot: 'Slot', tou_time: 'Čas', tou_power: 'Výkon', tou_voltage: 'Napätie', tou_soc: 'SOC', tou_charge: 'Nabíjanie', tou_mode: 'Režim', tou_sell: 'Predaj', yes: 'áno', no: 'nie', tou_note: 'TOU polia (tou_prog1_time, tou_prog1_power, …) upravte v zozname nastavení vyššie; zmeny sa zapisujú s read-backom.', no_settings_device: 'Toto zariadenie nehlási žiadne nastavenia.', device_not_found: 'Zariadenie sa nenašlo.', loading_settings: 'Načítavajú sa nastavenia zariadenia…', controls_suffix: 'ovládanie', settings_unavailable: 'Nastavenia nie sú dostupné', filter_dps_ph: 'Hľadať dátový bod…', writable_only: 'len zapisovateľné', chart_latest: 'najnovšie', chart_min: 'min', chart_max: 'max', chart_pts: 'bodov', history_time: 'Čas', history_metric: 'Metrika', history_value: 'Hodnota', history_source: 'Zdroj', history_export: 'Exportovať CSV', history_log_title: 'História meraní', logs_count: 'záznamov', all_levels_label: 'všetky úrovne', close: 'Zavrieť', save_role: 'Uložená rola:', untyped_word: 'bez typu', no_sources: 'Nie sú nakonfigurované žiadne zdroje.', no_events: 'Zatiaľ žiadne udalosti.', no_commands: 'Zatiaľ žiadne auditované príkazy.', activity_sources_connector: 'Konektor', activity_kind: 'Typ', activity_source: 'Zdroj', activity_health: 'Stav', activity_time: 'Čas', activity_device: 'Zariadenie', activity_command: 'Príkaz', activity_outcome: 'Výsledok', activity_message: 'Správa', empty_rules: 'Zatiaľ žiadne automatizačné politiky. Vytvorte ich formulárom.', empty_rules_tip: 'Zatiaľ žiadne politiky. Vyberte šablónu alebo vyplňte formulár.', widget_label_placeholder: 'Popisok', widget_remove: 'Odstrániť', ai_placeholder_attr: 'Napíš otázku alebo príkaz… (napr. zapni bojler 33, nastav EV na 16 A, vytvor pravidlo pre prebytok PV)', range_3h: '3 h', range_12h: '12 h', range_48h: '48 h', range_3d: '3 d', range_14d: '14 d', range_90d: '90 d', range_365d: '365 d'
   },
   cs: {
     nav_overview: 'Přehled', nav_devices: 'Zařízení', nav_automation: 'Automatizace', nav_history: 'Historie', nav_activity: 'Aktivita', nav_settings: 'Nastavení',
@@ -14398,6 +14408,1264 @@ Object.entries({"cs": "zařízení", "pl": "urządzenia", "hu": "eszköz", "de":
   }
 });
 
+const I18N_AUTO3 = {
+  "cs": {
+    "err_copied": "Podrobnosti o chybě byly zkopírovány",
+    "err_copy_fallback": "Zkopírujte tento detail chyby:",
+    "err_copy_detail": "Kopírovat detail",
+    "err_detail": "Detail",
+    "err_tuya_rate": "Bylo dosaženo limitu sazby Tuya – příliš mnoho požadavků. Chvíli počkejte nebo vydejte nový klíč sk-API.",
+    "err_tuya_auth": "Klíč API Tuya je neplatný nebo jeho platnost vypršela. Vydejte nový klíč sk nebo nakonfigurujte přístupové ID/tajemství IoT.",
+    "err_tuya": "Tuya cloud žádost odmítl (kód {n}).",
+    "err_deye": "Deye žádost odmítl. Zkontrolujte stav zařízení nebo to zkuste znovu.",
+    "err_cloud_disabled": "Ovládání cloudu je zakázáno v nastavení zabezpečení (allow_cloud_control).",
+    "err_allowlist": "Toto zařízení/příkaz není v bezpečnostním seznamu povolených.",
+    "err_confirmation": "Je vyžadováno výslovné potvrzení. Pro pokračování akci potvrďte.",
+    "err_denied": "Tento příkaz je trvale blokován bezpečnostní politikou.",
+    "err_rate_limit": "Příliš mnoho příkazů v krátkém čase. Počkejte chvíli a zkuste to znovu.",
+    "err_dp_readonly": "Tento datový bod je pouze pro čtení a nelze jej změnit.",
+    "err_dp_missing": "Tento řídicí/datový bod v zařízení neexistuje.",
+    "err_dp_range": "Hodnota je mimo povolený rozsah pro tento datový bod.",
+    "err_dp_type": "Hodnota má pro tento datový bod neplatný typ nebo formát.",
+    "err_ai_disabled": "AI poradce je deaktivován v nastavení centra.",
+    "err_ai_upstream": "Koncový bod AI nereagoval správně.",
+    "err_unauthorized": "Autentizace se nezdařila – zkontrolujte token rozhraní API.",
+    "err_forbidden": "Přístup odepřen.",
+    "err_not_found": "Požadovaný zdroj nebo zařízení nebylo nalezeno.",
+    "err_bad_request": "Hub odmítl požadavek (chyba ověření).",
+    "err_internal": "Interní chyba rozbočovače. Podrobnosti najdete v protokolech.",
+    "err_http": "Hub vrátil HTTP {code}.",
+    "err_timeout": "Časový limit požadavku vypršel. Zkontrolujte připojení a zkuste to znovu.",
+    "err_network": "Nelze dosáhnout rozbočovače nebo koncového bodu sítě.",
+    "err_settings_unavailable": "Nastavení nejsou pro toto zařízení dostupná (konektor může být offline nebo s omezenou rychlostí).",
+    "err_unknown": "Neočekávaná chyba: {detail}",
+    "err_credentials_required": "Vyplňte alespoň jedno pole (- vymaže tajenku).",
+    "err_skills_unavailable": "Dovednosti nedostupné.",
+    "update_slow": "Aktualizace trvá déle, než se očekávalo. Zkontrolujte ikonu nebo protokoly na hlavním panelu.",
+    "update_started": "Aktualizace zahájena; čekání na restart hubu…",
+    "update_applied": "Aktualizováno na v{version}. Znovu načítání…",
+    "update_sudo_hint": "Spusťte `sudo solarhub update` na počítači rozbočovače.",
+    "update_no_asset": "Žádné odpovídající vydání pro tuto platformu.",
+    "update_confirm_title": "Stáhněte a nainstalujte Solar Hub"
+  },
+  "pl": {
+    "err_copied": "Skopiowano szczegóły błędu",
+    "err_copy_fallback": "Skopiuj szczegóły błędu:",
+    "err_copy_detail": "Skopiuj szczegół",
+    "err_detail": "Szczegół",
+    "err_tuya_rate": "Osiągnięto limit prędkości Tuya — zbyt wiele żądań. Poczekaj chwilę lub wydaj nowy klucz sk-API.",
+    "err_tuya_auth": "Klucz API Tuya jest nieprawidłowy lub wygasł. Wydaj nowy klucz sk lub skonfiguruj identyfikator/sekret dostępu IoT.",
+    "err_tuya": "Chmura Tuya odrzuciła żądanie (kod {n}).",
+    "err_deye": "Deye odrzucił tę prośbę. Sprawdź stan urządzenia lub spróbuj ponownie.",
+    "err_cloud_disabled": "Kontrola chmury jest wyłączona w ustawieniach bezpieczeństwa (allow_cloud_control).",
+    "err_allowlist": "To urządzenie/polecenie nie znajduje się na liście dozwolonych zabezpieczeń.",
+    "err_confirmation": "Wymagane jest wyraźne potwierdzenie. Potwierdź akcję, aby kontynuować.",
+    "err_denied": "To polecenie jest trwale blokowane przez politykę bezpieczeństwa.",
+    "err_rate_limit": "Zbyt wiele poleceń w krótkim czasie. Poczekaj chwilę i spróbuj ponownie.",
+    "err_dp_readonly": "Ten punkt danych jest tylko do odczytu i nie można go zmienić.",
+    "err_dp_missing": "Ten punkt kontrolny/dany nie istnieje na urządzeniu.",
+    "err_dp_range": "Wartość wykracza poza dozwolony zakres dla tego punktu danych.",
+    "err_dp_type": "Wartość ma nieprawidłowy typ lub format dla tego punktu danych.",
+    "err_ai_disabled": "Doradca AI jest wyłączony w ustawieniach centrum.",
+    "err_ai_upstream": "Punkt końcowy AI nie odpowiedział poprawnie.",
+    "err_unauthorized": "Uwierzytelnianie nie powiodło się — sprawdź token API centrum.",
+    "err_forbidden": "Odmowa dostępu.",
+    "err_not_found": "Nie znaleziono żądanego zasobu lub urządzenia.",
+    "err_bad_request": "Hub odrzucił żądanie (błąd sprawdzania poprawności).",
+    "err_internal": "Wewnętrzny błąd koncentratora. Sprawdź dzienniki, aby uzyskać szczegółowe informacje.",
+    "err_http": "Hub zwrócił HTTP {code}.",
+    "err_timeout": "Upłynął limit czasu żądania. Sprawdź łączność i spróbuj ponownie.",
+    "err_network": "Nie można połączyć się z koncentratorem lub punktem końcowym sieci.",
+    "err_settings_unavailable": "Ustawienia nie są dostępne dla tego urządzenia (połączenie może być w trybie offline lub mieć ograniczoną przepustowość).",
+    "err_unknown": "Nieoczekiwany błąd: {szczegóły}",
+    "err_credentials_required": "Wypełnij przynajmniej jedno pole (- czyści sekret).",
+    "err_skills_unavailable": "Umiejętności niedostępne.",
+    "update_slow": "Aktualizacja trwa dłużej niż oczekiwano. Sprawdź ikonę w zasobniku lub dzienniki.",
+    "update_started": "Rozpoczęto aktualizację; czekam na ponowne uruchomienie koncentratora…",
+    "update_applied": "Zaktualizowano do wersji v{version}. Ładuję ponownie…",
+    "update_sudo_hint": "Uruchom `sudo solarhub update` na komputerze centralnym.",
+    "update_no_asset": "Brak pasującego zasobu wersji dla tej platformy.",
+    "update_confirm_title": "Pobierz i zainstaluj Solar Hub"
+  },
+  "hu": {
+    "err_copied": "A hiba részletei másolva",
+    "err_copy_fallback": "Másolja ezt a hibarészletet:",
+    "err_copy_detail": "Részlet másolása",
+    "err_detail": "Részlet",
+    "err_tuya_rate": "Tuya sebességkorlátja elérve – túl sok kérés. Várjon egy pillanatot, vagy adjon ki egy új sk-API kulcsot.",
+    "err_tuya_auth": "A Tuya API kulcs érvénytelen vagy lejárt. Adjon ki egy új sk-kulcsot, vagy konfigurálja az IoT hozzáférési azonosítót/titkot.",
+    "err_tuya": "Tuya felhő elutasította a kérést (kód: {n}).",
+    "err_deye": "Deye elutasította a kérést. Ellenőrizze az eszköz állapotát, vagy próbálja újra.",
+    "err_cloud_disabled": "A felhőalapú vezérlés le van tiltva a Biztonsági beállításoknál (allow_cloud_control).",
+    "err_allowlist": "Ez az eszköz/parancs nem szerepel a biztonsági engedélyezési listán.",
+    "err_confirmation": "Kifejezett megerősítés szükséges. A folytatáshoz erősítse meg a műveletet.",
+    "err_denied": "Ezt a parancsot a biztonsági szabályzat véglegesen blokkolja.",
+    "err_rate_limit": "Túl sok parancs rövid idő alatt. Várjon egy percet, és próbálja újra.",
+    "err_dp_readonly": "Ez az adatpont csak olvasható, és nem módosítható.",
+    "err_dp_missing": "Ez a vezérlő/adatpont nem létezik az eszközön.",
+    "err_dp_range": "Az érték kívül esik az adatpont megengedett tartományán.",
+    "err_dp_type": "Az érték típusa vagy formátuma érvénytelen ehhez az adatponthoz.",
+    "err_ai_disabled": "Az AI tanácsadó le van tiltva a hub beállításaiban.",
+    "err_ai_upstream": "Az AI végpont nem válaszolt megfelelően.",
+    "err_unauthorized": "A hitelesítés sikertelen – ellenőrizze a hub API tokent.",
+    "err_forbidden": "Hozzáférés megtagadva.",
+    "err_not_found": "A kért erőforrás vagy eszköz nem található.",
+    "err_bad_request": "A hub elutasította a kérést (érvényesítési hiba).",
+    "err_internal": "Belső hub hiba. A részletekért ellenőrizze a naplókat.",
+    "err_http": "A Hub visszaküldte a HTTP-t {code}.",
+    "err_timeout": "A kérés lejárt. Ellenőrizze a kapcsolatot, és próbálja újra.",
+    "err_network": "Nem érhető el a hub vagy a hálózati végpont.",
+    "err_settings_unavailable": "A beállítások nem érhetők el ezen az eszközön (a csatlakozó lehet offline vagy korlátozott).",
+    "err_unknown": "Váratlan hiba: {detail}",
+    "err_credentials_required": "Töltsön ki legalább egy mezőt (- törli a titkot).",
+    "err_skills_unavailable": "A készségek nem állnak rendelkezésre.",
+    "update_slow": "A frissítés a vártnál tovább tart. Ellenőrizze a tálcaikont vagy a naplókat.",
+    "update_started": "A frissítés elindult; várja a hub újraindulását…",
+    "update_applied": "Frissítve a következőre: v{version}. Újratöltés…",
+    "update_sudo_hint": "Futtassa a `sudo solarhub update` parancsot a hub gépen.",
+    "update_no_asset": "Nincs megfelelő kiadási elem ehhez a platformhoz.",
+    "update_confirm_title": "Töltse le és telepítse a Solar Hub-ot"
+  },
+  "de": {
+    "err_copied": "Fehlerdetail kopiert",
+    "err_copy_fallback": "Kopieren Sie dieses Fehlerdetail:",
+    "err_copy_detail": "Detail kopieren",
+    "err_detail": "Detailliert",
+    "err_tuya_rate": "Tuya-Ratenlimit erreicht – zu viele Anfragen. Warten Sie einen Moment oder geben Sie einen neuen sk-API-Schlüssel aus.",
+    "err_tuya_auth": "Der Tuya-API-Schlüssel ist ungültig oder abgelaufen. Geben Sie einen neuen Sk-Key aus oder konfigurieren Sie IoT-Zugriffs-ID/-Geheimnis.",
+    "err_tuya": "Tuya Cloud lehnte die Anfrage ab (Code {n}).",
+    "err_deye": "Deye lehnte den Antrag ab. Überprüfen Sie den Gerätestatus oder versuchen Sie es erneut.",
+    "err_cloud_disabled": "Die Cloud-Steuerung ist in den Sicherheitseinstellungen deaktiviert (allow_cloud_control).",
+    "err_allowlist": "Dieses Gerät/dieser Befehl befindet sich nicht in der Sicherheitszulassungsliste.",
+    "err_confirmation": "Eine ausdrückliche Bestätigung ist erforderlich. Bestätigen Sie die Aktion, um fortzufahren.",
+    "err_denied": "Dieser Befehl wird durch die Sicherheitsrichtlinie dauerhaft blockiert.",
+    "err_rate_limit": "Zu viele Befehle in kurzer Zeit. Warten Sie eine Minute und versuchen Sie es erneut.",
+    "err_dp_readonly": "Dieser Datenpunkt ist schreibgeschützt und kann nicht geändert werden.",
+    "err_dp_missing": "Dieser Kontroll-/Datenpunkt ist auf dem Gerät nicht vorhanden.",
+    "err_dp_range": "Der Wert liegt außerhalb des zulässigen Bereichs für diesen Datenpunkt.",
+    "err_dp_type": "Der Wert hat für diesen Datenpunkt einen ungültigen Typ oder ein ungültiges Format.",
+    "err_ai_disabled": "AI Advisor ist in den Hub-Einstellungen deaktiviert.",
+    "err_ai_upstream": "Der KI-Endpunkt hat nicht richtig reagiert.",
+    "err_unauthorized": "Authentifizierung fehlgeschlagen – überprüfen Sie das Hub-API-Token.",
+    "err_forbidden": "Zugriff verweigert.",
+    "err_not_found": "Die angeforderte Ressource oder das angeforderte Gerät wurde nicht gefunden.",
+    "err_bad_request": "Der Hub hat die Anfrage abgelehnt (Validierungsfehler).",
+    "err_internal": "Interner Hub-Fehler. Weitere Informationen finden Sie in den Protokollen.",
+    "err_http": "Der Hub hat den HTTP-{Code} zurückgegeben.",
+    "err_timeout": "Bei der Anfrage ist eine Zeitüberschreitung aufgetreten. Überprüfen Sie die Verbindung und versuchen Sie es erneut.",
+    "err_network": "Der Hub oder Netzwerkendpunkt kann nicht erreicht werden.",
+    "err_settings_unavailable": "Für dieses Gerät sind keine Einstellungen verfügbar (der Connector ist möglicherweise offline oder geschwindigkeitsbegrenzt).",
+    "err_unknown": "Unerwarteter Fehler: {detail}",
+    "err_credentials_required": "Füllen Sie mindestens ein Feld aus (- löscht ein Geheimnis).",
+    "err_skills_unavailable": "Fähigkeiten nicht verfügbar.",
+    "update_slow": "Das Update dauert länger als erwartet. Überprüfen Sie das Taskleistensymbol oder die Protokolle.",
+    "update_started": "Update gestartet; Warten auf den Neustart des Hubs …",
+    "update_applied": "Auf v{version} aktualisiert. Neu laden…",
+    "update_sudo_hint": "Führen Sie „sudo solarhub update“ auf dem Hub-Computer aus.",
+    "update_no_asset": "Für diese Plattform gibt es kein passendes Release-Asset.",
+    "update_confirm_title": "Laden Sie Solar Hub herunter und installieren Sie es"
+  },
+  "fr": {
+    "err_copied": "Détails de l'erreur copiés",
+    "err_copy_fallback": "Copiez ce détail d'erreur :",
+    "err_copy_detail": "Copier les détails",
+    "err_detail": "Détail",
+    "err_tuya_rate": "Limite de débit Tuya atteinte – trop de demandes. Attendez un instant ou émettez une nouvelle clé sk-API.",
+    "err_tuya_auth": "La clé API Tuya n'est pas valide ou a expiré. Émettez une nouvelle clé Sk ou configurez l’ID/secret d’accès IoT.",
+    "err_tuya": "Tuya cloud a rejeté la demande (code {n}).",
+    "err_deye": "Deye a rejeté la demande. Vérifiez l'état de l'appareil ou réessayez.",
+    "err_cloud_disabled": "Le contrôle du cloud est désactivé dans les paramètres de sécurité (allow_cloud_control).",
+    "err_allowlist": "Cet appareil/commande ne figure pas dans la liste autorisée de sécurité.",
+    "err_confirmation": "Une confirmation explicite est requise. Confirmez l'action pour continuer.",
+    "err_denied": "Cette commande est définitivement bloquée par la politique de sécurité.",
+    "err_rate_limit": "Trop de commandes en peu de temps. Attendez une minute et réessayez.",
+    "err_dp_readonly": "Ce point de données est en lecture seule et ne peut pas être modifié.",
+    "err_dp_missing": "Ce point de contrôle/données n'existe pas sur l'appareil.",
+    "err_dp_range": "La valeur est en dehors de la plage autorisée pour ce point de données.",
+    "err_dp_type": "La valeur a un type ou un format non valide pour ce point de données.",
+    "err_ai_disabled": "Le conseiller IA est désactivé dans les paramètres du hub.",
+    "err_ai_upstream": "Le point de terminaison AI n’a pas répondu correctement.",
+    "err_unauthorized": "L'authentification a échoué : vérifiez le jeton de l'API du hub.",
+    "err_forbidden": "Accès refusé.",
+    "err_not_found": "La ressource ou le périphérique demandé n'a pas été trouvé.",
+    "err_bad_request": "Le hub a rejeté la demande (erreur de validation).",
+    "err_internal": "Erreur de hub interne. Consultez les journaux pour plus de détails.",
+    "err_http": "Le hub a renvoyé le {code} HTTP.",
+    "err_timeout": "La demande a expiré. Vérifiez la connectivité et réessayez.",
+    "err_network": "Impossible d'atteindre le hub ou le point de terminaison du réseau.",
+    "err_settings_unavailable": "Les paramètres ne sont pas disponibles pour cet appareil (le connecteur peut être hors ligne ou à débit limité).",
+    "err_unknown": "Erreur inattendue : {détail}",
+    "err_credentials_required": "Remplissez au moins un champ (- efface un secret).",
+    "err_skills_unavailable": "Compétences indisponibles.",
+    "update_slow": "La mise à jour prend plus de temps que prévu. Vérifiez l'icône de la barre d'état ou les journaux.",
+    "update_started": "La mise à jour a démarré ; en attendant que le hub redémarre…",
+    "update_applied": "Mis à jour vers v{version}. Rechargement…",
+    "update_sudo_hint": "Exécutez « sudo solarhub update » sur la machine hub.",
+    "update_no_asset": "Aucune ressource de version correspondante pour cette plate-forme.",
+    "update_confirm_title": "Téléchargez et installez Solar Hub"
+  },
+  "es": {
+    "err_copied": "Detalles del error copiados",
+    "err_copy_fallback": "Copie este detalle de error:",
+    "err_copy_detail": "Copiar detalle",
+    "err_detail": "Detalle",
+    "err_tuya_rate": "Se alcanzó el límite de tarifa de Tuya: demasiadas solicitudes. Espere un momento o emita una nueva clave sk-API.",
+    "err_tuya_auth": "La clave API de Tuya no es válida o ha caducado. Emita una nueva clave sk o configure el ID/secreto de acceso a IoT.",
+    "err_tuya": "Tuya Cloud rechazó la solicitud (código {n}).",
+    "err_deye": "Deye rechazó la solicitud. Verifique el estado del dispositivo o inténtelo nuevamente.",
+    "err_cloud_disabled": "El control de la nube está deshabilitado en la configuración de seguridad (allow_cloud_control).",
+    "err_allowlist": "Este dispositivo/comando no está en la lista de seguridad permitida.",
+    "err_confirmation": "Se requiere confirmación explícita. Confirma la acción para continuar.",
+    "err_denied": "Este comando está permanentemente bloqueado por la política de seguridad.",
+    "err_rate_limit": "Demasiados comandos en poco tiempo. Espere un minuto y vuelva a intentarlo.",
+    "err_dp_readonly": "Este punto de datos es de solo lectura y no se puede cambiar.",
+    "err_dp_missing": "Este punto de control/datos no existe en el dispositivo.",
+    "err_dp_range": "El valor está fuera del rango permitido para este punto de datos.",
+    "err_dp_type": "El valor tiene un tipo o formato no válido para este punto de datos.",
+    "err_ai_disabled": "El asesor de IA está deshabilitado en la configuración del centro.",
+    "err_ai_upstream": "El punto final de IA no respondió correctamente.",
+    "err_unauthorized": "Error de autenticación: verifique el token de API del concentrador.",
+    "err_forbidden": "Acceso denegado.",
+    "err_not_found": "No se encontró el recurso o dispositivo solicitado.",
+    "err_bad_request": "El centro rechazó la solicitud (error de validación).",
+    "err_internal": "Error interno del concentrador. Consulte los registros para obtener más detalles.",
+    "err_http": "Hub devolvió HTTP {código}.",
+    "err_timeout": "La solicitud expiró. Verifique la conectividad y vuelva a intentarlo.",
+    "err_network": "No se puede llegar al concentrador o al punto final de la red.",
+    "err_settings_unavailable": "Las configuraciones no están disponibles para este dispositivo (el conector puede estar fuera de línea o tener una velocidad limitada).",
+    "err_unknown": "Error inesperado: {detalle}",
+    "err_credentials_required": "Complete al menos un campo (- borra un secreto).",
+    "err_skills_unavailable": "Habilidades no disponibles.",
+    "update_slow": "La actualización está tardando más de lo esperado. Verifique el ícono de la bandeja o los registros.",
+    "update_started": "Actualización iniciada; esperando que el hub se reinicie...",
+    "update_applied": "Actualizado a v{versión}. Recargando…",
+    "update_sudo_hint": "Ejecute `sudo solarhub update` en la máquina central.",
+    "update_no_asset": "No hay ningún recurso de lanzamiento coincidente para esta plataforma.",
+    "update_confirm_title": "Descargar e instalar Solar Hub"
+  },
+  "it": {
+    "err_copied": "Dettagli dell'errore copiati",
+    "err_copy_fallback": "Copia questo dettaglio dell'errore:",
+    "err_copy_detail": "Copia dettaglio",
+    "err_detail": "Dettaglio",
+    "err_tuya_rate": "Limite tariffario Tuya raggiunto: troppe richieste. Attendi un attimo o emetti una nuova chiave sk-API.",
+    "err_tuya_auth": "La chiave API Tuya non è valida o è scaduta. Emettere una nuova chiave sk o configurare l'ID/segreto di accesso IoT.",
+    "err_tuya": "Il cloud Tuya ha rifiutato la richiesta (codice {n}).",
+    "err_deye": "Deye ha rifiutato la richiesta. Controlla lo stato del dispositivo o riprova.",
+    "err_cloud_disabled": "Il controllo cloud è disabilitato nelle impostazioni di sicurezza (allow_cloud_control).",
+    "err_allowlist": "Questo dispositivo/comando non è nella lista consentita di sicurezza.",
+    "err_confirmation": "È necessaria una conferma esplicita. Conferma l'azione per continuare.",
+    "err_denied": "Questo comando è permanentemente bloccato dalla politica di sicurezza.",
+    "err_rate_limit": "Troppi comandi in poco tempo. Aspetta un minuto e riprova.",
+    "err_dp_readonly": "Questo punto dati è di sola lettura e non può essere modificato.",
+    "err_dp_missing": "Questo punto di controllo/dati non esiste sul dispositivo.",
+    "err_dp_range": "Il valore non è compreso nell'intervallo consentito per questo punto dati.",
+    "err_dp_type": "Il valore ha un tipo o un formato non valido per questo punto dati.",
+    "err_ai_disabled": "L'advisor AI è disabilitato nelle impostazioni dell'hub.",
+    "err_ai_upstream": "L'endpoint AI non ha risposto correttamente.",
+    "err_unauthorized": "Autenticazione non riuscita: controlla il token API dell'hub.",
+    "err_forbidden": "Accesso negato.",
+    "err_not_found": "La risorsa o il dispositivo richiesto non è stato trovato.",
+    "err_bad_request": "L'hub ha rifiutato la richiesta (errore di convalida).",
+    "err_internal": "Errore dell'hub interno. Controlla i log per i dettagli.",
+    "err_http": "L'hub ha restituito il {codice} HTTP.",
+    "err_timeout": "La richiesta è scaduta. Controlla la connettività e riprova.",
+    "err_network": "Impossibile raggiungere l'hub o l'endpoint di rete.",
+    "err_settings_unavailable": "Le impostazioni non sono disponibili per questo dispositivo (il connettore potrebbe essere offline o con velocità limitata).",
+    "err_unknown": "Errore imprevisto: {dettaglio}",
+    "err_credentials_required": "Compila almeno un campo (- cancella un segreto).",
+    "err_skills_unavailable": "Competenze non disponibili.",
+    "update_slow": "L'aggiornamento sta richiedendo più tempo del previsto. Controlla l'icona della barra delle applicazioni o i registri.",
+    "update_started": "L'aggiornamento è iniziato; in attesa del riavvio dell'hub...",
+    "update_applied": "Aggiornato alla v{versione}. Ricaricamento in corso...",
+    "update_sudo_hint": "Esegui \"sudo solarhub update\" sul computer dell'hub.",
+    "update_no_asset": "Nessuna risorsa di rilascio corrispondente per questa piattaforma.",
+    "update_confirm_title": "Scarica e installa Solar Hub"
+  },
+  "pt": {
+    "err_copied": "Detalhes do erro copiados",
+    "err_copy_fallback": "Copie este detalhe do erro:",
+    "err_copy_detail": "Copiar detalhe",
+    "err_detail": "Detalhe",
+    "err_tuya_rate": "Limite de taxa Tuya atingido – muitas solicitações. Aguarde um momento ou emita uma nova chave sk-API.",
+    "err_tuya_auth": "A chave da API Tuya é inválida ou expirou. Emita uma nova chave sk ou configure o ID/segredo de acesso IoT.",
+    "err_tuya": "A nuvem Tuya rejeitou a solicitação (código {n}).",
+    "err_deye": "Deye rejeitou o pedido. Verifique o estado do dispositivo ou tente novamente.",
+    "err_cloud_disabled": "O controle da nuvem está desabilitado nas configurações de segurança (allow_cloud_control).",
+    "err_allowlist": "Este dispositivo/comando não está na lista de permissões de segurança.",
+    "err_confirmation": "É necessária confirmação explícita. Confirme a ação para continuar.",
+    "err_denied": "Este comando está permanentemente bloqueado pela política de segurança.",
+    "err_rate_limit": "Muitos comandos em pouco tempo. Espere um minuto e tente novamente.",
+    "err_dp_readonly": "Este ponto de dados é somente leitura e não pode ser alterado.",
+    "err_dp_missing": "Este ponto de controle/dados não existe no dispositivo.",
+    "err_dp_range": "O valor está fora do intervalo permitido para este ponto de dados.",
+    "err_dp_type": "O valor tem um tipo ou formato inválido para este ponto de dados.",
+    "err_ai_disabled": "O consultor de IA está desabilitado nas configurações do hub.",
+    "err_ai_upstream": "O endpoint de IA não respondeu corretamente.",
+    "err_unauthorized": "Falha na autenticação — verifique o token da API do hub.",
+    "err_forbidden": "Acesso negado.",
+    "err_not_found": "O recurso ou dispositivo solicitado não foi encontrado.",
+    "err_bad_request": "O hub rejeitou a solicitação (erro de validação).",
+    "err_internal": "Erro interno do hub. Verifique os registros para obter detalhes.",
+    "err_http": "O hub retornou {código} HTTP.",
+    "err_timeout": "A solicitação expirou. Verifique a conectividade e tente novamente.",
+    "err_network": "Não é possível acessar o hub ou o endpoint da rede.",
+    "err_settings_unavailable": "As configurações não estão disponíveis para este dispositivo (o conector pode estar off-line ou com taxa limitada).",
+    "err_unknown": "Erro inesperado: {detalhe}",
+    "err_credentials_required": "Preencha pelo menos um campo (- limpa um segredo).",
+    "err_skills_unavailable": "Habilidades indisponíveis.",
+    "update_slow": "A atualização está demorando mais que o esperado. Verifique o ícone da bandeja ou os registros.",
+    "update_started": "Atualização iniciada; esperando o hub reiniciar…",
+    "update_applied": "Atualizado para v{versão}. Recarregando…",
+    "update_sudo_hint": "Execute `sudo solarhub update` na máquina do hub.",
+    "update_no_asset": "Nenhum ativo de lançamento correspondente para esta plataforma.",
+    "update_confirm_title": "Baixe e instale o Solar Hub"
+  },
+  "nl": {
+    "err_copied": "Foutdetails gekopieerd",
+    "err_copy_fallback": "Kopieer dit foutdetail:",
+    "err_copy_detail": "Kopieerdetails",
+    "err_detail": "Details",
+    "err_tuya_rate": "Tuya-tarieflimiet bereikt: te veel verzoeken. Wacht even of geef een nieuwe sk-API-sleutel op.",
+    "err_tuya_auth": "Tuya API-sleutel is ongeldig of verlopen. Geef een nieuwe sk-key uit of configureer IoT-toegangs-ID/-geheim.",
+    "err_tuya": "Tuya-cloud heeft het verzoek afgewezen (code {n}).",
+    "err_deye": "Dey wees het verzoek af. Controleer de apparaatstatus of probeer het opnieuw.",
+    "err_cloud_disabled": "Cloudbeheer is uitgeschakeld in de veiligheidsinstellingen (allow_cloud_control).",
+    "err_allowlist": "Dit apparaat/commando staat niet op de veiligheidslijst.",
+    "err_confirmation": "Er is een expliciete bevestiging vereist. Bevestig de actie om door te gaan.",
+    "err_denied": "Deze opdracht wordt permanent geblokkeerd door het veiligheidsbeleid.",
+    "err_rate_limit": "Te veel opdrachten in korte tijd. Wacht een minuut en probeer het opnieuw.",
+    "err_dp_readonly": "Dit gegevenspunt is alleen-lezen en kan niet worden gewijzigd.",
+    "err_dp_missing": "Dit controle-/datapunt bestaat niet op het apparaat.",
+    "err_dp_range": "Waarde ligt buiten het toegestane bereik voor dit gegevenspunt.",
+    "err_dp_type": "Waarde heeft een ongeldig type of ongeldige indeling voor dit gegevenspunt.",
+    "err_ai_disabled": "AI-adviseur is uitgeschakeld in hub-instellingen.",
+    "err_ai_upstream": "Het AI-eindpunt reageerde niet correct.",
+    "err_unauthorized": "Verificatie mislukt: controleer het hub-API-token.",
+    "err_forbidden": "Toegang geweigerd.",
+    "err_not_found": "Opgevraagde bron of apparaat is niet gevonden.",
+    "err_bad_request": "De hub heeft het verzoek afgewezen (validatiefout).",
+    "err_internal": "Interne hubfout. Controleer de logboeken voor details.",
+    "err_http": "Hub heeft HTTP-{code} geretourneerd.",
+    "err_timeout": "Er is een time-out opgetreden voor het verzoek. Controleer de connectiviteit en probeer het opnieuw.",
+    "err_network": "Kan de hub of het netwerkeindpunt niet bereiken.",
+    "err_settings_unavailable": "Er zijn geen instellingen beschikbaar voor dit apparaat (de connector is mogelijk offline of heeft een beperkte snelheid).",
+    "err_unknown": "Onverwachte fout: {detail}",
+    "err_credentials_required": "Vul minstens één veld in (- wist een geheim).",
+    "err_skills_unavailable": "Vaardigheden niet beschikbaar.",
+    "update_slow": "Update duurt langer dan verwacht. Controleer het systeemvakpictogram of de logboeken.",
+    "update_started": "Update gestart; wachten tot de hub opnieuw is opgestart...",
+    "update_applied": "Bijgewerkt naar v{versie}. Herladen…",
+    "update_sudo_hint": "Voer 'sudo solarhub update' uit op de hubmachine.",
+    "update_no_asset": "Geen overeenkomend release-item voor dit platform.",
+    "update_confirm_title": "Download en installeer SolarHub"
+  },
+  "ro": {
+    "err_copied": "Detaliul erorii a fost copiat",
+    "err_copy_fallback": "Copiați acest detaliu de eroare:",
+    "err_copy_detail": "Copie detaliu",
+    "err_detail": "Detaliu",
+    "err_tuya_rate": "Limita tarifului Tuya a fost atinsă — prea multe solicitări. Așteptați un moment sau emiteți o nouă cheie sk-API.",
+    "err_tuya_auth": "Cheia API Tuya este nevalidă sau a expirat. Emiteți o nouă cheie sk sau configurați ID/secretul de acces IoT.",
+    "err_tuya": "Tuya cloud a respins cererea (cod {n}).",
+    "err_deye": "Deye a respins cererea. Verificați starea dispozitivului sau încercați din nou.",
+    "err_cloud_disabled": "Controlul cloud este dezactivat în Setări de siguranță (allow_cloud_control).",
+    "err_allowlist": "Acest dispozitiv/comandă nu se află în lista de siguranță permisă.",
+    "err_confirmation": "Este necesară confirmarea explicită. Confirmați acțiunea pentru a continua.",
+    "err_denied": "Această comandă este blocată permanent de politica de siguranță.",
+    "err_rate_limit": "Prea multe comenzi într-un timp scurt. Așteptați un minut și încercați din nou.",
+    "err_dp_readonly": "Acest punct de date este doar pentru citire și nu poate fi modificat.",
+    "err_dp_missing": "Acest punct de control/date nu există pe dispozitiv.",
+    "err_dp_range": "Valoarea este în afara intervalului permis pentru acest punct de date.",
+    "err_dp_type": "Valoarea are un tip sau un format nevalid pentru acest punct de date.",
+    "err_ai_disabled": "Consilierul AI este dezactivat în setările hub.",
+    "err_ai_upstream": "Punctul final AI nu a răspuns corect.",
+    "err_unauthorized": "Autentificarea eșuată — verificați jetonul API hub.",
+    "err_forbidden": "Acces interzis.",
+    "err_not_found": "Resursa sau dispozitivul solicitat nu a fost găsit.",
+    "err_bad_request": "Hub-ul a respins cererea (eroare de validare).",
+    "err_internal": "Eroare internă hub. Verificați jurnalele pentru detalii.",
+    "err_http": "Hub a returnat HTTP {code}.",
+    "err_timeout": "Solicitarea a expirat. Verificați conectivitatea și încercați din nou.",
+    "err_network": "Nu se poate ajunge la hub sau la punctul final al rețelei.",
+    "err_settings_unavailable": "Setările nu sunt disponibile pentru acest dispozitiv (conectorul poate fi offline sau limitat la rata).",
+    "err_unknown": "Eroare neașteptată: {detail}",
+    "err_credentials_required": "Completați cel puțin un câmp (- șterge un secret).",
+    "err_skills_unavailable": "Abilități indisponibile.",
+    "update_slow": "Actualizarea durează mai mult decât se aștepta. Verificați pictograma tavă sau jurnalele.",
+    "update_started": "Actualizarea a început; astept ca hub-ul sa reporneasca...",
+    "update_applied": "Actualizat la v{versiune}. Se reîncarcă...",
+    "update_sudo_hint": "Rulați `sudo solarhub update` pe mașina hub.",
+    "update_no_asset": "Niciun material de lansare potrivit pentru această platformă.",
+    "update_confirm_title": "Descărcați și instalați Solar Hub"
+  },
+  "uk": {
+    "err_copied": "Деталі помилки скопійовано",
+    "err_copy_fallback": "Скопіюйте цю деталь помилки:",
+    "err_copy_detail": "Скопіюйте деталь",
+    "err_detail": "Деталь",
+    "err_tuya_rate": "Досягнуто ліміту кількості Tuya — надто багато запитів. Зачекайте трохи або видайте новий ключ sk-API.",
+    "err_tuya_auth": "Ключ API Tuya недійсний або термін дії минув. Видайте новий ключ sk або налаштуйте ідентифікатор/секрет доступу до Інтернету речей.",
+    "err_tuya": "Хмара Tuya відхилила запит (код {n}).",
+    "err_deye": "Дейе відхилив прохання. Перевірте стан пристрою або повторіть спробу.",
+    "err_cloud_disabled": "Хмарний контроль вимкнено в налаштуваннях безпеки (allow_cloud_control).",
+    "err_allowlist": "Цього пристрою/команди немає в білому списку безпеки.",
+    "err_confirmation": "Потрібне чітке підтвердження. Щоб продовжити, підтвердьте дію.",
+    "err_denied": "Цю команду назавжди заблоковано політикою безпеки.",
+    "err_rate_limit": "Забагато команд за короткий час. Зачекайте хвилинку і спробуйте знову.",
+    "err_dp_readonly": "Ця точка даних доступна лише для читання і не може бути змінена.",
+    "err_dp_missing": "Ця точка керування/даних не існує на пристрої.",
+    "err_dp_range": "Значення виходить за межі допустимого діапазону для цієї точки даних.",
+    "err_dp_type": "Значення має недійсний тип або формат для цієї точки даних.",
+    "err_ai_disabled": "Штучний порадник вимкнено в налаштуваннях концентратора.",
+    "err_ai_upstream": "Кінцева точка ШІ не відповіла належним чином.",
+    "err_unauthorized": "Помилка автентифікації — перевірте маркер API концентратора.",
+    "err_forbidden": "Доступ заборонено.",
+    "err_not_found": "Запитаний ресурс або пристрій не знайдено.",
+    "err_bad_request": "Хаб відхилив запит (помилка перевірки).",
+    "err_internal": "Внутрішня помилка концентратора. Подробиці перевірте в журналах.",
+    "err_http": "Хаб повернув HTTP {код}.",
+    "err_timeout": "Час очікування запиту минув. Перевірте підключення та повторіть спробу.",
+    "err_network": "Не вдається підключитися до концентратора або кінцевої точки мережі.",
+    "err_settings_unavailable": "Налаштування недоступні для цього пристрою (роз’єм може бути офлайн або обмежений по швидкості).",
+    "err_unknown": "Неочікувана помилка: {detail}",
+    "err_credentials_required": "Заповніть хоча б одне поле (- очищає секрет).",
+    "err_skills_unavailable": "Навички недоступні.",
+    "update_slow": "Оновлення триває довше, ніж очікувалося. Перевірте піктограму в треї або журнали.",
+    "update_started": "Оновлення розпочато; чекаю перезавантаження концентратора…",
+    "update_applied": "Оновлено до v{version}. Перезавантаження…",
+    "update_sudo_hint": "Запустіть `sudo solarhub update` на машині-хабі.",
+    "update_no_asset": "Немає відповідного ресурсу випуску для цієї платформи.",
+    "update_confirm_title": "Завантажте та встановіть Solar Hub"
+  },
+  "ru": {
+    "err_copied": "Сведения об ошибке скопированы.",
+    "err_copy_fallback": "Скопируйте эту информацию об ошибке:",
+    "err_copy_detail": "Копировать детали",
+    "err_detail": "Деталь",
+    "err_tuya_rate": "Достигнут лимит скорости Tuya — слишком много запросов. Подождите или введите новый ключ sk-API.",
+    "err_tuya_auth": "Ключ API Tuya недействителен или срок его действия истек. Выдайте новый sk-ключ или настройте идентификатор/секрет доступа к Интернету вещей.",
+    "err_tuya": "Облако Tuya отклонило запрос (код {n}).",
+    "err_deye": "Дей отклонил эту просьбу. Проверьте состояние устройства или повторите попытку.",
+    "err_cloud_disabled": "Облачное управление отключено в настройках безопасности (allow_cloud_control).",
+    "err_allowlist": "Это устройство/команда не находится в разрешенном списке безопасности.",
+    "err_confirmation": "Требуется явное подтверждение. Подтвердите действие, чтобы продолжить.",
+    "err_denied": "Эта команда навсегда заблокирована политикой безопасности.",
+    "err_rate_limit": "Слишком много команд за короткое время. Подождите минуту и ​​повторите попытку.",
+    "err_dp_readonly": "Эта точка данных доступна только для чтения и не может быть изменена.",
+    "err_dp_missing": "Эта точка управления/данных не существует на устройстве.",
+    "err_dp_range": "Значение находится за пределами допустимого диапазона для этой точки данных.",
+    "err_dp_type": "Значение имеет недопустимый тип или формат для этой точки данных.",
+    "err_ai_disabled": "AI-советник отключен в настройках хаба.",
+    "err_ai_upstream": "Конечная точка AI ответила неправильно.",
+    "err_unauthorized": "Аутентификация не удалась — проверьте токен API хаба.",
+    "err_forbidden": "Доступ запрещен.",
+    "err_not_found": "Запрошенный ресурс или устройство не найдены.",
+    "err_bad_request": "Хаб отклонил запрос (ошибка проверки).",
+    "err_internal": "Внутренняя ошибка хаба. Подробности проверьте в журналах.",
+    "err_http": "Хаб вернул HTTP {код}.",
+    "err_timeout": "Время запроса истекло. Проверьте подключение и повторите попытку.",
+    "err_network": "Невозможно подключиться к концентратору или конечной точке сети.",
+    "err_settings_unavailable": "Настройки недоступны для этого устройства (коннектор может быть отключен от сети или иметь ограничение по скорости).",
+    "err_unknown": "Непредвиденная ошибка: {подробно}",
+    "err_credentials_required": "Заполните хотя бы одно поле (- очищает секрет).",
+    "err_skills_unavailable": "Навыки недоступны.",
+    "update_slow": "Обновление занимает больше времени, чем ожидалось. Проверьте значок в трее или журналы.",
+    "update_started": "Обновление началось; ждем перезапуска хаба…",
+    "update_applied": "Обновлено до v{версия}. Перезагрузка…",
+    "update_sudo_hint": "Запустите sudo Solarhub update на машине-концентраторе.",
+    "update_no_asset": "Для этой платформы нет соответствующего объекта выпуска.",
+    "update_confirm_title": "Загрузите и установите Solar Hub"
+  },
+  "tr": {
+    "err_copied": "Hata ayrıntısı kopyalandı",
+    "err_copy_fallback": "Bu hata ayrıntısını kopyalayın:",
+    "err_copy_detail": "Ayrıntıyı kopyala",
+    "err_detail": "Detay",
+    "err_tuya_rate": "Tuya ücret sınırına ulaşıldı — çok fazla istek var. Bir dakika bekleyin veya yeni bir sk-API anahtarı verin.",
+    "err_tuya_auth": "Tuya API anahtarı geçersiz veya süresi dolmuş. Yeni bir sk-anahtarı verin veya IoT erişim kimliğini/gizli anahtarını yapılandırın.",
+    "err_tuya": "Tuya bulutu isteği reddetti (kod {n}).",
+    "err_deye": "Deye isteği reddetti. Cihaz durumunu kontrol edin veya tekrar deneyin.",
+    "err_cloud_disabled": "Bulut kontrolü Güvenlik ayarlarında devre dışı bırakıldı (allow_cloud_control).",
+    "err_allowlist": "Bu cihaz/komut, güvenlik izin verilenler listesinde değil.",
+    "err_confirmation": "Açık onay gereklidir. Devam etmek için işlemi onaylayın.",
+    "err_denied": "Bu komut güvenlik politikası tarafından kalıcı olarak engellendi.",
+    "err_rate_limit": "Kısa sürede çok fazla komut. Bir dakika bekleyip tekrar deneyin.",
+    "err_dp_readonly": "Bu veri noktası salt okunurdur ve değiştirilemez.",
+    "err_dp_missing": "Bu kontrol/veri noktası cihazda mevcut değil.",
+    "err_dp_range": "Değer, bu veri noktası için izin verilen aralığın dışında.",
+    "err_dp_type": "Değer, bu veri noktası için geçersiz bir türe veya biçime sahip.",
+    "err_ai_disabled": "AI danışmanı hub ayarlarında devre dışı bırakıldı.",
+    "err_ai_upstream": "AI uç noktası doğru yanıt vermedi.",
+    "err_unauthorized": "Kimlik doğrulama başarısız oldu; hub API belirtecini kontrol edin.",
+    "err_forbidden": "Erişim engellendi.",
+    "err_not_found": "İstenen kaynak veya cihaz bulunamadı.",
+    "err_bad_request": "Hub isteği reddetti (doğrulama hatası).",
+    "err_internal": "Dahili hub hatası. Ayrıntılar için günlükleri kontrol edin.",
+    "err_http": "Hub, HTTP {code} döndürdü.",
+    "err_timeout": "İstek zaman aşımına uğradı. Bağlantıyı kontrol edip tekrar deneyin.",
+    "err_network": "Hub'a veya ağ uç noktasına ulaşılamıyor.",
+    "err_settings_unavailable": "Bu cihaz için ayarlar mevcut değil (konektör çevrimdışı olabilir veya hız sınırlı olabilir).",
+    "err_unknown": "Beklenmeyen hata: {detay}",
+    "err_credentials_required": "En az bir alanı doldurun (- bir sırrı temizler).",
+    "err_skills_unavailable": "Beceriler kullanılamıyor.",
+    "update_slow": "Güncelleme beklenenden uzun sürüyor. Tepsi simgesini veya günlükleri kontrol edin.",
+    "update_started": "Güncelleme başladı; hub'ın yeniden başlatılması bekleniyor…",
+    "update_applied": "v{version} sürümüne güncellendi. Yeniden yükleniyor…",
+    "update_sudo_hint": "Hub makinesinde \"sudo solarhub update\"i çalıştırın.",
+    "update_no_asset": "Bu platform için eşleşen sürüm öğesi yok.",
+    "update_confirm_title": "Solar Hub'ı indirip yükleyin"
+  },
+  "el": {
+    "err_copied": "Αντιγράφηκε η λεπτομέρεια σφάλματος",
+    "err_copy_fallback": "Αντιγράψτε αυτήν τη λεπτομέρεια σφάλματος:",
+    "err_copy_detail": "Αντιγραφή λεπτομερειών",
+    "err_detail": "Λεπτομέρεια",
+    "err_tuya_rate": "Συμπληρώθηκε το όριο χρέωσης Tuya — πάρα πολλά αιτήματα. Περιμένετε λίγο ή εκδώστε ένα νέο κλειδί sk- API.",
+    "err_tuya_auth": "Το κλειδί API Tuya δεν είναι έγκυρο ή έχει λήξει. Εκδώστε ένα νέο κλειδί sk ή διαμορφώστε το αναγνωριστικό/μυστικό πρόσβασης IoT.",
+    "err_tuya": "Το Tuya cloud απέρριψε το αίτημα (κωδικός {n}).",
+    "err_deye": "Η Deye απέρριψε το αίτημα. Ελέγξτε την κατάσταση της συσκευής ή δοκιμάστε ξανά.",
+    "err_cloud_disabled": "Ο έλεγχος cloud είναι απενεργοποιημένος στις Ρυθμίσεις ασφαλείας (allow_cloud_control).",
+    "err_allowlist": "Αυτή η συσκευή/εντολή δεν περιλαμβάνεται στη λίστα επιτρεπόμενων ασφαλείας.",
+    "err_confirmation": "Απαιτείται ρητή επιβεβαίωση. Επιβεβαιώστε την ενέργεια για να συνεχίσετε.",
+    "err_denied": "Αυτή η εντολή αποκλείεται οριστικά από την πολιτική ασφαλείας.",
+    "err_rate_limit": "Πάρα πολλές εντολές σε σύντομο χρονικό διάστημα. Περιμένετε ένα λεπτό και δοκιμάστε ξανά.",
+    "err_dp_readonly": "Αυτό το σημείο δεδομένων είναι μόνο για ανάγνωση και δεν μπορεί να αλλάξει.",
+    "err_dp_missing": "Αυτό το σημείο ελέγχου/δεδομένων δεν υπάρχει στη συσκευή.",
+    "err_dp_range": "Η τιμή βρίσκεται εκτός του επιτρεπόμενου εύρους για αυτό το σημείο δεδομένων.",
+    "err_dp_type": "Η τιμή έχει μη έγκυρο τύπο ή μορφή για αυτό το σημείο δεδομένων.",
+    "err_ai_disabled": "Ο σύμβουλος AI είναι απενεργοποιημένος στις ρυθμίσεις διανομέα.",
+    "err_ai_upstream": "Το τελικό σημείο AI δεν ανταποκρίθηκε σωστά.",
+    "err_unauthorized": "Ο έλεγχος ταυτότητας απέτυχε — ελέγξτε το διακριτικό του διανομέα API.",
+    "err_forbidden": "Δεν επιτρέπεται η πρόσβαση.",
+    "err_not_found": "Ο πόρος ή η συσκευή που ζητήσατε δεν βρέθηκε.",
+    "err_bad_request": "Ο διανομέας απέρριψε το αίτημα (σφάλμα επικύρωσης).",
+    "err_internal": "Σφάλμα εσωτερικού διανομέα. Ελέγξτε τα αρχεία καταγραφής για λεπτομέρειες.",
+    "err_http": "Ο Hub επέστρεψε {κωδικός} HTTP.",
+    "err_timeout": "Το χρονικό όριο του αιτήματος έληξε. Ελέγξτε τη συνδεσιμότητα και δοκιμάστε ξανά.",
+    "err_network": "Δεν είναι δυνατή η πρόσβαση στον κόμβο ή στο τελικό σημείο του δικτύου.",
+    "err_settings_unavailable": "Οι ρυθμίσεις δεν είναι διαθέσιμες για αυτήν τη συσκευή (η σύνδεση μπορεί να είναι εκτός σύνδεσης ή με περιορισμένη ταχύτητα).",
+    "err_unknown": "Μη αναμενόμενο σφάλμα: {detail}",
+    "err_credentials_required": "Συμπληρώστε τουλάχιστον ένα πεδίο (- διαγράφει ένα μυστικό).",
+    "err_skills_unavailable": "Μη διαθέσιμες δεξιότητες.",
+    "update_slow": "Η ενημέρωση διαρκεί περισσότερο από το αναμενόμενο. Ελέγξτε το εικονίδιο του δίσκου ή τα αρχεία καταγραφής.",
+    "update_started": "Η ενημέρωση ξεκίνησε. αναμονή για επανεκκίνηση του κέντρου…",
+    "update_applied": "Ενημερώθηκε σε v{έκδοση}. Επαναφόρτωση…",
+    "update_sudo_hint": "Εκτελέστε «sudo solarhub update» στο μηχάνημα hub.",
+    "update_no_asset": "Δεν υπάρχει αντίστοιχο στοιχείο κυκλοφορίας για αυτήν την πλατφόρμα.",
+    "update_confirm_title": "Κατεβάστε και εγκαταστήστε το Solar Hub"
+  },
+  "sv": {
+    "err_copied": "Feldetaljen har kopierats",
+    "err_copy_fallback": "Kopiera denna feldetalj:",
+    "err_copy_detail": "Kopiera detalj",
+    "err_detail": "Detalj",
+    "err_tuya_rate": "Tuya-prisgränsen har nåtts – för många förfrågningar. Vänta ett ögonblick eller utfärda en ny sk-API-nyckel.",
+    "err_tuya_auth": "Tuya API-nyckel är ogiltig eller har löpt ut. Ge en ny sk-nyckel eller konfigurera IoT-åtkomst-ID/hemlighet.",
+    "err_tuya": "Tuya moln avvisade begäran (kod {n}).",
+    "err_deye": "Deye avvisade begäran. Kontrollera enhetens tillstånd eller försök igen.",
+    "err_cloud_disabled": "Molnkontroll är inaktiverat i Säkerhetsinställningar (allow_cloud_control).",
+    "err_allowlist": "Denna enhet/kommando finns inte på säkerhetslistan.",
+    "err_confirmation": "Uttrycklig bekräftelse krävs. Bekräfta åtgärden för att fortsätta.",
+    "err_denied": "Detta kommando är permanent blockerat av säkerhetspolicyn.",
+    "err_rate_limit": "För många kommandon på kort tid. Vänta en minut och försök igen.",
+    "err_dp_readonly": "Denna datapunkt är skrivskyddad och kan inte ändras.",
+    "err_dp_missing": "Denna kontroll/datapunkt finns inte på enheten.",
+    "err_dp_range": "Värdet ligger utanför det tillåtna intervallet för denna datapunkt.",
+    "err_dp_type": "Värdet har en ogiltig typ eller format för denna datapunkt.",
+    "err_ai_disabled": "AI-rådgivare är inaktiverad i navinställningar.",
+    "err_ai_upstream": "AI-ändpunkten svarade inte korrekt.",
+    "err_unauthorized": "Autentisering misslyckades – kontrollera nav-API-token.",
+    "err_forbidden": "Åtkomst nekad.",
+    "err_not_found": "Den begärda resursen eller enheten hittades inte.",
+    "err_bad_request": "Navet avvisade begäran (valideringsfel).",
+    "err_internal": "Internt navfel. Kontrollera loggarna för detaljer.",
+    "err_http": "Hub returnerade HTTP {code}.",
+    "err_timeout": "Förfrågan tog timeout. Kontrollera anslutningen och försök igen.",
+    "err_network": "Kan inte nå hubben eller nätverkets slutpunkt.",
+    "err_settings_unavailable": "Inställningar är inte tillgängliga för den här enheten (anslutningen kan vara offline eller hastighetsbegränsad).",
+    "err_unknown": "Oväntat fel: {detalj}",
+    "err_credentials_required": "Fyll i minst ett fält (- rensar en hemlighet).",
+    "err_skills_unavailable": "Färdigheter inte tillgängliga.",
+    "update_slow": "Uppdateringen tar längre tid än väntat. Kontrollera fackikonen eller loggarna.",
+    "update_started": "Uppdatering startade; väntar på att navet ska starta om...",
+    "update_applied": "Uppdaterad till v{version}. Laddar om...",
+    "update_sudo_hint": "Kör `sudo solarhub update` på navmaskinen.",
+    "update_no_asset": "Ingen matchande releasetillgång för den här plattformen.",
+    "update_confirm_title": "Ladda ner och installera Solar Hub"
+  },
+  "no": {
+    "err_copied": "Feildetaljene er kopiert",
+    "err_copy_fallback": "Kopier denne feildetaljen:",
+    "err_copy_detail": "Kopier detalj",
+    "err_detail": "Detalj",
+    "err_tuya_rate": "Tuya-satsgrensen er nådd – for mange forespørsler. Vent et øyeblikk eller utsted en ny sk-API-nøkkel.",
+    "err_tuya_auth": "Tuya API-nøkkel er ugyldig eller utløpt. Utsted en ny sk-nøkkel eller konfigurer IoT-tilgangs-ID/hemmelighet.",
+    "err_tuya": "Tuya cloud avviste forespørselen (kode {n}).",
+    "err_deye": "Deye avviste forespørselen. Sjekk enhetens tilstand eller prøv igjen.",
+    "err_cloud_disabled": "Skykontroll er deaktivert i Sikkerhetsinnstillinger (allow_cloud_control).",
+    "err_allowlist": "Denne enheten/kommandoen er ikke på sikkerhetsgodkjenningslisten.",
+    "err_confirmation": "Eksplisitt bekreftelse kreves. Bekreft handlingen for å fortsette.",
+    "err_denied": "Denne kommandoen er permanent blokkert av sikkerhetspolicyen.",
+    "err_rate_limit": "For mange kommandoer på kort tid. Vent et minutt og prøv igjen.",
+    "err_dp_readonly": "Dette datapunktet er skrivebeskyttet og kan ikke endres.",
+    "err_dp_missing": "Dette kontroll-/datapunktet finnes ikke på enheten.",
+    "err_dp_range": "Verdien er utenfor det tillatte området for dette datapunktet.",
+    "err_dp_type": "Verdien har en ugyldig type eller format for dette datapunktet.",
+    "err_ai_disabled": "AI-rådgiver er deaktivert i hub-innstillingene.",
+    "err_ai_upstream": "AI-endepunktet svarte ikke riktig.",
+    "err_unauthorized": "Autentisering mislyktes – sjekk hub API-token.",
+    "err_forbidden": "Tilgang nektet.",
+    "err_not_found": "Forespurt ressurs eller enhet ble ikke funnet.",
+    "err_bad_request": "Huben avviste forespørselen (valideringsfeil).",
+    "err_internal": "Intern hub feil. Sjekk loggene for detaljer.",
+    "err_http": "Hub returnerte HTTP {code}.",
+    "err_timeout": "Forespørselen ble tidsavbrutt. Sjekk tilkoblingen og prøv igjen.",
+    "err_network": "Kan ikke nå huben eller nettverksendepunktet.",
+    "err_settings_unavailable": "Innstillinger er ikke tilgjengelige for denne enheten (koblingen kan være frakoblet eller hastighetsbegrenset).",
+    "err_unknown": "Uventet feil: {detalj}",
+    "err_credentials_required": "Fyll ut minst ett felt (- fjerner en hemmelighet).",
+    "err_skills_unavailable": "Ferdigheter ikke tilgjengelig.",
+    "update_slow": "Oppdateringen tar lengre tid enn forventet. Sjekk skuffikonet eller loggene.",
+    "update_started": "Oppdatering startet; venter på at huben skal starte på nytt...",
+    "update_applied": "Oppdatert til v{versjon}. Laster inn på nytt …",
+    "update_sudo_hint": "Kjør `sudo solarhub update` på hub-maskinen.",
+    "update_no_asset": "Ingen samsvarende utgivelseselement for denne plattformen.",
+    "update_confirm_title": "Last ned og installer Solar Hub"
+  },
+  "da": {
+    "err_copied": "Fejldetaljer kopieret",
+    "err_copy_fallback": "Kopiér denne fejldetaljer:",
+    "err_copy_detail": "Kopiér detaljer",
+    "err_detail": "Detalje",
+    "err_tuya_rate": "Tuya-satsgrænsen er nået – for mange anmodninger. Vent et øjeblik, eller udsted en ny sk-API-nøgle.",
+    "err_tuya_auth": "Tuya API-nøgle er ugyldig eller udløbet. Udsted en ny sk-nøgle eller konfigurer IoT-adgangs-id/hemmelighed.",
+    "err_tuya": "Tuya cloud afviste anmodningen (kode {n}).",
+    "err_deye": "Deye afviste anmodningen. Kontroller enhedens tilstand, eller prøv igen.",
+    "err_cloud_disabled": "Skystyring er deaktiveret i sikkerhedsindstillinger (allow_cloud_control).",
+    "err_allowlist": "Denne enhed/kommando er ikke på sikkerhedstilladelseslisten.",
+    "err_confirmation": "Eksplicit bekræftelse er påkrævet. Bekræft handlingen for at fortsætte.",
+    "err_denied": "Denne kommando er permanent blokeret af sikkerhedspolitikken.",
+    "err_rate_limit": "For mange kommandoer på kort tid. Vent et øjeblik, og prøv igen.",
+    "err_dp_readonly": "Dette datapunkt er skrivebeskyttet og kan ikke ændres.",
+    "err_dp_missing": "Dette kontrol-/datapunkt findes ikke på enheden.",
+    "err_dp_range": "Værdien er uden for det tilladte interval for dette datapunkt.",
+    "err_dp_type": "Værdien har en ugyldig type eller format for dette datapunkt.",
+    "err_ai_disabled": "AI-rådgiver er deaktiveret i hub-indstillinger.",
+    "err_ai_upstream": "AI-endepunktet reagerede ikke korrekt.",
+    "err_unauthorized": "Godkendelse mislykkedes – tjek hub API-tokenet.",
+    "err_forbidden": "Adgang nægtet.",
+    "err_not_found": "Den anmodede ressource eller enhed blev ikke fundet.",
+    "err_bad_request": "Hubben afviste anmodningen (valideringsfejl).",
+    "err_internal": "Intern hub fejl. Tjek logfilerne for detaljer.",
+    "err_http": "Hub returnerede HTTP {code}.",
+    "err_timeout": "Anmodningen fik timeout. Tjek forbindelsen, og prøv igen.",
+    "err_network": "Kan ikke nå hubben eller netværkets slutpunkt.",
+    "err_settings_unavailable": "Indstillinger er ikke tilgængelige for denne enhed (stikket kan være offline eller hastighedsbegrænset).",
+    "err_unknown": "Uventet fejl: {detail}",
+    "err_credentials_required": "Udfyld mindst ét felt (- rydder en hemmelighed).",
+    "err_skills_unavailable": "Færdigheder er ikke tilgængelige.",
+    "update_slow": "Opdateringen tager længere tid end forventet. Tjek bakkeikonet eller logfilerne.",
+    "update_started": "Opdatering startet; venter på, at hub'en genstarter...",
+    "update_applied": "Opdateret til v{version}. Genindlæser...",
+    "update_sudo_hint": "Kør `sudo solarhub update` på hub-maskinen.",
+    "update_no_asset": "Intet matchende udgivelsesaktiv for denne platform.",
+    "update_confirm_title": "Download og installer Solar Hub"
+  },
+  "fi": {
+    "err_copied": "Virheen tiedot kopioitu",
+    "err_copy_fallback": "Kopioi tämä virheen tiedot:",
+    "err_copy_detail": "Kopioi yksityiskohdat",
+    "err_detail": "Yksityiskohta",
+    "err_tuya_rate": "Tuya-nopeusraja saavutettu – liian monta pyyntöä. Odota hetki tai anna uusi sk-API-avain.",
+    "err_tuya_auth": "Tuya API-avain on virheellinen tai vanhentunut. Anna uusi sk-avain tai määritä IoT-käyttötunnus/salaisuus.",
+    "err_tuya": "Tuya-pilvi hylkäsi pyynnön (koodi {n}).",
+    "err_deye": "Deye hylkäsi pyynnön. Tarkista laitteen tila tai yritä uudelleen.",
+    "err_cloud_disabled": "Pilvenhallinta on poistettu käytöstä Turva-asetuksissa (allow_cloud_control).",
+    "err_allowlist": "Tämä laite/komento ei ole turvallisuuden sallittujen luettelossa.",
+    "err_confirmation": "Vaatii nimenomaisen vahvistuksen. Jatka vahvistamalla toiminto.",
+    "err_denied": "Turvallisuuskäytäntö estää tämän komennon pysyvästi.",
+    "err_rate_limit": "Liian monta komentoa lyhyessä ajassa. Odota hetki ja yritä uudelleen.",
+    "err_dp_readonly": "Tämä tietopiste on vain luku -tilassa, eikä sitä voi muuttaa.",
+    "err_dp_missing": "Tätä ohjaus-/datapistettä ei ole laitteessa.",
+    "err_dp_range": "Arvo on tämän datapisteen sallitun alueen ulkopuolella.",
+    "err_dp_type": "Arvolla on virheellinen tyyppi tai muoto tälle tietopisteelle.",
+    "err_ai_disabled": "AI Advisor on poissa käytöstä keskittimen asetuksissa.",
+    "err_ai_upstream": "AI-päätepiste ei vastannut oikein.",
+    "err_unauthorized": "Todennus epäonnistui – tarkista hub API -tunnus.",
+    "err_forbidden": "Käyttö estetty.",
+    "err_not_found": "Pyydettyä resurssia tai laitetta ei löytynyt.",
+    "err_bad_request": "Keskitin hylkäsi pyynnön (vahvistusvirhe).",
+    "err_internal": "Sisäinen napavirhe. Tarkista tiedot lokeista.",
+    "err_http": "Keskitin palautti HTTP-koodin.",
+    "err_timeout": "Pyyntö aikakatkaistiin. Tarkista yhteys ja yritä uudelleen.",
+    "err_network": "Keskittimeen tai verkon päätepisteeseen ei saada yhteyttä.",
+    "err_settings_unavailable": "Asetukset eivät ole käytettävissä tälle laitteelle (liitin voi olla offline-tilassa tai nopeusrajoitettu).",
+    "err_unknown": "Odottamaton virhe: {detail}",
+    "err_credentials_required": "Täytä vähintään yksi kenttä (- tyhjentää salaisuuden).",
+    "err_skills_unavailable": "Taidot puuttuvat.",
+    "update_slow": "Päivitys kestää odotettua kauemmin. Tarkista lokeron kuvake tai lokit.",
+    "update_started": "Päivitys aloitettu; odottaa hubin uudelleenkäynnistystä...",
+    "update_applied": "Päivitetty versioon v{version}. Ladataan uudelleen…",
+    "update_sudo_hint": "Suorita `sudo solarhub update` keskitinkoneessa.",
+    "update_no_asset": "Ei vastaavaa julkaisusisältöä tälle alustalle.",
+    "update_confirm_title": "Lataa ja asenna Solar Hub"
+  },
+  "hr": {
+    "err_copied": "Pojedinosti o pogrešci kopirane",
+    "err_copy_fallback": "Kopirajte ovaj detalj pogreške:",
+    "err_copy_detail": "Detalj kopiranja",
+    "err_detail": "Detalj",
+    "err_tuya_rate": "Dosegnuto je ograničenje stope Tuya — previše zahtjeva. Pričekajte trenutak ili izdajte novi sk-API ključ.",
+    "err_tuya_auth": "Tuya API ključ je nevažeći ili je istekao. Izdajte novi sk-ključ ili konfigurirajte IoT pristupni ID/tajnu.",
+    "err_tuya": "Tuya oblak odbio je zahtjev (kod {n}).",
+    "err_deye": "Deye je odbio zahtjev. Provjerite stanje uređaja ili pokušajte ponovno.",
+    "err_cloud_disabled": "Kontrola oblaka je onemogućena u Sigurnosnim postavkama (allow_cloud_control).",
+    "err_allowlist": "Ovaj uređaj/naredba nije na sigurnosnom popisu dopuštenih.",
+    "err_confirmation": "Potrebna je izričita potvrda. Potvrdite radnju za nastavak.",
+    "err_denied": "Ovu naredbu trajno blokira sigurnosna politika.",
+    "err_rate_limit": "Previše naredbi u kratkom vremenu. Pričekajte minutu i pokušajte ponovno.",
+    "err_dp_readonly": "Ova je podatkovna točka samo za čitanje i ne može se mijenjati.",
+    "err_dp_missing": "Ova kontrolna/podatkovna točka ne postoji na uređaju.",
+    "err_dp_range": "Vrijednost je izvan dopuštenog raspona za ovu podatkovnu točku.",
+    "err_dp_type": "Vrijednost ima nevažeću vrstu ili format za ovu podatkovnu točku.",
+    "err_ai_disabled": "AI savjetnik je onemogućen u postavkama čvorišta.",
+    "err_ai_upstream": "AI krajnja točka nije ispravno odgovorila.",
+    "err_unauthorized": "Autentifikacija nije uspjela — provjerite hub API token.",
+    "err_forbidden": "Pristup odbijen.",
+    "err_not_found": "Traženi resurs ili uređaj nisu pronađeni.",
+    "err_bad_request": "Središte je odbilo zahtjev (pogreška provjere).",
+    "err_internal": "Interna pogreška čvorišta. Za detalje provjerite zapisnike.",
+    "err_http": "Hub je vratio HTTP {code}.",
+    "err_timeout": "Zahtjev je istekao. Provjerite vezu i pokušajte ponovno.",
+    "err_network": "Nije moguće doći do čvorišta ili mrežne krajnje točke.",
+    "err_settings_unavailable": "Postavke nisu dostupne za ovaj uređaj (priključak može biti izvan mreže ili ograničen brzinom).",
+    "err_unknown": "Neočekivana pogreška: {detail}",
+    "err_credentials_required": "Ispunite barem jedno polje (- briše tajnu).",
+    "err_skills_unavailable": "Vještine nedostupne.",
+    "update_slow": "Ažuriranje traje duže od očekivanog. Provjerite ikonu na traci ili zapise.",
+    "update_started": "Započeto ažuriranje; čekanje da se čvorište ponovno pokrene...",
+    "update_applied": "Ažurirano na v{version}. Ponovno učitavanje...",
+    "update_sudo_hint": "Pokrenite `sudo solarhub update` na hub stroju.",
+    "update_no_asset": "Nema odgovarajućeg sredstva izdanja za ovu platformu.",
+    "update_confirm_title": "Preuzmite i instalirajte Solar Hub"
+  },
+  "sr": {
+    "err_copied": "Детаљи грешке су копирани",
+    "err_copy_fallback": "Копирајте овај детаљ о грешци:",
+    "err_copy_detail": "Копирај детаљ",
+    "err_detail": "Детаљ",
+    "err_tuya_rate": "Достигнуто је ограничење стопе Туиа — превише захтева. Сачекајте тренутак или издајте нови ск-АПИ кључ.",
+    "err_tuya_auth": "Туиа АПИ кључ је неважећи или је истекао. Издајте нови ск-кључ или конфигуришите ИоТ приступни ИД/тајну.",
+    "err_tuya": "Туиа цлоуд је одбио захтев (шифра {н}).",
+    "err_deye": "Деие је одбио захтев. Проверите стање уређаја или покушајте поново.",
+    "err_cloud_disabled": "Контрола облака је онемогућена у подешавањима безбедности (аллов_цлоуд_цонтрол).",
+    "err_allowlist": "Овај уређај/команда није на листи дозвољених за безбедност.",
+    "err_confirmation": "Потребна је изричита потврда. Потврдите радњу да бисте наставили.",
+    "err_denied": "Ова команда је трајно блокирана безбедносном политиком.",
+    "err_rate_limit": "Превише команди за кратко време. Сачекајте минут и покушајте поново.",
+    "err_dp_readonly": "Ова тачка података је само за читање и не може се променити.",
+    "err_dp_missing": "Ова тачка контроле/података не постоји на уређају.",
+    "err_dp_range": "Вредност је изван дозвољеног опсега за ову тачку података.",
+    "err_dp_type": "Вредност има неважећи тип или формат за ову тачку података.",
+    "err_ai_disabled": "АИ саветник је онемогућен у подешавањима чворишта.",
+    "err_ai_upstream": "АИ крајња тачка није правилно одговорила.",
+    "err_unauthorized": "Аутентификација није успела — проверите токен АПИ чворишта.",
+    "err_forbidden": "Приступ одбијен.",
+    "err_not_found": "Захтевани ресурс или уређај нису пронађени.",
+    "err_bad_request": "Чвориште је одбило захтев (грешка у валидацији).",
+    "err_internal": "Интерна грешка чворишта. Проверите дневнике за детаље.",
+    "err_http": "Хуб је вратио ХТТП {цоде}.",
+    "err_timeout": "Захтев је истекао. Проверите везу и покушајте поново.",
+    "err_network": "Није могуће доћи до чворишта или крајње тачке мреже.",
+    "err_settings_unavailable": "Подешавања нису доступна за овај уређај (конектор може бити офлајн или ограничен на брзину).",
+    "err_unknown": "Неочекивана грешка: {детаил}",
+    "err_credentials_required": "Попуните најмање једно поље (- брише тајну).",
+    "err_skills_unavailable": "Вештине недоступне.",
+    "update_slow": "Ажурирање траје дуже него што се очекивало. Проверите икону на траци или евиденције.",
+    "update_started": "Ажурирање је почело; чека се да се чвориште поново покрене…",
+    "update_applied": "Ажурирано на в{версион}. Поновно учитавање…",
+    "update_sudo_hint": "Покрените `судо солархуб упдате` на машини за чвориште.",
+    "update_no_asset": "Нема одговарајућих издања за ову платформу.",
+    "update_confirm_title": "Преузмите и инсталирајте Солар Хуб"
+  },
+  "bg": {
+    "err_copied": "Подробностите за грешката са копирани",
+    "err_copy_fallback": "Копирайте този детайл за грешката:",
+    "err_copy_detail": "Копиране на детайл",
+    "err_detail": "детайл",
+    "err_tuya_rate": "Достигнато е ограничението за скорост на Tuya — твърде много заявки. Изчакайте малко или издайте нов sk- API ключ.",
+    "err_tuya_auth": "Tuya API ключът е невалиден или изтекъл. Издайте нов sk-ключ или конфигурирайте ИД/тайна за достъп до IoT.",
+    "err_tuya": "Облакът Tuya отхвърли заявката (код {n}).",
+    "err_deye": "Дейе отхвърли искането. Проверете състоянието на устройството или опитайте отново.",
+    "err_cloud_disabled": "Облачният контрол е деактивиран в настройките за безопасност (allow_cloud_control).",
+    "err_allowlist": "Това устройство/команда не е в списъка с разрешени за безопасност.",
+    "err_confirmation": "Изисква се изрично потвърждение. Потвърдете действието, за да продължите.",
+    "err_denied": "Тази команда е постоянно блокирана от правилата за безопасност.",
+    "err_rate_limit": "Твърде много команди за кратко време. Изчакайте малко и опитайте отново.",
+    "err_dp_readonly": "Тази точка от данни е само за четене и не може да бъде променяна.",
+    "err_dp_missing": "Тази точка за управление/данни не съществува на устройството.",
+    "err_dp_range": "Стойността е извън разрешения диапазон за тази точка от данни.",
+    "err_dp_type": "Стойността има невалиден тип или формат за тази точка от данни.",
+    "err_ai_disabled": "AI съветникът е деактивиран в настройките на центъра.",
+    "err_ai_upstream": "Крайната точка на AI не отговори правилно.",
+    "err_unauthorized": "Неуспешно удостоверяване — проверете маркера на API на центъра.",
+    "err_forbidden": "Достъпът е отказан.",
+    "err_not_found": "Заявеният ресурс или устройство не бяха намерени.",
+    "err_bad_request": "Хъбът отхвърли заявката (грешка при валидиране).",
+    "err_internal": "Вътрешна грешка на хъба. Проверете регистрационните файлове за подробности.",
+    "err_http": "Хъбът върна HTTP {code}.",
+    "err_timeout": "Времето за изчакване на заявката изтече. Проверете връзката и опитайте отново.",
+    "err_network": "Не може да се достигне до концентратора или крайната точка на мрежата.",
+    "err_settings_unavailable": "Настройките не са налични за това устройство (конекторът може да е офлайн или с ограничение на скоростта).",
+    "err_unknown": "Неочаквана грешка: {detail}",
+    "err_credentials_required": "Попълнете поне едно поле (- изчиства тайна).",
+    "err_skills_unavailable": "Недостъпни умения.",
+    "update_slow": "Актуализацията отнема повече време от очакваното. Проверете иконата в областта или регистрационните файлове.",
+    "update_started": "Актуализацията започна; чакам хъбът да се рестартира...",
+    "update_applied": "Актуализиран до v{version}. Презарежда се...",
+    "update_sudo_hint": "Стартирайте `sudo solarhub update` на хъб машината.",
+    "update_no_asset": "Няма съответстващ актив на изданието за тази платформа.",
+    "update_confirm_title": "Изтеглете и инсталирайте Solar Hub"
+  },
+  "zh": {
+    "err_copied": "已复制错误详细信息",
+    "err_copy_fallback": "复制此错误详细信息：",
+    "err_copy_detail": "复制详细信息",
+    "err_detail": "详情",
+    "err_tuya_rate": "已达到涂鸦速率限制 - 请求过多。稍等片刻或发出新的 sk-API 密钥。",
+    "err_tuya_auth": "涂鸦 API 密钥无效或已过期。发出新的 sk-key 或配置 IoT 访问 ID/秘密。",
+    "err_tuya": "涂鸦云拒绝了请求（代码{n}）。",
+    "err_deye": "德耶拒绝了这一请求。检查设备状态或重试。",
+    "err_cloud_disabled": "安全设置 (allow_cloud_control) 中禁用云控制。",
+    "err_allowlist": "此设备/命令不在安全允许列表中。",
+    "err_confirmation": "需要明确确认。确认操作以继续。",
+    "err_denied": "该命令被安全策略永久阻止。",
+    "err_rate_limit": "短时间内命令过多。稍等一下，然后重试。",
+    "err_dp_readonly": "该数据点是只读的，无法更改。",
+    "err_dp_missing": "设备上不存在此控制/数据点。",
+    "err_dp_range": "值超出了该数据点的允许范围。",
+    "err_dp_type": "该数据点的值的类型或格式无效。",
+    "err_ai_disabled": "AI Advisor 在中心设置中被禁用。",
+    "err_ai_upstream": "AI 端点未正确响应。",
+    "err_unauthorized": "身份验证失败 — 检查集线器 API 令牌。",
+    "err_forbidden": "拒绝访问。",
+    "err_not_found": "未找到请求的资源或设备。",
+    "err_bad_request": "中心拒绝了请求（验证错误）。",
+    "err_internal": "内部集线器错误。检查日志以获取详细信息。",
+    "err_http": "集线器返回 HTTP {code}。",
+    "err_timeout": "请求超时。检查连接并重试。",
+    "err_network": "无法到达集线器或网络端点。",
+    "err_settings_unavailable": "该设备无法进行设置（连接器可能处于离线状态或速率受限）。",
+    "err_unknown": "意外错误：{详细信息}",
+    "err_credentials_required": "填写至少一个字段（- 清除秘密）。",
+    "err_skills_unavailable": "技能无法使用。",
+    "update_slow": "更新时间比预期要长。检查托盘图标或日志。",
+    "update_started": "更新开始；等待集线器重新启动...",
+    "update_applied": "更新至 v{版本}。正在重新加载...",
+    "update_sudo_hint": "在集线器计算机上运行“sudo Solarhub update”。",
+    "update_no_asset": "该平台没有匹配的发布资产。",
+    "update_confirm_title": "下载并安装 Solar Hub"
+  },
+  "ja": {
+    "err_copied": "エラーの詳細がコピーされました",
+    "err_copy_fallback": "このエラーの詳細をコピーします。",
+    "err_copy_detail": "詳細をコピーする",
+    "err_detail": "詳細",
+    "err_tuya_rate": "Tuya のレート制限に達しました - リクエストが多すぎます。しばらく待つか、新しい sk-API キーを発行してください。",
+    "err_tuya_auth": "Tuya API キーが無効か期限切れです。新しいsk-keyを発行するか、IoTアクセスID/シークレットを設定します。",
+    "err_tuya": "Tuya クラウドはリクエストを拒否しました (コード {n})。",
+    "err_deye": "デイエ氏はその要求を拒否した。デバイスの状態を確認するか、再試行してください。",
+    "err_cloud_disabled": "安全設定 (allow_cloud_control) でクラウド制御が無効になっています。",
+    "err_allowlist": "このデバイス/コマンドは安全許可リストに含まれていません。",
+    "err_confirmation": "明示的な確認が必要です。続行するにはアクションを確認してください。",
+    "err_denied": "このコマンドは安全ポリシーによって永久にブロックされます。",
+    "err_rate_limit": "短時間にコマンドが多すぎます。しばらく待ってからもう一度試してください。",
+    "err_dp_readonly": "このデータ ポイントは読み取り専用であり、変更できません。",
+    "err_dp_missing": "このコントロール/データ ポイントはデバイス上に存在しません。",
+    "err_dp_range": "値がこのデータ ポイントの許容範囲外です。",
+    "err_dp_type": "値のタイプまたは形式がこのデータ ポイントに対して無効です。",
+    "err_ai_disabled": "AI アドバイザーはハブ設定で無効になっています。",
+    "err_ai_upstream": "AI エンドポイントが正しく応答しませんでした。",
+    "err_unauthorized": "認証に失敗しました — ハブ API トークンを確認してください。",
+    "err_forbidden": "アクセスが拒否されました。",
+    "err_not_found": "要求されたリソースまたはデバイスが見つかりませんでした。",
+    "err_bad_request": "ハブはリクエストを拒否しました (検証エラー)。",
+    "err_internal": "内部ハブエラー。詳細についてはログを確認してください。",
+    "err_http": "ハブが HTTP {code} を返しました。",
+    "err_timeout": "リクエストがタイムアウトになりました。接続を確認して再試行してください。",
+    "err_network": "ハブまたはネットワーク エンドポイントに到達できません。",
+    "err_settings_unavailable": "このデバイスでは設定を使用できません (コネクタがオフラインであるか、レートが制限されている可能性があります)。",
+    "err_unknown": "予期しないエラー: {detail}",
+    "err_credentials_required": "少なくとも 1 つのフィールドに入力します (- は秘密をクリアします)。",
+    "err_skills_unavailable": "スキルは利用できません。",
+    "update_slow": "アップデートに予想より時間がかかっています。トレイアイコンまたはログを確認してください。",
+    "update_started": "アップデートが開始されました。ハブが再起動するのを待っています…",
+    "update_applied": "v{version} に更新されました。リロード中…",
+    "update_sudo_hint": "ハブ マシンで「sudo Solarhub update」を実行します。",
+    "update_no_asset": "このプラットフォームに一致するリリース アセットはありません。",
+    "update_confirm_title": "ソーラーハブをダウンロードしてインストールします"
+  },
+  "ko": {
+    "err_copied": "오류 세부정보가 복사되었습니다.",
+    "err_copy_fallback": "다음 오류 세부정보를 복사하세요.",
+    "err_copy_detail": "세부정보 복사",
+    "err_detail": "세부정보",
+    "err_tuya_rate": "Tuya 속도 제한에 도달했습니다. 요청이 너무 많습니다. 잠시 기다리거나 새 sk-API 키를 발급하세요.",
+    "err_tuya_auth": "Tuya API 키가 유효하지 않거나 만료되었습니다. 새로운 sk-key를 발급하거나 IoT 액세스 ID/비밀번호를 구성하세요.",
+    "err_tuya": "Tuya 클라우드가 요청을 거부했습니다(코드 {n}).",
+    "err_deye": "Deye는 요청을 거부했습니다. 장치 상태를 확인하거나 다시 시도하십시오.",
+    "err_cloud_disabled": "안전 설정(allow_cloud_control)에서 클라우드 제어가 비활성화되어 있습니다.",
+    "err_allowlist": "이 장치/명령은 안전 허용 목록에 없습니다.",
+    "err_confirmation": "명시적인 확인이 필요합니다. 계속하려면 작업을 확인하세요.",
+    "err_denied": "이 명령은 안전 정책에 의해 영구적으로 차단됩니다.",
+    "err_rate_limit": "짧은 시간에 명령이 너무 많습니다. 잠시 기다렸다가 다시 시도해 보세요.",
+    "err_dp_readonly": "이 데이터 포인트는 읽기 전용이므로 변경할 수 없습니다.",
+    "err_dp_missing": "이 제어/데이터 포인트가 장치에 존재하지 않습니다.",
+    "err_dp_range": "값이 이 데이터 포인트에 허용되는 범위를 벗어났습니다.",
+    "err_dp_type": "값에 이 데이터 포인트에 대한 유형이나 형식이 잘못되었습니다.",
+    "err_ai_disabled": "허브 설정에서 AI Advisor가 비활성화되었습니다.",
+    "err_ai_upstream": "AI 엔드포인트가 올바르게 응답하지 않았습니다.",
+    "err_unauthorized": "인증 실패 - 허브 API 토큰을 확인하세요.",
+    "err_forbidden": "접근 불가.",
+    "err_not_found": "요청한 리소스 또는 장치를 찾을 수 없습니다.",
+    "err_bad_request": "허브가 요청을 거부했습니다(검증 오류).",
+    "err_internal": "내부 허브 오류입니다. 자세한 내용은 로그를 확인하세요.",
+    "err_http": "허브가 HTTP {code}를 반환했습니다.",
+    "err_timeout": "요청 시간이 초과되었습니다. 연결을 확인하고 다시 시도하세요.",
+    "err_network": "허브 또는 네트워크 끝점에 연결할 수 없습니다.",
+    "err_settings_unavailable": "이 장치에는 설정을 사용할 수 없습니다(커넥터가 오프라인이거나 속도가 제한되어 있을 수 있음).",
+    "err_unknown": "예상치 못한 오류: {detail}",
+    "err_credentials_required": "하나 이상의 필드를 채우십시오(-비밀을 지웁니다).",
+    "err_skills_unavailable": "스킬을 사용할 수 없습니다.",
+    "update_slow": "업데이트가 예상보다 오래 걸리고 있습니다. 트레이 아이콘이나 로그를 확인하세요.",
+    "update_started": "업데이트가 시작되었습니다. 허브가 다시 시작되기를 기다리는 중…",
+    "update_applied": "v{version}으로 업데이트되었습니다. 새로고침 중…",
+    "update_sudo_hint": "허브 머신에서 `sudo Solarhub update`를 실행합니다.",
+    "update_no_asset": "이 플랫폼과 일치하는 릴리스 자산이 없습니다.",
+    "update_confirm_title": "Solar Hub 다운로드 및 설치"
+  },
+  "ar": {
+    "err_copied": "تم نسخ تفاصيل الخطأ",
+    "err_copy_fallback": "انسخ تفاصيل الخطأ هذه:",
+    "err_copy_detail": "نسخ التفاصيل",
+    "err_detail": "التفاصيل",
+    "err_tuya_rate": "تم الوصول إلى الحد الأقصى لسعر Tuya — هناك عدد كبير جدًا من الطلبات. انتظر لحظة أو قم بإصدار مفتاح sk-API جديد.",
+    "err_tuya_auth": "مفتاح Tuya API غير صالح أو منتهي الصلاحية. قم بإصدار مفتاح sk جديد أو قم بتكوين معرف/سر الوصول إلى إنترنت الأشياء.",
+    "err_tuya": "رفضت Tuya Cloud الطلب (الرمز {n}).",
+    "err_deye": "رفضت داي الطلب. تحقق من حالة الجهاز أو حاول مرة أخرى.",
+    "err_cloud_disabled": "تم تعطيل التحكم في السحابة في إعدادات الأمان (allow_cloud_control).",
+    "err_allowlist": "هذا الجهاز/الأمر غير موجود في قائمة الأمان المسموح بها.",
+    "err_confirmation": "مطلوب تأكيد صريح. قم بتأكيد الإجراء للمتابعة.",
+    "err_denied": "تم حظر هذا الأمر نهائيًا بواسطة سياسة الأمان.",
+    "err_rate_limit": "الكثير من الأوامر في وقت قصير. انتظر لحظة وحاول مرة أخرى.",
+    "err_dp_readonly": "نقطة البيانات هذه للقراءة فقط ولا يمكن تغييرها.",
+    "err_dp_missing": "نقطة التحكم/البيانات هذه غير موجودة على الجهاز.",
+    "err_dp_range": "القيمة خارج النطاق المسموح به لنقطة البيانات هذه.",
+    "err_dp_type": "تحتوي القيمة على نوع أو تنسيق غير صالح لنقطة البيانات هذه.",
+    "err_ai_disabled": "تم تعطيل مستشار الذكاء الاصطناعي في إعدادات المحور.",
+    "err_ai_upstream": "لم تستجب نقطة نهاية الذكاء الاصطناعي بشكل صحيح.",
+    "err_unauthorized": "فشلت المصادقة - تحقق من الرمز المميز لواجهة برمجة التطبيقات للمحور.",
+    "err_forbidden": "تم الرفض.",
+    "err_not_found": "لم يتم العثور على المورد أو الجهاز المطلوب.",
+    "err_bad_request": "رفض المركز الطلب (خطأ في التحقق من الصحة).",
+    "err_internal": "خطأ في المحور الداخلي. تحقق من السجلات للحصول على التفاصيل.",
+    "err_http": "قام Hub بإرجاع HTTP {code}.",
+    "err_timeout": "انتهت مهلة الطلب. تحقق من الاتصال وحاول مرة أخرى.",
+    "err_network": "لا يمكن الوصول إلى المركز أو نقطة نهاية الشبكة.",
+    "err_settings_unavailable": "الإعدادات غير متوفرة لهذا الجهاز (قد يكون الموصل غير متصل بالإنترنت أو أن المعدل محدود).",
+    "err_unknown": "خطأ غير متوقع: {التفاصيل}",
+    "err_credentials_required": "املأ حقلاً واحدًا على الأقل (- لمسح السر).",
+    "err_skills_unavailable": "المهارات غير متوفرة.",
+    "update_slow": "يستغرق التحديث وقتًا أطول من المتوقع. تحقق من أيقونة الدرج أو السجلات.",
+    "update_started": "بدأ التحديث؛ في انتظار إعادة تشغيل المحور...",
+    "update_applied": "تم التحديث إلى الإصدار {v}. جارٍ إعادة التحميل…",
+    "update_sudo_hint": "قم بتشغيل Sudo Solarhub Update على الجهاز المحوري.",
+    "update_no_asset": "لا يوجد أصل إصدار مطابق لهذا النظام الأساسي.",
+    "update_confirm_title": "قم بتنزيل وتثبيت Solar Hub"
+  },
+  "he": {
+    "err_copied": "פרטי השגיאה הועתק",
+    "err_copy_fallback": "העתק את פרטי השגיאה הבאים:",
+    "err_copy_detail": "העתק פירוט",
+    "err_detail": "פירוט",
+    "err_tuya_rate": "הגעת למגבלת התעריף של Tuya - יותר מדי בקשות. המתן רגע או הנפק מפתח sk-API חדש.",
+    "err_tuya_auth": "מפתח API של Tuya אינו חוקי או שפג תוקפו. הנפק מפתח sk- חדש או הגדר מזהה/סוד גישה ל-IoT.",
+    "err_tuya": "Tuya cloud דחה את הבקשה (קוד {n}).",
+    "err_deye": "דיי דחה את הבקשה. בדוק את מצב המכשיר או נסה שוב.",
+    "err_cloud_disabled": "בקרת ענן מושבתת בהגדרות בטיחות (allow_cloud_control).",
+    "err_allowlist": "התקן/פקודה זו אינם ברשימת ההיתרים לבטיחות.",
+    "err_confirmation": "נדרש אישור מפורש. אשר את הפעולה כדי להמשיך.",
+    "err_denied": "פקודה זו חסומה לצמיתות על ידי מדיניות הבטיחות.",
+    "err_rate_limit": "יותר מדי פקודות בזמן קצר. המתן דקה ונסה שוב.",
+    "err_dp_readonly": "נקודת נתונים זו היא לקריאה בלבד ולא ניתנת לשינוי.",
+    "err_dp_missing": "נקודת בקרה/נתונים זו אינה קיימת במכשיר.",
+    "err_dp_range": "הערך נמצא מחוץ לטווח המותר עבור נקודת נתונים זו.",
+    "err_dp_type": "לערך יש סוג או פורמט לא חוקיים עבור נקודת הנתונים הזו.",
+    "err_ai_disabled": "יועץ AI מושבת בהגדרות הרכזת.",
+    "err_ai_upstream": "נקודת הקצה של AI לא הגיבה כראוי.",
+    "err_unauthorized": "האימות נכשל - בדוק את אסימון ה-API של הרכזת.",
+    "err_forbidden": "הגִישָׁה נִדחֲתָה.",
+    "err_not_found": "המשאב או המכשיר המבוקש לא נמצאו.",
+    "err_bad_request": "הרכז דחה את הבקשה (שגיאת אימות).",
+    "err_internal": "שגיאת רכזת פנימית. בדוק את היומנים לפרטים.",
+    "err_http": "Hub החזיר HTTP {code}.",
+    "err_timeout": "תם הזמן הקצוב לבקשה. בדוק את הקישוריות ונסה שוב.",
+    "err_network": "לא ניתן להגיע לרכזת או לנקודת הקצה של הרשת.",
+    "err_settings_unavailable": "ההגדרות אינן זמינות עבור מכשיר זה (המחבר עשוי להיות במצב לא מקוון או מוגבל בקצב).",
+    "err_unknown": "שגיאה לא צפויה: {detail}",
+    "err_credentials_required": "מלא שדה אחד לפחות (- מנקה סוד).",
+    "err_skills_unavailable": "כישורים לא זמינים.",
+    "update_slow": "העדכון נמשך זמן רב מהצפוי. בדוק את סמל המגש או היומנים.",
+    "update_started": "העדכון התחיל; מחכה שהרכזת תתחיל מחדש...",
+    "update_applied": "עודכן ל-v{version}. טוען מחדש...",
+    "update_sudo_hint": "הפעל את 'sudo solarhub update' במכונת הרכזת.",
+    "update_no_asset": "אין נכס שחרור תואם עבור פלטפורמה זו.",
+    "update_confirm_title": "הורד והתקן את Solar Hub"
+  },
+  "hi": {
+    "err_copied": "त्रुटि विवरण कॉपी किया गया",
+    "err_copy_fallback": "इस त्रुटि विवरण को कॉपी करें:",
+    "err_copy_detail": "विवरण कॉपी करें",
+    "err_detail": "विवरण",
+    "err_tuya_rate": "तुया दर सीमा पूरी हो गई - बहुत सारे अनुरोध। एक क्षण रुकें या एक नई sk- API कुंजी जारी करें।",
+    "err_tuya_auth": "तुया एपीआई कुंजी अमान्य है या समाप्त हो गई है। एक नई एसके-कुंजी जारी करें या IoT एक्सेस आईडी/गुप्त कॉन्फ़िगर करें।",
+    "err_tuya": "तुया क्लाउड ने अनुरोध अस्वीकार कर दिया (कोड {एन})।",
+    "err_deye": "डेये ने अनुरोध अस्वीकार कर दिया। डिवाइस की स्थिति जांचें या पुनः प्रयास करें।",
+    "err_cloud_disabled": "सुरक्षा सेटिंग्स (allow_cloud_control) में क्लाउड नियंत्रण अक्षम है।",
+    "err_allowlist": "यह उपकरण/कमांड सुरक्षा अनुमति सूची में नहीं है।",
+    "err_confirmation": "स्पष्ट पुष्टि आवश्यक है. जारी रखने के लिए कार्रवाई की पुष्टि करें.",
+    "err_denied": "यह आदेश सुरक्षा नीति द्वारा स्थायी रूप से अवरुद्ध है।",
+    "err_rate_limit": "कम समय में बहुत सारे आदेश. एक मिनट रुकें और पुनः प्रयास करें।",
+    "err_dp_readonly": "यह डेटा बिंदु केवल पढ़ने के लिए है और इसे बदला नहीं जा सकता।",
+    "err_dp_missing": "यह नियंत्रण/डेटा बिंदु डिवाइस पर मौजूद नहीं है।",
+    "err_dp_range": "मान इस डेटा बिंदु के लिए अनुमत सीमा से बाहर है।",
+    "err_dp_type": "इस डेटा बिंदु के लिए मान में एक अमान्य प्रकार या प्रारूप है।",
+    "err_ai_disabled": "हब सेटिंग्स में AI सलाहकार अक्षम है।",
+    "err_ai_upstream": "एआई एंडपॉइंट ने सही ढंग से प्रतिक्रिया नहीं दी।",
+    "err_unauthorized": "प्रमाणीकरण विफल - हब एपीआई टोकन की जाँच करें।",
+    "err_forbidden": "पहुंच अस्वीकृत।",
+    "err_not_found": "अनुरोधित संसाधन या उपकरण नहीं मिला.",
+    "err_bad_request": "हब ने अनुरोध अस्वीकार कर दिया (सत्यापन त्रुटि)।",
+    "err_internal": "आंतरिक हब त्रुटि. विवरण के लिए लॉग जांचें.",
+    "err_http": "हब ने HTTP {कोड} लौटाया।",
+    "err_timeout": "अनुरोध का समय समाप्त हो गया. कनेक्टिविटी जांचें और पुनः प्रयास करें.",
+    "err_network": "हब या नेटवर्क समापन बिंदु तक नहीं पहुंच सकता।",
+    "err_settings_unavailable": "इस डिवाइस के लिए सेटिंग्स उपलब्ध नहीं हैं (कनेक्टर ऑफ़लाइन या दर-सीमित हो सकता है)।",
+    "err_unknown": "अनपेक्षित त्रुटि: {विस्तार}",
+    "err_credentials_required": "कम से कम एक फ़ील्ड भरें (- एक रहस्य साफ़ करें)।",
+    "err_skills_unavailable": "कौशल अनुपलब्ध.",
+    "update_slow": "अपडेट में अपेक्षा से अधिक समय लग रहा है. ट्रे आइकन या लॉग की जाँच करें.",
+    "update_started": "अद्यतन प्रारंभ हुआ; हब के पुनः आरंभ होने की प्रतीक्षा की जा रही है...",
+    "update_applied": "v{संस्करण} में अद्यतन किया गया। पुनः लोड हो रहा है...",
+    "update_sudo_hint": "हब मशीन पर `सुडो सोलरहब अपडेट` चलाएँ।",
+    "update_no_asset": "इस प्लेटफ़ॉर्म के लिए कोई मेल खाती रिलीज़ संपत्ति नहीं।",
+    "update_confirm_title": "सोलर हब डाउनलोड और इंस्टॉल करें"
+  },
+  "id": {
+    "err_copied": "Detail kesalahan disalin",
+    "err_copy_fallback": "Salin detail kesalahan ini:",
+    "err_copy_detail": "Salin detailnya",
+    "err_detail": "Detil",
+    "err_tuya_rate": "Batas tarif Tuya tercapai — terlalu banyak permintaan. Tunggu sebentar atau keluarkan sk- API key baru.",
+    "err_tuya_auth": "Kunci API Tuya tidak valid atau kedaluwarsa. Keluarkan kunci sk baru atau konfigurasikan ID akses/rahasia IoT.",
+    "err_tuya": "Tuya cloud menolak permintaan tersebut (kode {n}).",
+    "err_deye": "Deye menolak permintaan tersebut. Periksa status perangkat atau coba lagi.",
+    "err_cloud_disabled": "Kontrol cloud dinonaktifkan di pengaturan Keamanan (allow_cloud_control).",
+    "err_allowlist": "Perangkat/perintah ini tidak ada dalam daftar keamanan yang diizinkan.",
+    "err_confirmation": "Konfirmasi eksplisit diperlukan. Konfirmasikan tindakan untuk melanjutkan.",
+    "err_denied": "Perintah ini diblokir secara permanen oleh kebijakan keamanan.",
+    "err_rate_limit": "Terlalu banyak perintah dalam waktu singkat. Tunggu sebentar dan coba lagi.",
+    "err_dp_readonly": "Titik data ini bersifat hanya baca dan tidak dapat diubah.",
+    "err_dp_missing": "Titik kontrol/data ini tidak ada pada perangkat.",
+    "err_dp_range": "Nilai berada di luar rentang yang diizinkan untuk titik data ini.",
+    "err_dp_type": "Nilai memiliki tipe atau format yang tidak valid untuk titik data ini.",
+    "err_ai_disabled": "Penasihat AI dinonaktifkan di pengaturan hub.",
+    "err_ai_upstream": "Titik akhir AI tidak merespons dengan benar.",
+    "err_unauthorized": "Otentikasi gagal — periksa token API hub.",
+    "err_forbidden": "Akses ditolak.",
+    "err_not_found": "Sumber daya atau perangkat yang diminta tidak ditemukan.",
+    "err_bad_request": "Hub menolak permintaan (kesalahan validasi).",
+    "err_internal": "Kesalahan hub internal. Periksa log untuk detailnya.",
+    "err_http": "Hub mengembalikan HTTP {code}.",
+    "err_timeout": "Waktu permintaan telah habis. Periksa konektivitas dan coba lagi.",
+    "err_network": "Tidak dapat mencapai hub atau titik akhir jaringan.",
+    "err_settings_unavailable": "Pengaturan tidak tersedia untuk perangkat ini (konektor mungkin offline atau tarif terbatas).",
+    "err_unknown": "Kesalahan tak terduga: {detail}",
+    "err_credentials_required": "Isi setidaknya satu bidang (- hapus rahasia).",
+    "err_skills_unavailable": "Keterampilan tidak tersedia.",
+    "update_slow": "Pembaruan memakan waktu lebih lama dari yang diharapkan. Periksa ikon baki atau log.",
+    "update_started": "Pembaruan dimulai; menunggu hub dimulai ulang…",
+    "update_applied": "Diperbarui ke v{version}. Memuat ulang…",
+    "update_sudo_hint": "Jalankan `sudo solarhub update` di mesin hub.",
+    "update_no_asset": "Tidak ada aset rilis yang cocok untuk platform ini.",
+    "update_confirm_title": "Unduh dan instal Solar Hub"
+  },
+  "vi": {
+    "err_copied": "Đã sao chép chi tiết lỗi",
+    "err_copy_fallback": "Sao chép chi tiết lỗi này:",
+    "err_copy_detail": "Sao chép chi tiết",
+    "err_detail": "Chi tiết",
+    "err_tuya_rate": "Đã đạt đến giới hạn tốc độ Tuya - quá nhiều yêu cầu. Đợi một lát hoặc cấp khóa sk-API mới.",
+    "err_tuya_auth": "Khóa API Tuya không hợp lệ hoặc đã hết hạn. Cấp khóa sk mới hoặc định cấu hình ID/bí mật truy cập IoT.",
+    "err_tuya": "Đám mây Tuya từ chối yêu cầu (mã {n}).",
+    "err_deye": "Deye từ chối yêu cầu. Hãy kiểm tra trạng thái thiết bị hoặc thử lại.",
+    "err_cloud_disabled": "Kiểm soát đám mây bị tắt trong cài đặt An toàn (allow_cloud_control).",
+    "err_allowlist": "Thiết bị/lệnh này không có trong danh sách cho phép an toàn.",
+    "err_confirmation": "Cần phải xác nhận rõ ràng. Xác nhận hành động để tiếp tục.",
+    "err_denied": "Lệnh này bị chặn vĩnh viễn bởi chính sách an toàn.",
+    "err_rate_limit": "Quá nhiều lệnh trong một thời gian ngắn. Đợi một phút và thử lại.",
+    "err_dp_readonly": "Điểm dữ liệu này ở dạng chỉ đọc và không thể thay đổi.",
+    "err_dp_missing": "Điểm kiểm soát/dữ liệu này không tồn tại trên thiết bị.",
+    "err_dp_range": "Giá trị nằm ngoài phạm vi cho phép đối với điểm dữ liệu này.",
+    "err_dp_type": "Giá trị có loại hoặc định dạng không hợp lệ cho điểm dữ liệu này.",
+    "err_ai_disabled": "Cố vấn AI bị tắt trong cài đặt trung tâm.",
+    "err_ai_upstream": "Điểm cuối AI không phản hồi chính xác.",
+    "err_unauthorized": "Xác thực không thành công - hãy kiểm tra mã thông báo API trung tâm.",
+    "err_forbidden": "Truy cập bị từ chối.",
+    "err_not_found": "Không tìm thấy tài nguyên hoặc thiết bị được yêu cầu.",
+    "err_bad_request": "Hub đã từ chối yêu cầu (lỗi xác thực).",
+    "err_internal": "Lỗi trung tâm nội bộ. Kiểm tra nhật ký để biết chi tiết.",
+    "err_http": "Hub trả về HTTP {code}.",
+    "err_timeout": "Yêu cầu đã hết thời gian chờ. Hãy kiểm tra kết nối và thử lại.",
+    "err_network": "Không thể tiếp cận trung tâm hoặc điểm cuối mạng.",
+    "err_settings_unavailable": "Cài đặt không khả dụng cho thiết bị này (trình kết nối có thể ngoại tuyến hoặc bị giới hạn tốc độ).",
+    "err_unknown": "Lỗi không mong muốn: {detail}",
+    "err_credentials_required": "Điền vào ít nhất một trường (- xóa bí mật).",
+    "err_skills_unavailable": "Kỹ năng không có sẵn.",
+    "update_slow": "Quá trình cập nhật mất nhiều thời gian hơn dự kiến. Kiểm tra biểu tượng khay hoặc nhật ký.",
+    "update_started": "Đã bắt đầu cập nhật; chờ trung tâm khởi động lại…",
+    "update_applied": "Đã cập nhật lên v{version}. Đang tải lại…",
+    "update_sudo_hint": "Chạy `sudo Solarhub update` trên máy trung tâm.",
+    "update_no_asset": "Không có nội dung phát hành phù hợp cho nền tảng này.",
+    "update_confirm_title": "Tải xuống và cài đặt Solar Hub"
+  },
+  "th": {
+    "err_copied": "คัดลอกรายละเอียดข้อผิดพลาดแล้ว",
+    "err_copy_fallback": "คัดลอกรายละเอียดข้อผิดพลาดนี้:",
+    "err_copy_detail": "คัดลอกรายละเอียด",
+    "err_detail": "รายละเอียด",
+    "err_tuya_rate": "ถึงขีดจำกัดอัตรา Tuya แล้ว — มีคำขอมากเกินไป รอสักครู่หรือออกคีย์ sk- API ใหม่",
+    "err_tuya_auth": "คีย์ Tuya API ไม่ถูกต้องหรือหมดอายุ ออก sk-key ใหม่หรือกำหนดค่า ID/ความลับการเข้าถึง IoT",
+    "err_tuya": "Tuya cloud ปฏิเสธคำขอ (รหัส {n})",
+    "err_deye": "เดเยปฏิเสธคำขอ ตรวจสอบสถานะอุปกรณ์หรือลองอีกครั้ง",
+    "err_cloud_disabled": "การควบคุมระบบคลาวด์ถูกปิดใช้งานในการตั้งค่าความปลอดภัย (allow_cloud_control)",
+    "err_allowlist": "อุปกรณ์/คำสั่งนี้ไม่อยู่ในรายการความปลอดภัยที่อนุญาต",
+    "err_confirmation": "จำเป็นต้องมีการยืนยันที่ชัดเจน ยืนยันการดำเนินการเพื่อดำเนินการต่อ",
+    "err_denied": "คำสั่งนี้ถูกบล็อกอย่างถาวรโดยนโยบายความปลอดภัย",
+    "err_rate_limit": "คำสั่งมากเกินไปในเวลาอันสั้น รอสักครู่แล้วลองอีกครั้ง",
+    "err_dp_readonly": "จุดข้อมูลนี้เป็นแบบอ่านอย่างเดียวและไม่สามารถเปลี่ยนแปลงได้",
+    "err_dp_missing": "ไม่มีจุดควบคุม/ข้อมูลนี้บนอุปกรณ์",
+    "err_dp_range": "ค่าอยู่นอกช่วงที่อนุญาตสำหรับจุดข้อมูลนี้",
+    "err_dp_type": "ค่ามีประเภทหรือรูปแบบที่ไม่ถูกต้องสำหรับจุดข้อมูลนี้",
+    "err_ai_disabled": "ที่ปรึกษา AI ถูกปิดใช้งานในการตั้งค่าฮับ",
+    "err_ai_upstream": "ตำแหน่งข้อมูล AI ไม่ตอบสนองอย่างถูกต้อง",
+    "err_unauthorized": "การรับรองความถูกต้องล้มเหลว — ตรวจสอบโทเค็น API ฮับ",
+    "err_forbidden": "การเข้าถึงถูกปฏิเสธ",
+    "err_not_found": "ไม่พบทรัพยากรหรืออุปกรณ์ที่ร้องขอ",
+    "err_bad_request": "ฮับปฏิเสธคำขอ (ข้อผิดพลาดในการตรวจสอบ)",
+    "err_internal": "ข้อผิดพลาดของฮับภายใน ตรวจสอบบันทึกเพื่อดูรายละเอียด",
+    "err_http": "ฮับส่งคืน HTTP {code}",
+    "err_timeout": "คำขอหมดเวลา ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "err_network": "ไม่สามารถเข้าถึงฮับหรือจุดสิ้นสุดเครือข่าย",
+    "err_settings_unavailable": "การตั้งค่าไม่พร้อมใช้งานสำหรับอุปกรณ์นี้ (ตัวเชื่อมต่ออาจออฟไลน์หรือจำกัดอัตรา)",
+    "err_unknown": "ข้อผิดพลาดที่ไม่คาดคิด: {รายละเอียด}",
+    "err_credentials_required": "กรอกข้อมูลอย่างน้อยหนึ่งช่อง (- ล้างข้อมูลลับ)",
+    "err_skills_unavailable": "ทักษะไม่พร้อมใช้งาน",
+    "update_slow": "การอัปเดตใช้เวลานานกว่าที่คาดไว้ ตรวจสอบไอคอนถาดหรือบันทึก",
+    "update_started": "เริ่มการอัปเดตแล้ว กำลังรอให้ฮับรีสตาร์ท...",
+    "update_applied": "อัปเดตเป็น v{version} กำลังโหลดซ้ำ...",
+    "update_sudo_hint": "เรียกใช้ `sudo Solarhub update` บนเครื่องฮับ",
+    "update_no_asset": "ไม่มีเนื้อหาที่เผยแพร่ที่ตรงกันสำหรับแพลตฟอร์มนี้",
+    "update_confirm_title": "ดาวน์โหลดและติดตั้ง Solar Hub"
+  },
+  "fa": {
+    "err_copied": "جزئیات خطا کپی شد",
+    "err_copy_fallback": "این جزئیات خطا را کپی کنید:",
+    "err_copy_detail": "کپی جزئیات",
+    "err_detail": "جزئیات",
+    "err_tuya_rate": "به حد مجاز نرخ Tuya رسیده است - درخواست‌ها بسیار زیاد است. یک لحظه صبر کنید یا یک کلید sk-API جدید صادر کنید.",
+    "err_tuya_auth": "کلید Tuya API نامعتبر یا منقضی شده است. یک کلید sk جدید صادر کنید یا شناسه/مخفی دسترسی IoT را پیکربندی کنید.",
+    "err_tuya": "ابر Tuya درخواست را رد کرد (کد {n}).",
+    "err_deye": "دی این درخواست را رد کرد. وضعیت دستگاه را بررسی کنید یا دوباره امتحان کنید.",
+    "err_cloud_disabled": "کنترل ابر در تنظیمات ایمنی غیرفعال است (allow_cloud_control).",
+    "err_allowlist": "این دستگاه/فرمان در لیست مجاز ایمنی نیست.",
+    "err_confirmation": "تایید صریح مورد نیاز است. برای ادامه، اقدام را تأیید کنید.",
+    "err_denied": "این دستور برای همیشه توسط سیاست ایمنی مسدود شده است.",
+    "err_rate_limit": "دستورات بیش از حد در یک زمان کوتاه. یک دقیقه صبر کنید و دوباره امتحان کنید.",
+    "err_dp_readonly": "این نقطه داده فقط خواندنی است و قابل تغییر نیست.",
+    "err_dp_missing": "این نقطه کنترل/داده در دستگاه وجود ندارد.",
+    "err_dp_range": "مقدار خارج از محدوده مجاز برای این نقطه داده است.",
+    "err_dp_type": "مقدار دارای نوع یا قالب نامعتبر برای این نقطه داده است.",
+    "err_ai_disabled": "مشاور هوش مصنوعی در تنظیمات هاب غیرفعال است.",
+    "err_ai_upstream": "نقطه پایانی هوش مصنوعی به درستی پاسخ نداد.",
+    "err_unauthorized": "احراز هویت ناموفق بود - نشانه Hub API را بررسی کنید.",
+    "err_forbidden": "دسترسی رد شد.",
+    "err_not_found": "منبع یا دستگاه درخواستی یافت نشد.",
+    "err_bad_request": "هاب درخواست را رد کرد (خطای اعتبارسنجی).",
+    "err_internal": "خطای هاب داخلی. گزارش ها را برای جزئیات بررسی کنید.",
+    "err_http": "هاب HTTP {code} را برگرداند.",
+    "err_timeout": "زمان درخواست به پایان رسید. اتصال را بررسی کنید و دوباره امتحان کنید.",
+    "err_network": "نمی توان به هاب یا نقطه پایانی شبکه رسید.",
+    "err_settings_unavailable": "تنظیمات برای این دستگاه در دسترس نیست (اتصال ممکن است آفلاین یا با نرخ محدود باشد).",
+    "err_unknown": "خطای غیرمنتظره: {detail}",
+    "err_credentials_required": "حداقل یک فیلد را پر کنید (- یک راز را پاک می کند).",
+    "err_skills_unavailable": "مهارت ها در دسترس نیست",
+    "update_slow": "به روز رسانی بیش از حد انتظار طول می کشد. نماد سینی یا گزارش‌ها را بررسی کنید.",
+    "update_started": "به روز رسانی شروع شد؛ در انتظار راه اندازی مجدد هاب…",
+    "update_applied": "به نسخه v به روز شد. در حال بارگیری مجدد…",
+    "update_sudo_hint": "«به‌روزرسانی sudo solarhub» را در دستگاه هاب اجرا کنید.",
+    "update_no_asset": "هیچ دارایی انتشار منطبقی برای این پلتفرم وجود ندارد.",
+    "update_confirm_title": "Solar Hub را دانلود و نصب کنید"
+  },
+  "ur": {
+    "err_copied": "خرابی کی تفصیل کاپی ہو گئی۔",
+    "err_copy_fallback": "اس غلطی کی تفصیل کاپی کریں:",
+    "err_copy_detail": "تفصیل کاپی کریں۔",
+    "err_detail": "تفصیل",
+    "err_tuya_rate": "Tuya شرح کی حد تک پہنچ گئی — بہت زیادہ درخواستیں ایک لمحہ انتظار کریں یا ایک نئی sk- API کلید جاری کریں۔",
+    "err_tuya_auth": "Tuya API کلید غلط ہے یا ختم ہو چکی ہے۔ ایک نئی sk-key جاری کریں یا IoT رسائی ID/secret کو ترتیب دیں۔",
+    "err_tuya": "Tuya کلاؤڈ نے درخواست کو مسترد کر دیا (کوڈ {n})۔",
+    "err_deye": "ڈیے نے درخواست مسترد کر دی۔ ڈیوائس کی حالت چیک کریں یا دوبارہ کوشش کریں۔",
+    "err_cloud_disabled": "سیفٹی سیٹنگز (allow_cloud_control) میں کلاؤڈ کنٹرول کو غیر فعال کر دیا گیا ہے۔",
+    "err_allowlist": "یہ ڈیوائس/کمانڈ حفاظتی اجازت نامے کی فہرست میں نہیں ہے۔",
+    "err_confirmation": "واضح تصدیق درکار ہے۔ جاری رکھنے کے لیے کارروائی کی تصدیق کریں۔",
+    "err_denied": "یہ کمانڈ مستقل طور پر حفاظتی پالیسی کے ذریعہ مسدود ہے۔",
+    "err_rate_limit": "مختصر وقت میں بہت زیادہ کمانڈز۔ ایک منٹ انتظار کریں اور دوبارہ کوشش کریں۔",
+    "err_dp_readonly": "یہ ڈیٹا پوائنٹ صرف پڑھنے کے لیے ہے اور اسے تبدیل نہیں کیا جا سکتا۔",
+    "err_dp_missing": "یہ کنٹرول/ڈیٹا پوائنٹ ڈیوائس پر موجود نہیں ہے۔",
+    "err_dp_range": "قدر اس ڈیٹا پوائنٹ کے لیے اجازت شدہ حد سے باہر ہے۔",
+    "err_dp_type": "اس ڈیٹا پوائنٹ کے لیے قدر کی ایک غلط قسم یا فارمیٹ ہے۔",
+    "err_ai_disabled": "AI مشیر حب کی ترتیبات میں غیر فعال ہے۔",
+    "err_ai_upstream": "AI اینڈ پوائنٹ نے صحیح جواب نہیں دیا۔",
+    "err_unauthorized": "توثیق ناکام ہو گئی — حب API ٹوکن چیک کریں۔",
+    "err_forbidden": "رسائی سے انکار کر دیا گیا۔",
+    "err_not_found": "درخواست کردہ وسیلہ یا آلہ نہیں ملا۔",
+    "err_bad_request": "حب نے درخواست کو مسترد کر دیا (توثیق کی خرابی)۔",
+    "err_internal": "اندرونی حب کی خرابی۔ تفصیلات کے لیے لاگز چیک کریں۔",
+    "err_http": "حب نے HTTP {code} واپس کر دیا۔",
+    "err_timeout": "درخواست کا وقت ختم ہو گیا۔ کنیکٹوٹی چیک کریں اور دوبارہ کوشش کریں۔",
+    "err_network": "مرکز یا نیٹ ورک اینڈ پوائنٹ تک نہیں پہنچ سکتا۔",
+    "err_settings_unavailable": "اس ڈیوائس کے لیے ترتیبات دستیاب نہیں ہیں (کنیکٹر آف لائن یا ریٹ محدود ہو سکتا ہے)۔",
+    "err_unknown": "غیر متوقع خرابی: {تفصیل}",
+    "err_credentials_required": "کم از کم ایک فیلڈ بھریں (- ایک راز صاف کرتا ہے)۔",
+    "err_skills_unavailable": "مہارتیں دستیاب نہیں ہیں۔",
+    "update_slow": "اپ ڈیٹ میں توقع سے زیادہ وقت لگ رہا ہے۔ ٹرے آئیکن یا لاگز کو چیک کریں۔",
+    "update_started": "اپ ڈیٹ شروع ہوا؛ حب کے دوبارہ شروع ہونے کا انتظار ہے…",
+    "update_applied": "v{version} میں اپ ڈیٹ کیا گیا۔ دوبارہ لوڈ ہو رہا ہے…",
+    "update_sudo_hint": "ہب مشین پر `sudo solarhub update` چلائیں۔",
+    "update_no_asset": "اس پلیٹ فارم کے لیے کوئی مماثل ریلیز اثاثہ نہیں۔",
+    "update_confirm_title": "سولر ہب ڈاؤن لوڈ اور انسٹال کریں۔"
+  },
+};
+
+Object.entries(I18N_AUTO3).forEach(([lang, table]) => {
+  const target = I18N[lang] || (I18N[lang] = {});
+  for (const [key, value] of Object.entries(table)) {
+    if (!(key in target)) target[key] = value;
+  }
+});
+
 function currentLang() {
   try {
     const saved = localStorage.getItem('solarhub-lang');
@@ -14488,7 +15756,10 @@ async function api(path, options) {
     let detail = 'HTTP ' + response.status;
     if (body && body.error) detail += ': ' + (typeof body.error === 'string' ? body.error : (body.error.message || JSON.stringify(body.error)));
     else if (text) detail += ': ' + text.slice(0, 180);
-    throw new Error(detail);
+    const apiError = new Error(detail);
+    apiError.raw = detail;
+    apiError.code = extractErrorCode(detail);
+    throw apiError;
   }
   return body;
 }
@@ -14517,18 +15788,146 @@ function timeText(ts) {
   return isNaN(d.getTime()) ? '' : d.toLocaleString();
 }
 let toastTimer = null;
-function toast(message, isError) {
+async function copyText(text) {
+  const value = String(text == null ? '' : text);
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(value);
+      toast(t('err_copied'));
+      return;
+    }
+  } catch (_) {}
+  try {
+    const area = document.createElement('textarea');
+    area.value = value;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    document.execCommand('copy');
+    area.remove();
+    toast(t('err_copied'));
+    return;
+  } catch (_) {}
+  window.prompt(t('err_copy_fallback'), value);
+}
+function toast(message, isError, rawDetail) {
   const node = document.getElementById('toast');
-  node.textContent = message;
+  node.textContent = '';
+  const msg = document.createElement('span');
+  msg.className = 'toast-msg';
+  msg.textContent = message;
+  node.appendChild(msg);
+  if (isError && rawDetail) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'toast-copy';
+    btn.textContent = t('err_copy_detail');
+    btn.title = t('err_detail');
+    btn.addEventListener('click', (event) => { event.stopPropagation(); copyText(rawDetail); });
+    node.appendChild(btn);
+  }
   node.className = 'toast show' + (isError ? ' error' : '');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { node.className = 'toast'; }, 3600);
+  toastTimer = setTimeout(() => { node.className = 'toast'; }, isError && rawDetail ? 9000 : 3600);
 }
 function setStatusText(id, text, isError) {
   const node = document.getElementById(id);
   if (!node) return;
-  node.textContent = text;
-  if (isError) toast(text, true);
+  if (isError) {
+    toastError(text);
+    node.textContent = localizeError(text).message;
+  } else {
+    node.textContent = text;
+  }
+}
+function tf(key, vars) {
+  return t(key).replace(/\{(\w+)\}/g, (_, name) => (vars && vars[name] != null ? String(vars[name]) : ''));
+}
+function extractErrorCode(errorOrText) {
+  const text = typeof errorOrText === 'string' ? errorOrText : ((errorOrText && (errorOrText.raw || errorOrText.message)) || String(errorOrText || ''));
+  let m = text.match(/Tuya auth error (\d+)/i);
+  if (m) return 'TUYA-AUTH-' + m[1];
+  m = text.match(/Tuya error (\d+)/i);
+  if (m) return 'TUYA-' + m[1];
+  m = text.match(/Deye[^\d]{0,30}(\d{3,})/i);
+  if (m) return 'DEYE-' + m[1];
+  if (/cloud control is disabled/i.test(text)) return 'SAFETY-CLOUD';
+  if (/not in the safety allowlist/i.test(text)) return 'SAFETY-ALLOWLIST';
+  if (/explicit confirmation is required/i.test(text)) return 'SAFETY-CONFIRM';
+  if (/permanently denied/i.test(text)) return 'SAFETY-DENIED';
+  if (/rate limit reached/i.test(text)) return 'SAFETY-RATE';
+  if (/read-only/i.test(text)) return 'DP-READONLY';
+  if (/does not exist on/i.test(text)) return 'DP-MISSING';
+  if (/above maximum|below minimum/i.test(text)) return 'DP-RANGE';
+  if (/expects (?:a number|true\/false|a string|one of)/i.test(text)) return 'DP-TYPE';
+  if (/AI advisor is disabled/i.test(text)) return 'AI-DISABLED';
+  if (/cannot reach AI endpoint|AI endpoint returned|AI response failed/i.test(text)) return 'AI-UPSTREAM';
+  m = text.match(/HTTP (\d{3})/i);
+  if (m) return 'HTTP-' + m[1];
+  if (/unauthorized/i.test(text)) return 'AUTH-401';
+  if (/timed out|timeout/i.test(text)) return 'TIMEOUT';
+  if (/failed to fetch|error sending request|cannot reach|connection refused|networkerror/i.test(text)) return 'NETWORK';
+  return 'ERROR';
+}
+function localizeError(errorOrText) {
+  const raw = typeof errorOrText === 'string' ? errorOrText : ((errorOrText && (errorOrText.raw || errorOrText.message)) || String(errorOrText || ''));
+  const text = raw;
+  const code = extractErrorCode(text);
+  let key = 'err_unknown';
+  let vars = {};
+  if (/Tuya error 1199|too frequent|rate limit cooldown/i.test(text)) key = 'err_tuya_rate';
+  else if (/Tuya auth error|1010|1004|1108|1013/i.test(text)) key = 'err_tuya_auth';
+  else if (/Tuya error (\d+)/i.test(text)) { key = 'err_tuya'; vars = { n: (text.match(/Tuya error (\d+)/i) || [])[1] || '' }; }
+  else if (/Deye/i.test(text) && /error|\d{3}/i.test(text)) key = 'err_deye';
+  else if (/cloud control is disabled/i.test(text)) key = 'err_cloud_disabled';
+  else if (/not in the safety allowlist/i.test(text)) key = 'err_allowlist';
+  else if (/explicit confirmation is required/i.test(text)) key = 'err_confirmation';
+  else if (/permanently denied/i.test(text)) key = 'err_denied';
+  else if (/rate limit reached/i.test(text)) key = 'err_rate_limit';
+  else if (/read-only/i.test(text)) key = 'err_dp_readonly';
+  else if (/does not exist on/i.test(text)) key = 'err_dp_missing';
+  else if (/above maximum|below minimum/i.test(text)) key = 'err_dp_range';
+  else if (/expects (?:a number|true\/false|a string|one of)/i.test(text)) key = 'err_dp_type';
+  else if (/AI advisor is disabled/i.test(text)) key = 'err_ai_disabled';
+  else if (/cannot reach AI endpoint|AI endpoint returned|AI response failed/i.test(text)) key = 'err_ai_upstream';
+  else if (/HTTP 401|unauthorized/i.test(text)) key = 'err_unauthorized';
+  else if (/HTTP 403/i.test(text)) key = 'err_forbidden';
+  else if (/HTTP 404|not found/i.test(text)) key = 'err_not_found';
+  else if (/HTTP 400/i.test(text)) key = 'err_bad_request';
+  else if (/HTTP 500/i.test(text)) key = 'err_internal';
+  else if (/HTTP (\d+)/i.test(text)) { key = 'err_http'; vars = { code: (text.match(/HTTP (\d+)/i) || [])[1] || '' }; }
+  else if (/timed out|timeout/i.test(text)) key = 'err_timeout';
+  else if (/failed to fetch|error sending request|cannot reach|connection refused|networkerror/i.test(text)) key = 'err_network';
+  else if (/settings (?:view )?(?:is not supported|unavailable)/i.test(text)) key = 'err_settings_unavailable';
+  else if (/Fill at least one field/i.test(text)) key = 'err_credentials_required';
+  else if (/Update is taking longer than expected/i.test(text)) key = 'update_slow';
+  let message = tf(key, vars);
+  if (key === 'err_unknown') {
+    const start = text.split('\n')[0].slice(0, 110);
+    message = tf('err_unknown', { detail: start });
+  }
+  return { code, message: '[' + code + '] ' + message, raw };
+}
+function loadRecentErrors() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('solarhub-recent-errors') || '[]');
+    if (Array.isArray(saved)) state.recentErrors = saved.filter((e) => e && typeof e.message === 'string').slice(-10);
+  } catch (_) {}
+}
+function recordClientError(errorOrText) {
+  const raw = typeof errorOrText === 'string' ? errorOrText : ((errorOrText && (errorOrText.raw || errorOrText.message)) || String(errorOrText || ''));
+  const code = extractErrorCode(raw);
+  const entry = { ts: new Date().toISOString(), code, message: raw.slice(0, 600) };
+  state.recentErrors = (state.recentErrors || []).concat([entry]).slice(-10);
+  try { localStorage.setItem('solarhub-recent-errors', JSON.stringify(state.recentErrors)); } catch (_) {}
+  return entry;
+}
+function toastError(errorOrText) {
+  const raw = typeof errorOrText === 'string' ? errorOrText : ((errorOrText && (errorOrText.raw || errorOrText.message)) || String(errorOrText || ''));
+  recordClientError(raw);
+  toast(localizeError(raw).message, true, raw);
 }
 function roleLabel(id) {
   if (!id) return t('untyped_word');
@@ -15086,7 +16485,8 @@ async function loadReport(hours) {
     renderHistory();
   } catch (error) {
     const charts = document.getElementById('history-charts');
-    if (charts) charts.innerHTML = '<div class="empty">' + esc(error.message) + '</div>';
+    if (charts) charts.innerHTML = '<div class="empty">' + esc(localizeError(error).message) + '</div>';
+    recordClientError(error);
   }
 }
 function exportHistoryCsv() {
@@ -15207,7 +16607,7 @@ function renderChat() {
           const status = action.status || '';
           return '<div class="chat-action"><span class="pill ' + esc(status === 'done' ? 'executed' : (status === 'failed' ? 'failed' : (status === 'proposed' ? 'dry_run' : ''))) + '">' + esc(status || action.type) + '</span>' +
             '<span>' + esc(actionSummary(action)) + '</span>' +
-            (action.error ? '<span class="quality-note">' + esc(action.error) + '</span>' : '') +
+            (action.error ? '<span class="quality-note">' + esc(localizeError(action.error).message) + '</span>' : '') +
             (action.message && action.status === 'done' ? '<span class="muted">' + esc(action.message) + '</span>' : '') + '</div>';
         }).join('') + (message.pending ? '<button class="btn btn-sm btn-primary" type="button" data-action="confirm-chat">' + esc(t('confirm_run')) + '</button>' : '') + '</div>';
       }
@@ -15264,11 +16664,12 @@ async function requestChat(messages, mode, confirm) {
   if (typing) typing.textContent = t('thinking');
   if (btn) btn.disabled = true;
   const history = messages.slice(-20).map((m) => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.content }));
+  const clientErrors = (state.recentErrors || []).slice(-10).map((e) => e.code + ' [' + e.ts + ']: ' + e.message);
   try {
     const data = await api('/api/v1/ai/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: history, mode, confirm: !!confirm })
+      body: JSON.stringify({ messages: history, mode, confirm: !!confirm, client_errors: clientErrors })
     });
     const actions = Array.isArray(data.actions) ? data.actions : [];
     applyAgentUiActions(actions);
@@ -15285,7 +16686,8 @@ async function requestChat(messages, mode, confirm) {
     if (actions.some((a) => a.type === 'command' || a.type === 'rule')) refreshCore();
     loadLogs();
   } catch (error) {
-    state.chat.push({ role: 'assistant', content: t('error_prefix') + ': ' + error.message });
+    recordClientError(error);
+    state.chat.push({ role: 'assistant', content: localizeError(error).message });
     saveChatPrefs();
     renderChat();
   } finally {
@@ -15326,7 +16728,7 @@ async function loadAiSkills() {
     const rules = Array.isArray(data.rules) ? data.rules.map((rule) => '<li>' + esc(rule) + '</li>').join('') : '';
     host.innerHTML = skillLines + (rules ? '<ul>' + rules + '</ul>' : '');
   } catch (error) {
-    host.textContent = 'Skills unavailable: ' + error.message;
+    host.textContent = t('err_skills_unavailable') + ' ' + localizeError(error).message;
   }
 }
 function bindAiChat() {
@@ -15727,11 +17129,11 @@ document.getElementById('devices').addEventListener('click', async (event) => {
       const device = state.devices.find((d) => d.id === deviceId);
       if (device) device.role = data.role || null;
       await loadMeta();
-      toast('Saved role: ' + (data.role ? roleLabel(data.role) : 'untyped'));
+      toast(t('save_role') + ' ' + (data.role ? roleLabel(data.role) : t('untyped_word')));
       renderDevices();
       renderRoleFilter();
       updateRuleSelects();
-    } catch (error) { toast(error.message, true); }
+    } catch (error) { toastError(error); }
   } else if (btn.dataset.action === 'save-room') {
     const input = document.querySelector('[data-room-input="' + CSS.escape(deviceId) + '"]');
     const room = input ? input.value.trim() : '';
@@ -15743,7 +17145,7 @@ document.getElementById('devices').addEventListener('click', async (event) => {
       if (device) device.room = data.room || null;
       toast(room ? 'Saved room: ' + room : 'Room cleared');
       renderDevices();
-    } catch (error) { toast(error.message, true); }
+    } catch (error) { toastError(error); }
   } else if (btn.dataset.action === 'hide-device' || btn.dataset.action === 'restore-device') {
     const id = deviceId;
     if (!id) return;
@@ -15795,7 +17197,7 @@ document.getElementById('devices').addEventListener('click', async (event) => {
       });
       toast((result.outcome || 'ok') + ': ' + (result.message || 'command applied'));
       await refreshCore();
-    } catch (error) { toast(error.message, true); }
+    } catch (error) { toastError(error); }
     finally { btn.disabled = false; }
   }
 });
@@ -15853,7 +17255,9 @@ function renderDeviceDialog(deviceId, device, settings, settingsError, telemetry
     '</div>';
   html += '<div class="group-title">' + esc(t('live_readings')) + '</div>' + telemetryRows(telemetry);
   if (settingsError) {
-    html += '<div class="group-title">' + esc(t('settings_group')) + '</div><div class="empty">' + esc(settingsError) + '</div>';
+    const locErr = localizeError(settingsError);
+    html += '<div class="group-title">' + esc(t('settings_group')) + '</div><div class="empty">' + esc(locErr.message) +
+      '<details style="margin-top:6px"><summary>' + esc(t('err_detail')) + ' ' + esc(locErr.code) + '</summary><code style="white-space:pre-wrap">' + esc(settingsError) + '</code></details></div>';
   } else if (settings && Array.isArray(settings.dps)) {
     html += '<div class="group-title">' + esc(t('tuya_dps')) + '</div>';
     if (!settings.dps.length) html += '<div class="empty">' + esc(t('no_dps')) + '</div>';
@@ -15976,7 +17380,7 @@ document.getElementById('dialog-body').addEventListener('click', async (event) =
     toast((result.outcome || 'ok') + ': ' + (result.message || 'command applied'));
     if (result.outcome !== 'dry_run') setTimeout(() => { if (dialog.open) openDeviceControls(deviceId); }, 600);
   } catch (error) {
-    toast(error.message, true);
+    toastError(error);
   } finally {
     btn.disabled = false;
   }
@@ -16200,8 +17604,8 @@ document.getElementById('rule-form').addEventListener('submit', async (event) =>
     document.getElementById('rule-status').textContent = t('saved_policy') + ' ' + id;
     await refreshCore();
   } catch (error) {
-    document.getElementById('rule-status').textContent = error.message;
-    toast(error.message, true);
+    toastError(error);
+    document.getElementById('rule-status').textContent = localizeError(error).message;
   }
 });
 document.getElementById('rules').addEventListener('click', async (event) => {
@@ -16227,7 +17631,7 @@ document.getElementById('rules').addEventListener('click', async (event) => {
       if (state.editingRule === ruleId) resetRuleForm();
       await refreshCore();
     }
-  } catch (error) { toast(error.message, true); }
+  } catch (error) { toastError(error); }
 });
 
 /* ----- Widget manager & preferences ----- */
@@ -16552,7 +17956,8 @@ async function loadConfig() {
     fillSettings(cfg, null);
   } catch (error) {
     const card = document.getElementById('settings-general');
-    if (card) card.insertAdjacentHTML('afterbegin', '<div class="empty">' + esc(t('settings_unavailable')) + ': ' + esc(error.message) + '</div>');
+    if (card) card.insertAdjacentHTML('afterbegin', '<div class="empty">' + esc(localizeError(error).message) + '</div>');
+    recordClientError(error);
   }
 }
 async function saveSection(section, body, statusId) {
@@ -16654,7 +18059,7 @@ async function refreshModelPicker() {
       models.map((id) => '<option value="' + esc(id) + '"' + (id === current ? ' selected' : '') + '>' + esc(id) + (id === data.current_model ? ' (current)' : '') + '</option>').join('');
     document.getElementById('ai-models-status').textContent = data.error ? 'Model list unavailable: ' + data.error : (models.length + ' model(s) from ' + (data.base_url || 'endpoint'));
   } catch (error) {
-    document.getElementById('ai-models-status').textContent = 'Model list unavailable: ' + error.message;
+    document.getElementById('ai-models-status').textContent = localizeError(error).message;
   }
 }
 document.getElementById('refresh-models').addEventListener('click', refreshModelPicker);
@@ -16677,7 +18082,7 @@ function renderUpdate() {
     if (releases) link.href = releases;
   }
   if (data.error) {
-    statusEl.textContent = t('update_failed') + ': ' + data.error;
+    statusEl.textContent = localizeError(data.error).message;
     notesEl.textContent = '';
     applyBtn.classList.add('hidden');
     return;
@@ -16695,9 +18100,9 @@ function renderUpdate() {
     } else {
       applyBtn.classList.add('hidden');
       if (!data.asset_available) {
-        statusEl.textContent += ' · no matching asset (' + (data.asset || 'unknown platform') + ') in this release';
+        statusEl.textContent += ' · ' + t('update_no_asset') + ' (' + (data.asset || '?') + ')';
       } else {
-        statusEl.textContent += ' · run `sudo solarhub update` on the hub machine';
+        statusEl.textContent += ' · ' + t('update_sudo_hint');
       }
     }
   } else {
@@ -16726,7 +18131,7 @@ document.getElementById('update-apply-btn').addEventListener('click', async () =
   setStatusText('update-status', t('update_starting'));
   try {
     const reply = await api('/api/v1/update/apply', { method: 'POST' });
-    setStatusText('update-status', reply.message || 'Update started; waiting for the hub to restart…');
+    setStatusText('update-status', reply.message || t('update_started'));
     let sawDown = false;
     const started = Date.now();
     const timer = setInterval(async () => {
@@ -16734,8 +18139,8 @@ document.getElementById('update-apply-btn').addEventListener('click', async () =
         const health = await fetch('/api/v1/healthz').then((r) => (r.ok ? r.json() : null));
         if (health && health.version && (sawDown || Date.now() - started > 4000)) {
           clearInterval(timer);
-          setStatusText('update-status', 'Updated to v' + health.version + '. Reloading…');
-          toast('Updated to v' + health.version);
+          setStatusText('update-status', tf('update_applied', { version: health.version }));
+          toast(tf('update_applied', { version: health.version }));
           setTimeout(() => location.reload(), 1200);
         }
       } catch (_) {
@@ -16820,7 +18225,13 @@ async function refreshCore() {
   } catch (e) {
     dot.className = 'dot offline';
     stateEl.textContent = t('disconnected');
-    error.textContent = e.message === 'unauthorized' ? '' : t('cannot_reach_hub') + ': ' + e.message;
+    if (e.message === 'unauthorized') {
+      error.textContent = '';
+    } else {
+      recordClientError(e);
+      const loc = localizeError(e);
+      error.textContent = loc.code === 'NETWORK' ? t('cannot_reach_hub') + ': ' + e.message : loc.message;
+    }
   }
 }
 async function loadMeta() {
@@ -16835,6 +18246,7 @@ async function initialLoad() {
   bindLanguageSelects();
   loadWidgetPrefs();
   loadDevicePrefs();
+  loadRecentErrors();
   bindWidgetDialog();
   bindHistoryAndLogEvents();
   bindAiChat();

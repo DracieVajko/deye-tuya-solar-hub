@@ -651,6 +651,35 @@ test.describe('Solar Hub dashboard', () => {
     await expect(page.locator('#offline-devices .device-card[data-device-id="demo-boiler"]')).toBeVisible();
   });
 
+  test('localizes errors, keeps copyable raw detail and sends recent errors to the agent', async ({ page }) => {
+    await page.route('**/api/v1/devices/demo-boiler/role', async (route) => {
+      await route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: 'explicit confirmation is required (set "confirm": true)' }) });
+    });
+    let chatBody = null;
+    await page.route('**/api/v1/ai/chat', async (route) => {
+      chatBody = route.request().postDataJSON();
+      await route.fulfill({ json: { answer: 'ok', actions: [], needs_confirmation: false, mode: chatBody.mode } });
+    });
+    await page.goto(HUB_URL);
+    await page.locator('[data-nav="devices"]').click();
+    await page.locator('[data-action="save-role"][data-device="demo-boiler"]').click();
+    await expect(page.locator('#toast')).toContainText('[SAFETY-CONFIRM]');
+    await expect(page.locator('#toast')).toContainText('Explicit confirmation is required');
+    await expect(page.locator('#toast .toast-copy')).toBeVisible();
+    const errors = await page.evaluate(() => JSON.parse(localStorage.getItem('solarhub-recent-errors') || '[]'));
+    expect(errors[errors.length - 1].code).toBe('SAFETY-CONFIRM');
+    await page.locator('#lang-select').selectOption('sk');
+    await page.locator('[data-action="save-role"][data-device="demo-boiler"]').click();
+    await expect(page.locator('#toast')).toContainText('[SAFETY-CONFIRM]');
+    await expect(page.locator('#toast')).toContainText('Vyžaduje sa výslovné potvrdenie');
+    await page.locator('[data-nav="overview"]').click();
+    await page.locator('#ai-question').fill('Prečo je chyba?');
+    await page.locator('#ai-ask-btn').click();
+    await expect(page.locator('#ai-chat-log')).toContainText('ok');
+    expect(Array.isArray(chatBody.client_errors)).toBe(true);
+    expect(chatBody.client_errors.some((e) => e.includes('SAFETY-CONFIRM'))).toBe(true);
+  });
+
   test('shows a clear error when the API is unreachable', async ({ page }) => {
     await page.route('**/api/v1/**', (route) => route.abort());
     await page.goto(HUB_URL);
