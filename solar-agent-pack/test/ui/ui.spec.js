@@ -396,6 +396,46 @@ test.describe('Solar Hub dashboard', () => {
     await expect(page.locator('#history-zoom-label')).toHaveText('1×');
   });
 
+  test('inspects chart values on hover and keyboard focus', async ({ page }) => {
+    await page.goto(HUB_URL);
+    await page.locator('[data-nav="history"]').click();
+    const card = page.locator('#history-charts .chart-card').first();
+    await expect(card).toBeVisible();
+    const svg = card.locator('svg.chart');
+    const box = await svg.boundingBox();
+    await page.mouse.move(box.x + box.width * 0.55, box.y + box.height * 0.5);
+    await expect(card.locator('.chart-tooltip')).toBeVisible();
+    const hoverText = await card.locator('.chart-tooltip').textContent();
+    expect(hoverText.length).toBeGreaterThan(3);
+    await card.focus();
+    await expect(card.locator('.chart-tooltip')).toBeVisible();
+    await page.keyboard.press('ArrowLeft');
+    await expect(card.locator('.chart-tooltip')).toBeVisible();
+    await expect(card.locator('.chart-cursor')).toBeVisible();
+    await page.mouse.move(10, 10);
+  });
+
+  test('applies widget presets, removes widgets and restores layout', async ({ page }) => {
+    await page.goto(HUB_URL);
+    await page.locator('#widget-customize-btn').click();
+    await expect(page.locator('#widget-presets [data-widget-preset]')).toHaveCount(5);
+    await page.locator('[data-widget-preset="minimal"]').click();
+    await expect(page.locator('#cards .card')).toHaveCount(4);
+    await expect(page.locator('#ai-panel')).toBeHidden();
+    await expect(page.locator('#widget-list .widget-row')).toHaveCount(4);
+    await page.locator('#widget-list .widget-row').first().locator('[data-widget-action="remove"]').click();
+    await expect(page.locator('#widget-list .widget-row')).toHaveCount(3);
+    await expect(page.locator('#cards .card')).toHaveCount(3);
+    page.on('dialog', (dialog) => dialog.accept());
+    await page.locator('#widget-clear-btn').click();
+    await expect(page.locator('#widget-list .widget-row')).toHaveCount(0);
+    await expect(page.locator('#cards .card')).toHaveCount(0);
+    await page.locator('#widget-reset-btn').click();
+    await expect(page.locator('#cards .card')).toHaveCount(6);
+    await page.locator('#widget-save-btn').click();
+    await expect(page.locator('#ai-panel')).toBeVisible();
+  });
+
   test('switches UI language to Slovak, Arabic RTL and back', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 900 });
     await page.goto(HUB_URL);
