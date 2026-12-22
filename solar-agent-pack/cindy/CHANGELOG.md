@@ -1,5 +1,9 @@
 # Changelog — Deye & Tuya Solar Hub (Cindy plugin)
 
+## 1.0.1 — 2026-12-22 (unified with standalone hub 1.0.1)
+
+- Added a solar + lightning favicon (inline SVG) and theme color to panel and settings pages, matching the standalone Web UI.
+
 ## 1.0.0 — 2026-12-22 (unified with standalone hub 1.0.0)
 
 - **Panel parity:** added 6 h / 24 h / 7 d history charts (PV + Battery SOC) with hover/touch tooltip and keyboard Arrow/Home/End inspection; added **Errors & logs** panel showing recent warnings/errors/events with localized code-prefixed messages.

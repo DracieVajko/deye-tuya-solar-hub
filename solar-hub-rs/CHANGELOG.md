@@ -1,5 +1,10 @@
 # Changelog — Deye & Tuya Solar Hub (standalone)
 
+## 1.0.1 — 2026-12-22 (unified with Cindy plugin 1.0.1)
+
+- Added a solar + lightning SVG favicon served at `/favicon.svg` (public even when `hub.api_token` is set) and linked from the Web UI with a teal theme color.
+- No functional changes; matches plugin favicon.
+
 ## 1.0.0 — 2026-12-22 (unified with Cindy plugin 1.0.0)
 
 - Unified versioning with the Cindy plugin (`solar-agent-pack/cindy`), both now **1.0.0**.

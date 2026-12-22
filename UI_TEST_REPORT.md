@@ -1,7 +1,7 @@
-# UI Test Report — Deye & Tuya Solar Hub 1.0.0 / Cindy plugin 1.0.0
+# UI Test Report — Deye & Tuya Solar Hub 1.0.1 / Cindy plugin 1.0.1
 
 Date: 2026-12-22
-Public snapshot tested: 1.0.0 unified release (hub 1.0.0 / plugin 1.0.0)
+Public snapshot tested: 1.0.0 unified release (hub 1.0.1 / plugin 1.0.1)
 Scope: standalone Web UI (`solar-hub-rs/crates/solar-hub/src/web/index.html`), Cindy plugin panel/settings (`solar-agent-pack/cindy`), live Raspberry Pi hub read-only smoke.
 
 ## Tools and environment
@@ -24,7 +24,7 @@ Scope: standalone Web UI (`solar-hub-rs/crates/solar-hub/src/web/index.html`), C
 | Rust workspace tests | **79/79 passed** (40 core + 19 connectors + 20 hub) |
 | Plugin harness | **11/11 passed** |
 | Plugin preflight | version `1.0.0`, installed via ghost_forge_install (updated) |
-| Live Pi read-only smoke | version `1.0.0`, status ok, 15 devices, 0 horizontal overflow at 390/768/1440 px, axe 0 violations, 4 history chart cards, 12 range options, zoom 1× → 2× |
+| Live Pi read-only smoke | version `1.0.1`, status ok, 15 devices, 0 horizontal overflow at 390/768/1440 px, axe 0 violations, 4 history chart cards, 12 range options, zoom 1× → 2× |
 | Keyboard pass (live UI) | Tab traversal reaches nav links, language select, Refresh with visible `solid 2px` outline |
 | Load smoke (live Pi) | first `.card` rendered in 1367 ms |
 

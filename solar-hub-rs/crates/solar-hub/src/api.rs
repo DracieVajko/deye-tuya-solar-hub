@@ -61,6 +61,7 @@ pub fn router(runtime: AppState) -> Router {
     let state = runtime.clone();
     Router::new()
         .route("/", get(dashboard))
+        .route("/favicon.svg", get(favicon))
         .route("/openapi.json", get(openapi_spec))
         .route("/api/v1/openapi.json", get(openapi_spec))
         .route("/api/v1/healthz", get(healthz))
@@ -140,6 +141,7 @@ async fn auth(State(runtime): State<AppState>, request: Request, next: Next) -> 
     if token.is_empty()
         || path == "/api/v1/healthz"
         || path == "/"
+        || path == "/favicon.svg"
         || path == "/openapi.json"
         || path == "/api/v1/openapi.json"
     {
@@ -164,6 +166,16 @@ async fn auth(State(runtime): State<AppState>, request: Request, next: Next) -> 
 
 async fn dashboard() -> axum::response::Html<&'static str> {
     axum::response::Html(include_str!("web/index.html"))
+}
+
+async fn favicon() -> impl IntoResponse {
+    (
+        [
+            (header::CONTENT_TYPE, "image/svg+xml; charset=utf-8"),
+            (header::CACHE_CONTROL, "public, max-age=86400"),
+        ],
+        include_str!("web/favicon.svg"),
+    )
 }
 
 async fn openapi_spec() -> impl IntoResponse {
