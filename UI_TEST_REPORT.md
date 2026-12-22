@@ -1,14 +1,14 @@
 # UI Test Report — Deye & Tuya Solar Hub 1.0.3 / Cindy plugin 1.0.3
 
-Date: 2026-12-22
-Public snapshot tested: 1.0.0 unified release (hub 1.0.3 / plugin 1.0.3)
+Date: 2026-12-22 (audit update 2026-12-23)
+Snapshot tested: local audit commit on top of 1.0.3 (hub 1.0.3 / plugin 1.0.3), PUSH=no
 Scope: standalone Web UI (`solar-hub-rs/crates/solar-hub/src/web/index.html`), Cindy plugin panel/settings (`solar-agent-pack/cindy`), live Raspberry Pi hub read-only smoke.
 
 ## Tools and environment
 
 - Playwright 1.66.1 (Chromium, Firefox, WebKit installed locally)
 - `@axe-core/playwright` — WCAG 2.2 AA tags (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`)
-- Rust `cargo test --workspace` (79 tests)
+- Rust `cargo test --workspace` (89 tests: 44 connectors + 20 core + 25 hub)
 - Cindy plugin harness `solar-agent-pack/test/plugin-harness.mjs` (11 checks)
 - Cindy plugin pack preflight `ghost_forge_pack --intent check` (1.0.0)
 - Targets: demo hub `http://127.0.0.1:18787`; live Pi `http://<pi-tailnet>:8787` read-only smoke (address intentionally not recorded in this public-facing report).
@@ -21,9 +21,9 @@ Scope: standalone Web UI (`solar-hub-rs/crates/solar-hub/src/web/index.html`), C
 | Playwright UI suite — Firefox | **34/34 passed** |
 | Playwright UI suite — WebKit | **34/34 passed** |
 | Axe WCAG 2.2 AA — dashboard, history, activity, widget dialog, plugin panel, plugin settings | **0 violations** |
-| Rust workspace tests | **79/79 passed** (40 core + 19 connectors + 20 hub) |
+| Rust workspace tests | **89/89 passed** (44 connectors + 20 core + 25 hub) |
 | Plugin harness | **11/11 passed** |
-| Plugin preflight | version `1.0.0`, installed via ghost_forge_install (updated) |
+| Plugin preflight | version `1.0.3`, manifest checks passed locally (ghost_forge_install used in earlier release step) |
 | Live Pi read-only smoke | version `1.0.3`, status ok, 15 devices, 0 horizontal overflow at 390/768/1440 px, axe 0 violations, 4 history chart cards, 12 range options, zoom 1× → 2× |
 | Keyboard pass (live UI) | Tab traversal reaches nav links, language select, Refresh with visible `solid 2px` outline |
 | Load smoke (live Pi) | first `.card` rendered in 1367 ms |
@@ -38,8 +38,9 @@ Scope: standalone Web UI (`solar-hub-rs/crates/solar-hub/src/web/index.html`), C
 - Advisor: chat bubbles/suggestions/clear, Agent mode confirmation and action execution, skills panel
 - Settings: language switch, credentials/AI/MQTT/safety forms, model picker, update panel
 - UI language switching (Slovak, Arabic RTL, English) and dark/light theme
-- Responsive overflow: 390 / 640 / 768 / 1280 / 1920 px and RTL; plugin panel/settings 320 / 390 px
-- 1.0.3: OpenDesign-inspired Web UI refresh applied to the real hub dashboard (new topbar/subtitle, card icons, battery ring, quick devices panel, dedicated AI advisor page, mobile menu, updated palette) with plugin visual polish; 34/34 Playwright tests including axe/overflow.
+- Responsive overflow: 375 / 390 / 640 / 768 / 1280 / 1920 px and RTL; plugin panel/settings 320 / 390 px
+- 1.0.3: OpenDesign-inspired Web UI refresh applied to the real hub dashboard (new topbar/subtitle, card icons, battery ring, quick devices panel, dedicated AI advisor page, mobile menu, updated palette) with plugin visual polish; **102/102 Playwright runs (34 tests × Chromium/Firefox/WebKit)** including axe/overflow.
+- Cross-browser fix (audit): WebKit/Safari "Load failed" network errors are now localized as `[NETWORK] Cannot reach the hub`; regression covered by the unreachable-API test in all 3 browsers.
 - 1.0.0 parity: plugin panel now mirrors hub history charts (6 h / 24 h / 7 d, hover + keyboard tooltip) and Errors & logs with localized `[CODE]` messages; plugin tools `get_energy_report`, `chat_energy_agent`, `get_ai_skills` mirror `/api/v1/energy/report`, `/api/v1/ai/chat`, `/api/v1/ai/skills`.
 
 ## Visual checks
@@ -49,7 +50,7 @@ Evidence screenshots were generated from the demo hub (simulated data only): `so
 ## Gaps / not tested
 
 - Lighthouse CI not available in this environment (not installed); no performance score recorded beyond the load smoke above.
-- Manual screen-reader passes (NVDA/VoiceOver/TalkBack) were not performed.
+- Manual screen-reader passes (NVDA/VoiceOver/TalkBack) and physical 200% browser zoom were not performed; responsive width checks including 640 px and 375 px cover the reflow equivalent. Manual mobile/device smoke was not repeated in this audit.
 - Native mobile apps (Android/iOS/desktop packaging) do not exist in this project; only web + Cindy plugin pages apply.
 - Real mobile hardware/browser cloud (BrowserStack) was not used; automated mobile viewports and Firefox/WebKit were used instead.
 - Live Pi Agent command execution was not triggered during smoke (read-only checks only) to avoid controlling real devices; Agent execution is covered against the demo hub (`dry_run` safety).
