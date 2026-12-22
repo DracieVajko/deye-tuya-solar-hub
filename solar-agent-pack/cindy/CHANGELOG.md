@@ -1,5 +1,11 @@
 # Changelog — Deye & Tuya Solar Hub (Cindy plugin)
 
+## 0.8.3 — 2026-12-22
+
+- Added **get_recent_logs** tool: agents can immediately read recent hub logs (level/search filters), warnings/errors, recent events and command audit entries for troubleshooting; returns structured data and a concise error summary.
+- Pairs with hub 0.5.6: localized error codes, copyable raw error details, browser recent errors sent to the advisor and hub logs/events/audit included in the agent context.
+- Public manifest remains localhost-only; remote hub origins are a local customization.
+
 ## 0.8.2 — 2026-12-22
 
 - Security/privacy cleanup for public distribution: the default network allowlist contains only localhost (`http://127.0.0.1:8787`, `http://localhost:8787`). Remote/Tailscale hubs are a local customization — add your own origin to `network.hosts` in a local build, never publish private addresses.

@@ -158,6 +158,27 @@ async function toolSourceHealth(args, callId) {
   };
 }
 
+async function toolRecentLogs(args, callId) {
+  const limit = Math.min(200, Math.max(1, Number(args.limit || 50)));
+  const params = new URLSearchParams({ limit: String(limit) });
+  if (args.level) params.set('level', String(args.level));
+  if (args.query) params.set('q', String(args.query));
+  const requests = [api('/api/v1/logs?' + params.toString(), null, callId)];
+  requests.push(args.include_events === false ? Promise.resolve([]) : api('/api/v1/events?limit=20', null, callId));
+  requests.push(args.include_audit === false ? Promise.resolve([]) : api('/api/v1/audit/commands?limit=20', null, callId));
+  const [logsData, eventsData, auditData] = await Promise.all(requests);
+  const entries = (logsData && Array.isArray(logsData.entries)) ? logsData.entries : [];
+  const events = Array.isArray(eventsData) ? eventsData : [];
+  const audit = Array.isArray(auditData) ? auditData : [];
+  const problems = entries.filter((e) => ['warn', 'error'].includes(String(e.level || '').toLowerCase()));
+  const failures = audit.filter((a) => ['failed', 'rejected', 'unsupported', 'unknown'].includes(String(a.outcome || '').toLowerCase()));
+  const lines = [];
+  if (problems.length) lines.push('Recent warnings/errors: ' + problems.slice(0, 5).map((e) => '[' + e.level + '] ' + e.message).join(' | '));
+  if (failures.length) lines.push('Failed/rejected commands: ' + failures.slice(0, 5).map((c) => c.device_id + ':' + c.command + ' ' + c.outcome).join(' | '));
+  const summary = entries.length + ' log entries (' + problems.length + ' warnings/errors), ' + events.length + ' events, ' + audit.length + ' audited commands' + (lines.length ? ' — ' + lines.join(' — ') : '');
+  return { ok: true, summary, logs: entries, events, commands: audit };
+}
+
 async function toolGetDeviceSettings(args, callId) {
   if (!args.device_id) throw new HubError('INVALID_ARGS', 'device_id is required');
   const data = await api('/api/v1/devices/' + encodeURIComponent(args.device_id) + '/settings', null, callId);
@@ -311,6 +332,7 @@ const TOOLS = {
   get_device: { handler: toolGetDevice },
   get_energy_history: { handler: toolEnergyHistory },
   get_source_health: { handler: toolSourceHealth },
+  get_recent_logs: { handler: toolRecentLogs },
   get_device_statistics: { handler: toolDeviceStatistics },
   get_device_settings: { handler: toolGetDeviceSettings },
   set_device_setting: { handler: toolSetDeviceSetting },

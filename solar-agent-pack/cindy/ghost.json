@@ -4,8 +4,8 @@
   "name": "Deye & Tuya Solar Hub",
   "description": "Deye hybrid inverter + Tuya smart devices through a local Solar Hub: live PV/grid/battery data, Tuya devices, Deye settings and TOU schedule, automation policies, AI model picker and validated, audited commands. Extensible to more data sources via hub connectors.",
   "whenToUse": "When the user asks about their Deye hybrid inverter, solar production, battery state, grid import/export, home consumption, Tuya smart devices, Deye settings/TOU schedule, energy automation policies, or wants to switch/configure an energy device safely.",
-  "version": "0.8.2",
-  "releaseNotes": "Deye & Tuya Solar Hub 0.8.2: default network allowlist is localhost only (http://127.0.0.1:8787 and http://localhost:8787); for a remote hub, add your own hub origin to network.hosts in a local build — never publish private addresses. Includes detailed Tuya DP controls, panel controls, EV current setpoints and rate-limit hardening.",
+  "version": "0.8.3",
+  "releaseNotes": "Deye & Tuya Solar Hub 0.8.3: new get_recent_logs tool gives agents immediate access to recent hub logs, errors/warnings, events and command audit; pairs with hub 0.5.6 localized error codes, copyable raw details and agent diagnostics context.",
   "minCindyVersion": "0.1.180",
   "entry": "main.js",
   "launch": "on-demand",
@@ -287,6 +287,49 @@
         "required": [
           "rule_id"
         ]
+      }
+    },
+    {
+      "name": "get_recent_logs",
+      "description": "Read recent hub logs, warnings/errors, recent events and recent command audit entries (for troubleshooting Tuya/Deye errors, safety rejections, automations or connector failures). Returns structured entries; never includes secrets.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "title": "Entries",
+            "minimum": 1,
+            "maximum": 200,
+            "description": "Number of recent log entries (default 50)."
+          },
+          "level": {
+            "type": "string",
+            "title": "Level",
+            "enum": [
+              "trace",
+              "debug",
+              "info",
+              "warn",
+              "error"
+            ],
+            "description": "Minimum log level."
+          },
+          "query": {
+            "type": "string",
+            "title": "Search",
+            "description": "Optional text filter (message, target, field)."
+          },
+          "include_events": {
+            "type": "boolean",
+            "title": "Include events",
+            "description": "Include recent hub events (default true)."
+          },
+          "include_audit": {
+            "type": "boolean",
+            "title": "Include command audit",
+            "description": "Include recent command audit entries (default true)."
+          }
+        }
       }
     }
   ],
