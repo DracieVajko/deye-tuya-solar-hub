@@ -21,11 +21,12 @@ jobs:
             label: linux-aarch64
           - os: windows-latest
             label: windows-x86_64
-          - os: macos-13
+          - os: macos-15-intel
             label: macos-x86_64
-          - os: macos-latest
+          - os: macos-15
             label: macos-aarch64
     runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ startsWith(matrix.os, 'macos-') }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -38,19 +39,26 @@ jobs:
           set -euo pipefail
           mkdir -p dist
           if [ "${{ matrix.os }}" = "windows-latest" ]; then
+            ASSET="solarhub-${{ matrix.label }}.zip"
             cp solar-hub-rs/target/release/solarhub.exe dist/solarhub.exe
             cp solar-hub-rs/install.ps1 solar-hub-rs/install.cmd dist/
-            cp solar-hub-rs/deploy/windows/solarhub-tray.ps1 dist/
-            (cd dist && 7z a "../solarhub-${{ matrix.label }}.zip" .)
-            echo "ASSET=solarhub-${{ matrix.label }}.zip" >> "$GITHUB_ENV"
+            cp solar-hub-rs/deploy/windows/solarhub-tray.ps1 solar-hub-rs/deploy/windows/solarhub.ico dist/
+            (cd dist && 7z a "../$ASSET" .)
           else
+            ASSET="solarhub-${{ matrix.label }}.tar.gz"
             cp solar-hub-rs/target/release/solarhub dist/solarhub
             strip dist/solarhub || true
-            cp solar-hub-rs/install.sh dist/
-            tar -czf "solarhub-${{ matrix.label }}.tar.gz" -C dist solarhub install.sh
-            echo "ASSET=solarhub-${{ matrix.label }}.tar.gz" >> "$GITHUB_ENV"
+            cp solar-hub-rs/install.sh dist/install.sh
+            chmod +x dist/solarhub dist/install.sh
+            tar -czf "$ASSET" -C dist solarhub install.sh
           fi
-          sha256sum "$ASSET" > "$ASSET.sha256"
+          if command -v sha256sum >/dev/null 2>&1; then
+            HASH=$(sha256sum "$ASSET" | awk '{print $1}')
+          else
+            HASH=$(shasum -a 256 "$ASSET" | awk '{print $1}')
+          fi
+          printf '%s *%s\n' "$HASH" "$ASSET" > "$ASSET.sha256"
+          echo "ASSET=$ASSET" >> "$GITHUB_ENV"
           echo "CHECKSUM=$ASSET.sha256" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v4
         with:
