@@ -107,7 +107,7 @@ fn find_named_devices(message: &str, devices: &[Device]) -> Vec<Device> {
             hit.then(|| (name.len().max(id.len()), device.clone()))
         })
         .collect();
-    matches.sort_by(|a, b| b.0.cmp(&a.0));
+    matches.sort_by_key(|b| std::cmp::Reverse(b.0));
     if let Some((best_len, _)) = matches.first() {
         let best = *best_len;
         matches.retain(|(len, _)| *len == best);
@@ -148,8 +148,6 @@ fn switch_command(device: &Device) -> String {
     let codes: Vec<&str> = controls.map(|c| c.code.as_str()).collect();
     if codes.contains(&"switch_1") {
         "switch_1".into()
-    } else if codes.contains(&"switch") {
-        "switch".into()
     } else {
         "switch".into()
     }
@@ -331,8 +329,6 @@ fn plan_rule(message: &str) -> Option<RuleConfig> {
     let template = if has_any(message, &["ev ", "ev-", "auto ", "nabij", "charger"]) {
         if has_any(message, &["stop", "vypni", "off", "low", "niz", "mal"]) {
             "ev-stop-low-soc"
-        } else if has_any(message, &["16", "prud", "current", "amp"]) {
-            "ev-solar-16a"
         } else {
             "ev-solar-16a"
         }

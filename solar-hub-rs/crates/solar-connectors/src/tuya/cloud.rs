@@ -884,15 +884,15 @@ impl DeviceConnector for TuyaCloudConnector {
             .ok_or_else(|| ConnectorError::Config("Tuya command needs params.value".into()))?;
 
         let spec = self.spec(device_id).await?;
-        if !spec.contains_key(&code) && code == "switch" {
-            if let Some(found) = spec
+        if !spec.contains_key(&code)
+            && code == "switch"
+            && let Some(found) = spec
                 .iter()
                 .filter(|(name, dp)| name.starts_with("switch") && dp.writable)
                 .map(|(name, _)| name.clone())
                 .min()
-            {
-                code = found;
-            }
+        {
+            code = found;
         }
         let Some(dp) = spec.get(&code) else {
             let writable: Vec<&str> = spec

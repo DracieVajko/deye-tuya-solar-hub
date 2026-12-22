@@ -115,7 +115,7 @@ For an always-on installation:
   creates the `solarhub` user, installs `deploy/systemd/solarhub.service` and
   enables it at boot (`systemctl enable --now solarhub`).
 - **Windows**: `deploy/windows/install-autostart.ps1 -Binary <path> -Config <path>`
-  registers a Task Scheduler job that starts at boot; `install-service.ps1`
+  registers a Task Scheduler job that starts at boot; `deploy/windows/install-service.ps1`
   uses NSSM if you prefer a real service.
 - **macOS**: copy `deploy/macos/com.solarhub.plist` to
   `~/Library/LaunchAgents/` (edit the path) and `launchctl load -w`.

@@ -71,12 +71,12 @@ fn load_raw(path: &Path) -> anyhow::Result<Config> {
     }
     let text = std::fs::read_to_string(path)
         .with_context(|| format!("cannot read {}", path.display()))?;
-    Ok(toml::from_str(&text).with_context(|| {
+    toml::from_str(&text).with_context(|| {
         format!(
             "cannot parse {} — fix the TOML syntax first or move the file away",
             path.display()
         )
-    })?)
+    })
 }
 
 fn save(path: &Path, config: &Config) -> anyhow::Result<()> {

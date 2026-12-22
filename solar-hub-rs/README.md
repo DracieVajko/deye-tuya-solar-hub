@@ -99,7 +99,6 @@ Guides:
 - `INSTALL.md` — easy install on Windows/macOS/Linux/Raspberry Pi + harness configs
 - `deploy/install.sh` (Linux/Pi systemd), `deploy/windows/install-autostart.ps1`
   (boot task), `deploy/macos/com.solarhub.plist` (LaunchAgent)
-- `docs/NETWORK_NOTES.md` — what was found on the home LAN
 - `../SECURITY_AUDIT_REPORT.md`, `../UI_TEST_REPORT.md` — test/audit results
 
 Run it in the background on a Pi:

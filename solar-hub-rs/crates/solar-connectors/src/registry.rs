@@ -35,7 +35,7 @@ pub fn build(config: &Config) -> Registry {
     let mut connectors: Vec<Arc<dyn DeviceConnector>> = Vec::new();
     let mut warnings = Vec::new();
     for device in &config.devices {
-        match build_transport(&device.id, &device.name, &device.transport, &mut warnings, 0) {
+        match build_transport(&device.id, &device.name, &device.transport, 0) {
             Ok(connector) => connectors.push(connector),
             Err(e) => warnings.push(format!("device '{}': {e}", device.id)),
         }
@@ -50,7 +50,6 @@ fn build_transport(
     id: &str,
     name: &str,
     transport: &TransportConfig,
-    warnings: &mut Vec<String>,
     depth: usize,
 ) -> Result<Arc<dyn DeviceConnector>> {
     match transport {
@@ -60,9 +59,9 @@ fn build_transport(
                     "nested deye_hybrid is too deep".into(),
                 ));
             }
-            let local = build_transport(id, name, local, warnings, depth + 1)?;
+            let local = build_transport(id, name, local, depth + 1)?;
             let cloud = match cloud {
-                Some(cloud) => Some(build_transport(id, name, cloud, warnings, depth + 1)?),
+                Some(cloud) => Some(build_transport(id, name, cloud, depth + 1)?),
                 None => None,
             };
             Ok(Arc::new(DeyeHybridConnector::new(id, name, local, cloud)))

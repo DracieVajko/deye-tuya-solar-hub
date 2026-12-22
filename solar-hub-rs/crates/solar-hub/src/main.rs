@@ -704,8 +704,8 @@ async fn main() -> anyhow::Result<()> {
                     None,
                 )
                 .await
+                    && let Some(sources) = health.get("sources").and_then(|s| s.as_array())
                 {
-                    if let Some(sources) = health.get("sources").and_then(|s| s.as_array()) {
                         for source in sources {
                             let id = source.get("id").and_then(|v| v.as_str()).unwrap_or("?");
                             let kind = source.get("kind").and_then(|v| v.as_str()).unwrap_or("?");
@@ -719,7 +719,6 @@ async fn main() -> anyhow::Result<()> {
                                 .unwrap_or("");
                             println!("[{id}] {kind} health={state} {message}");
                         }
-                    }
                 }
                 if let Some(list) = devices.as_array() {
                     for device in list {

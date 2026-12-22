@@ -41,10 +41,13 @@ pub struct DeyeCloudConnector {
     company_id: String,
     client: reqwest::Client,
     token: Mutex<Option<(String, Instant)>>,
-    device_cache: Mutex<Option<(Vec<(String, String, String)>, Instant)>>,
-    read_cache: Mutex<Option<(Instant, Vec<Measurement>)>>,
+    device_cache: Mutex<DeviceCache>,
+    read_cache: Mutex<ReadCache>,
     order_lock: tokio::sync::Mutex<()>,
 }
+
+type DeviceCache = Option<(Vec<(String, String, String)>, Instant)>;
+type ReadCache = Option<(Instant, Vec<Measurement>)>;
 
 impl DeyeCloudConnector {
     #[allow(clippy::too_many_arguments)]

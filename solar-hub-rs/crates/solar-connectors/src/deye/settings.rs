@@ -288,6 +288,7 @@ fn base(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn number(
     key: &str,
     label: &str,
@@ -340,7 +341,7 @@ fn enumeration(
 
 /// Full settings catalog for the three-phase LV hybrid family.
 pub fn three_phase_lv_settings() -> Vec<SettingDef> {
-    let mut out: Vec<SettingDef> = Vec::new();
+    let mut out: Vec<SettingDef> = Vec::with_capacity(96);
 
     // --- Energy management / work mode (d_p3 Work Mode + Sunsynk settings) ---
     out.push(enumeration(

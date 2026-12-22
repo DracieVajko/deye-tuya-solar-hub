@@ -235,7 +235,7 @@ impl McpServer {
             }
             "get_live_energy" => {
                 if let Some(id) = args.get("device_id").and_then(Value::as_str) {
-                    self.call(reqwest::Method::GET, &format!("/api/v1/devices/{}/telemetry", urlencode(&id)), None).await.map(pretty)
+                    self.call(reqwest::Method::GET, &format!("/api/v1/devices/{}/telemetry", urlencode(id)), None).await.map(pretty)
                 } else {
                     self.call(reqwest::Method::GET, "/api/v1/energy/overview", None).await.map(pretty)
                 }

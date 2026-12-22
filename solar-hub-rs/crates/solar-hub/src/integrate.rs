@@ -26,10 +26,10 @@ const TARGETS: &[(&str, &str, &str)] = &[
 fn home() -> PathBuf {
     #[cfg(target_os = "windows")]
     {
-        return std::env::var_os("USERPROFILE")
+        std::env::var_os("USERPROFILE")
             .or_else(|| std::env::var_os("HOME"))
             .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("."));
+            .unwrap_or_else(|| PathBuf::from("."))
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -262,7 +262,7 @@ fn show(target: &str, hub: &str) {
             println!("  Option A - OpenAI-compatible provider/model:\n{}\n", openai_snippet(hub));
             println!("  Option B - MCP server (stdio or HTTP):");
             println!("    stdio: command `solarhub`, args `[\"mcp\"]`");
-            println!("    HTTP : {} (POST JSON-RPC; add bearer token header if configured)", format!("{}/mcp", hub.trim_end_matches('/')));
+            println!("    HTTP : {}/mcp (POST JSON-RPC; add bearer token header if configured)", hub.trim_end_matches('/'));
             println!("\n  Skill/instructions file you can point an agent at: solar-agent-pack/SKILL.md");
         }
         "chatgpt" => {

@@ -238,12 +238,14 @@ mod tests {
     }
     #[test]
     fn connector_alias_matches_allowlist() {
-        let mut policy = SafetyConfig::default();
-        policy.control_enabled = true;
-        policy.dry_run = false;
-        policy.allow_cloud_control = true;
-        policy.allowlist = vec!["tuya-cloud:*".into()];
-        policy.require_confirmation = false;
+        let policy = SafetyConfig {
+            control_enabled: true,
+            dry_run: false,
+            allow_cloud_control: true,
+            allowlist: vec!["tuya-cloud:*".into()],
+            require_confirmation: false,
+            ..SafetyConfig::default()
+        };
         let mut gate = SafetyGate::new(policy);
         assert!(matches!(
             gate.check_with_alias("bf2c6da296d3fd9960v9n6", Some("tuya-cloud"), "Set32A", true, true),

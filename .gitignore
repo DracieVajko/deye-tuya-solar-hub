@@ -54,6 +54,11 @@ logs/
 *.sqlite
 *.sqlite3
 
+# --- test / temp artifacts ---
+test-artifacts/
+*.tmp
+*.temp
+
 # --- agent / tool state ---
 .desloppify/
 .superpowers/
