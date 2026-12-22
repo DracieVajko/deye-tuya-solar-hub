@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/icon-192.png" alt="Deye &amp; Tuya Solar Hub" width="96"></p>
+
 # Deye & Tuya Solar Hub
 
 **Local-first solar and smart-energy hub for Deye hybrid inverters and Tuya smart devices** — with a Rust CLI/service, history, automation rules, safety gate, MCP server, OpenAI-compatible endpoint and a Cindy plugin/agent pack.

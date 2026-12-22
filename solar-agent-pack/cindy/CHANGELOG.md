@@ -1,5 +1,10 @@
 # Changelog — Deye & Tuya Solar Hub (Cindy plugin)
 
+## 1.0.2 — 2026-12-22 (unified with standalone hub 1.0.2)
+
+- Added the solar + lightning brand icon as the plugin manifest icon (`assets/icon.png`, `ghost.json.icon`), plus visible header logos in panel and settings and matching favicon/theme color.
+- README/asset branding uses the same icon.
+
 ## 1.0.1 — 2026-12-22 (unified with standalone hub 1.0.1)
 
 - Added a solar + lightning favicon (inline SVG) and theme color to panel and settings pages, matching the standalone Web UI.

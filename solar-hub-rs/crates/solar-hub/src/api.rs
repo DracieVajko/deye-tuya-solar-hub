@@ -62,6 +62,10 @@ pub fn router(runtime: AppState) -> Router {
     Router::new()
         .route("/", get(dashboard))
         .route("/favicon.svg", get(favicon))
+        .route("/favicon.ico", get(favicon_ico))
+        .route("/apple-touch-icon.png", get(apple_touch_icon))
+        .route("/manifest.webmanifest", get(web_manifest))
+        .route("/icons/{name}", get(icon_asset))
         .route("/openapi.json", get(openapi_spec))
         .route("/api/v1/openapi.json", get(openapi_spec))
         .route("/api/v1/healthz", get(healthz))
@@ -142,6 +146,10 @@ async fn auth(State(runtime): State<AppState>, request: Request, next: Next) -> 
         || path == "/api/v1/healthz"
         || path == "/"
         || path == "/favicon.svg"
+        || path == "/favicon.ico"
+        || path == "/apple-touch-icon.png"
+        || path == "/manifest.webmanifest"
+        || path.starts_with("/icons/")
         || path == "/openapi.json"
         || path == "/api/v1/openapi.json"
     {
@@ -176,6 +184,61 @@ async fn favicon() -> impl IntoResponse {
         ],
         include_str!("web/favicon.svg"),
     )
+}
+
+async fn favicon_ico() -> impl IntoResponse {
+    (
+        [
+            (header::CONTENT_TYPE, "image/x-icon"),
+            (header::CACHE_CONTROL, "public, max-age=86400"),
+        ],
+        include_bytes!("web/favicon.ico").as_slice(),
+    )
+}
+
+async fn apple_touch_icon() -> impl IntoResponse {
+    (
+        [
+            (header::CONTENT_TYPE, "image/png"),
+            (header::CACHE_CONTROL, "public, max-age=86400"),
+        ],
+        include_bytes!("web/apple-touch-icon.png").as_slice(),
+    )
+}
+
+async fn web_manifest() -> impl IntoResponse {
+    (
+        [
+            (header::CONTENT_TYPE, "application/manifest+json; charset=utf-8"),
+            (header::CACHE_CONTROL, "public, max-age=3600"),
+        ],
+        include_str!("web/manifest.webmanifest"),
+    )
+}
+
+async fn icon_asset(Path(name): Path<String>) -> Response {
+    let bytes: Option<&'static [u8]> = match name.as_str() {
+        "icon-16.png" => Some(include_bytes!("web/icons/icon-16.png").as_slice()),
+        "icon-32.png" => Some(include_bytes!("web/icons/icon-32.png").as_slice()),
+        "icon-48.png" => Some(include_bytes!("web/icons/icon-48.png").as_slice()),
+        "icon-64.png" => Some(include_bytes!("web/icons/icon-64.png").as_slice()),
+        "icon-180.png" => Some(include_bytes!("web/icons/icon-180.png").as_slice()),
+        "icon-192.png" => Some(include_bytes!("web/icons/icon-192.png").as_slice()),
+        "icon-256.png" => Some(include_bytes!("web/icons/icon-256.png").as_slice()),
+        "icon-512.png" => Some(include_bytes!("web/icons/icon-512.png").as_slice()),
+        _ => None,
+    };
+    match bytes {
+        Some(bytes) => (
+            [
+                (header::CONTENT_TYPE, "image/png"),
+                (header::CACHE_CONTROL, "public, max-age=86400"),
+            ],
+            bytes,
+        )
+            .into_response(),
+        None => (StatusCode::NOT_FOUND, "icon not found").into_response(),
+    }
 }
 
 async fn openapi_spec() -> impl IntoResponse {

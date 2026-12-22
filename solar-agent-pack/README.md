@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/icon.png" alt="Deye &amp; Tuya Solar Hub" width="88"></p>
+
 # Deye & Tuya Solar Agent Pack
 
 AI/agent vrstva k projektu **Deye & Tuya Solar Hub**. Je to tenký klient: **nikdy nekomunikuje s
@@ -31,7 +33,7 @@ solar-agent-pack/
 
 ### 1. Cindy plugin (odporúčané)
 
-Plugin **Deye & Tuya Solar Hub** (id `solar-energy-hub`, aktuálna verzia **1.0.1**, changelog v `cindy/CHANGELOG.md`) pridá:
+Plugin **Deye & Tuya Solar Hub** (id `solar-energy-hub`, aktuálna verzia **1.0.2**, changelog v `cindy/CHANGELOG.md`) pridá:
 
 - **Panel „Energy“** v pravom bočnom paneli s live hodnotami (PV, grid, load,
   baterka), detailnými Tuya DP ovládacími prvkami (on/off, prúd EV nabíjačky, enum/číslo) a obnovovaním každých 15 s.

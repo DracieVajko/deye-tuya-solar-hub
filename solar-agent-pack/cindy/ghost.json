@@ -4,8 +4,8 @@
   "name": "Deye & Tuya Solar Hub",
   "description": "Deye hybrid inverter + Tuya smart devices through a local Solar Hub: live PV/grid/battery data, Tuya devices, Deye settings and TOU schedule, automation policies, AI model picker and validated, audited commands. Extensible to more data sources via hub connectors.",
   "whenToUse": "When the user asks about their Deye hybrid inverter, solar production, battery state, grid import/export, home consumption, Tuya smart devices, Deye settings/TOU schedule, energy automation policies, or wants to switch/configure an energy device safely.",
-  "version": "1.0.1",
-  "releaseNotes": "Deye & Tuya Solar Hub 1.0.1 (matches standalone hub 1.0.1): added a proper solar + lightning favicon to the plugin panel and settings pages, matching the standalone Web UI favicon.",
+  "version": "1.0.2",
+  "releaseNotes": "Deye & Tuya Solar Hub 1.0.2 (matches standalone hub 1.0.2): custom solar + lightning brand icon now used for the plugin icon (assets/icon.png), panel/settings favicon and visible header logo, README/asset branding, and standalone Web UI favicon/PWA icons + system tray icon.",
   "minCindyVersion": "0.1.180",
   "entry": "main.js",
   "launch": "on-demand",
@@ -423,5 +423,6 @@
       "http://127.0.0.1:8787",
       "http://localhost:8787"
     ]
-  }
+  },
+  "icon": "assets/icon.png"
 }

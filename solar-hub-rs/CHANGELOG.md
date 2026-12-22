@@ -1,5 +1,10 @@
 # Changelog — Deye & Tuya Solar Hub (standalone)
 
+## 1.0.2 — 2026-12-22 (unified with Cindy plugin 1.0.2)
+
+- Brand icon now used everywhere: `/favicon.svg`, `/favicon.ico`, PNG icons 16–512 px (`/icons/*`), `apple-touch-icon.png`, `manifest.webmanifest` (installable PWA icons), sidebar brand mark, README logos, and Windows tray icon via `solarhub.ico`.
+- Plugin gets the same icon as `ghost.json.icon` (`assets/icon.png`), panel/settings favicon and visible header logo.
+
 ## 1.0.1 — 2026-12-22 (unified with Cindy plugin 1.0.1)
 
 - Added a solar + lightning SVG favicon served at `/favicon.svg` (public even when `hub.api_token` is set) and linked from the Web UI with a teal theme color.

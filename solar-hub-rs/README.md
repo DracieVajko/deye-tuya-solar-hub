@@ -1,3 +1,5 @@
+<p align="center"><img src="crates/solar-hub/src/web/favicon.svg" alt="Deye &amp; Tuya Solar Hub" width="88"></p>
+
 # Deye & Tuya Solar Hub (Rust)
 
 Local-first energy hub in one static binary, built for **Deye hybrid inverters**

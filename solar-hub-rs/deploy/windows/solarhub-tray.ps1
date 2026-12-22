@@ -178,7 +178,13 @@ try {
     })
 
     $script:notifyIcon = New-Object System.Windows.Forms.NotifyIcon
-    $script:notifyIcon.Icon = [System.Drawing.SystemIcons]::Shield
+    $trayIconPath = Join-Path $InstallDir "solarhub.ico"
+    if (Test-Path $trayIconPath) {
+        try { $script:notifyIcon.Icon = New-Object System.Drawing.Icon($trayIconPath) }
+        catch { $script:notifyIcon.Icon = [System.Drawing.SystemIcons]::Shield }
+    } else {
+        $script:notifyIcon.Icon = [System.Drawing.SystemIcons]::Shield
+    }
     $script:notifyIcon.Text = "Deye & Tuya Solar Hub"
     $script:notifyIcon.ContextMenuStrip = $script:menu
     $script:notifyIcon.Visible = $true
