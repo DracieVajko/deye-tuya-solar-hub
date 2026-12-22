@@ -17,22 +17,28 @@ jobs:
         include:
           - os: ubuntu-latest
             label: linux-x86_64
+            target: x86_64-unknown-linux-gnu
           - os: ubuntu-24.04-arm
             label: linux-aarch64
+            target: aarch64-unknown-linux-gnu
           - os: windows-latest
             label: windows-x86_64
+            target: x86_64-pc-windows-msvc
           - os: macos-15-intel
             label: macos-x86_64
-          - os: macos-15
+            target: x86_64-apple-darwin
+          - os: macos-15-intel
             label: macos-aarch64
+            target: aarch64-apple-darwin
     runs-on: ${{ matrix.os }}
-    continue-on-error: ${{ startsWith(matrix.os, 'macos-') }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
       - name: Build
         shell: bash
-        run: cargo build --release --manifest-path solar-hub-rs/Cargo.toml
+        run: cargo build --release --target "${{ matrix.target }}" --manifest-path solar-hub-rs/Cargo.toml
       - name: Package
         shell: bash
         run: |
@@ -40,13 +46,13 @@ jobs:
           mkdir -p dist
           if [ "${{ matrix.os }}" = "windows-latest" ]; then
             ASSET="solarhub-${{ matrix.label }}.zip"
-            cp solar-hub-rs/target/release/solarhub.exe dist/solarhub.exe
+            cp "solar-hub-rs/target/${{ matrix.target }}/release/solarhub.exe" dist/solarhub.exe
             cp solar-hub-rs/install.ps1 solar-hub-rs/install.cmd dist/
             cp solar-hub-rs/deploy/windows/solarhub-tray.ps1 solar-hub-rs/deploy/windows/solarhub.ico dist/
             (cd dist && 7z a "../$ASSET" .)
           else
             ASSET="solarhub-${{ matrix.label }}.tar.gz"
-            cp solar-hub-rs/target/release/solarhub dist/solarhub
+            cp "solar-hub-rs/target/${{ matrix.target }}/release/solarhub" dist/solarhub
             strip dist/solarhub || true
             cp solar-hub-rs/install.sh dist/install.sh
             chmod +x dist/solarhub dist/install.sh
