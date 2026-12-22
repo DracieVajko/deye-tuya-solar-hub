@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang='en' data-theme='light'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Deye &amp; Tuya Solar Hub — OpenDesign</title>
+<style>
+:root{--bg:#f4f7f6;--surface:#ffffff;--surface2:#eef4f2;--text:#0f1f1c;--muted:#5b706a;--border:#dbe7e3;--accent:#0f766e;--accent2:#0d9488;--soft:#ccfbf1;--amber:#f59e0b;--sky:#0284c7;--green:#16a34a;--red:#dc2626;--shadow:0 1px 2px rgba(15,31,28,.04),0 10px 30px rgba(15,31,28,.06);--r:18px;--fs:14px}
+[data-theme='dark']{--bg:#0a1413;--surface:#111e1c;--surface2:#172927;--text:#edf8f5;--muted:#9bb3ad;--border:#243c37;--soft:#123a35;--shadow:0 1px 2px rgba(0,0,0,.25),0 12px 32px rgba(0,0,0,.25)}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font:var(--fs)/1.5 Inter,'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+h1,h2,h3,p{margin:0}
+.app{display:flex;min-height:100vh}
+.side{width:240px;flex:none;background:var(--surface);border-right:1px solid var(--border);padding:18px 14px;display:flex;flex-direction:column;gap:16px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 6px}
+.logo{width:38px;height:38px;border-radius:11px;flex:none;display:block}
+.brand strong{display:block;font-size:14px;letter-spacing:-.02em;line-height:1.15}
+.brand span{font-size:11px;color:var(--muted)}
+.nav{display:flex;flex-direction:column;gap:3px}
+.nav button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 11px;border:0;border-radius:11px;background:transparent;color:var(--muted);font-weight:600;text-align:left;transition:background .18s,color .18s,transform .18s}
+.nav button:hover{background:var(--surface2);color:var(--text)}
+.nav button.on{background:var(--soft);color:var(--accent)}
+[data-theme='dark'] .nav button.on{color:#5eead4}
+.nav svg,.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.side-foot{margin-top:auto;display:flex;flex-direction:column;gap:8px}
+.hub-chip{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:9px 10px;font-size:11px;color:var(--muted)}
+.hub-chip i{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px rgba(22,163,74,.12);flex:none}
+.hub-chip b{color:var(--text);display:block;font-size:12px}
+.main{flex:1;min-width:0;padding:0 26px 34px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px 0 14px;position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px)}
+.topbar h1{font-size:22px;letter-spacing:-.03em;line-height:1.1}
+.topbar p{font-size:12px;color:var(--muted);margin-top:3px}
+.top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--green);background:color-mix(in srgb,var(--green) 10%,transparent);padding:5px 9px;border-radius:999px}
+.live i{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+.updated{font-size:11px;color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--border);background:var(--surface);border-radius:10px;padding:8px 12px;font-size:12px;font-weight:650;transition:transform .15s,border-color .15s,background .15s}
+.btn:hover{border-color:var(--accent);transform:translateY(-1px)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:#0b5f58}
+.btn.danger{color:var(--red);border-color:color-mix(in srgb,var(--red) 35%,var(--border))}
+.btn.sm{padding:5px 9px;font-size:11px;border-radius:8px}
+.btn.ghost{background:transparent}
+.icon-btn{width:36px;height:36px;display:inline-grid;place-items:center;border:1px solid var(--border);border-radius:10px;background:var(--surface)}
+.icon-btn:hover{border-color:var(--accent)}
+.only-mobile{display:none}
+.banner{display:flex;align-items:center;justify-content:space-between;gap:10px;background:color-mix(in srgb,var(--amber) 12%,var(--surface));border:1px solid color-mix(in srgb,var(--amber) 35%,var(--border));border-radius:14px;padding:10px 13px;margin-bottom:14px;font-size:12px}
+.banner strong{color:#92400e}
+[data-theme='dark'] .banner strong{color:#fcd34d}
+.banner .x{border:0;background:transparent;color:var(--muted);font-size:16px;line-height:1}
+.page{display:none;animation:fade .22s ease both}
+.page.on{display:block}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow);padding:16px;min-width:0}
+.stat .top{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--muted);font-size:11px;font-weight:650;text-transform:uppercase;letter-spacing:.04em}
+.stat .ico{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--surface2);color:var(--accent)}
+.stat .ico svg{width:17px;height:17px}
+.stat .val{font-size:27px;font-weight:750;letter-spacing:-.04em;margin-top:8px;line-height:1}
+.stat .val small{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:0}
+.stat .sub{font-size:11px;color:var(--muted);margin-top:7px;display:flex;align-items:center;gap:5px}
+.up{color:var(--green);font-weight:650}.down{color:var(--amber);font-weight:650}
+.spark{width:100%;height:30px;margin-top:8px;display:block}
+.grid2{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;margin-top:14px}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.card-head h2{font-size:15px;letter-spacing:-.02em}
+.card-head p{font-size:11px;color:var(--muted);margin-top:2px}
+.seg{display:inline-flex;background:var(--surface2);border-radius:9px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;border-radius:7px;padding:4px 9px;font-size:11px;font-weight:650;color:var(--muted)}
+.seg button.on{background:var(--surface);color:var(--accent);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.seg button:focus-visible,.btn:focus-visible,.nav button:focus-visible,.icon-btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.flow{display:grid;grid-template-columns:1fr 1.1fr 1fr;align-items:center;gap:10px;min-height:230px}
+.flow-col{display:flex;flex-direction:column;gap:10px}
+.flow-node{display:flex;align-items:center;gap:9px;border:1px solid var(--border);border-radius:14px;padding:10px;background:var(--surface);position:relative;z-index:2}
+.flow-node .fi{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex:none}
+.flow-node .fi svg{width:18px;height:18px}
+.flow-node b{display:block;font-size:12px}
+.flow-node span{font-size:10px;color:var(--muted)}
+.flow-center{display:grid;place-items:center;gap:8px;position:relative;min-height:190px}
+.home-orb{width:106px;height:106px;border-radius:50%;display:grid;place-items:center;text-align:center;background:radial-gradient(circle at 35% 30%,#2dd4bf,#0f766e 70%);color:#fff;box-shadow:0 0 0 10px color-mix(in srgb,var(--accent) 12%,transparent),0 18px 35px rgba(15,118,110,.25)}
+.home-orb svg{width:26px;height:26px;margin-bottom:2px}
+.home-orb b{display:block;font-size:19px;line-height:1.05}
+.home-orb span{font-size:9px;opacity:.85;letter-spacing:.06em;text-transform:uppercase}
+.lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.lines path{fill:none;stroke:var(--border);stroke-width:1.6;stroke-dasharray:5 5;stroke-linecap:round;animation:dash 1.4s linear infinite}
+.lines path.solar{stroke:color-mix(in srgb,var(--amber) 70%,var(--border))}
+.lines path.grid{stroke:color-mix(in srgb,var(--sky) 65%,var(--border))}
+.lines path.bat{stroke:color-mix(in srgb,var(--green) 65%,var(--border))}
+.batt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;height:100%}
+.ring{position:relative;width:148px;height:148px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:11}
+.ring .tr{stroke:var(--surface2)}
+.ring .fg{stroke:var(--green);stroke-linecap:round;transition:stroke-dashoffset .4s}
+.ring .mid{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.ring .mid b{display:block;font-size:28px;letter-spacing:-.04em;line-height:1}
+.ring .mid span{display:block;font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-top:4px;line-height:1.2}
+.kv{display:grid;grid-template-columns:1fr auto;gap:7px 12px;font-size:12px;width:100%;margin-top:6px}
+.kv span{color:var(--muted)}.kv b{font-weight:650}
+.chart-wrap{position:relative}
+.chart{width:100%;height:auto;display:block;overflow:visible}
+.chart text{font-size:9px;fill:var(--muted);font-family:inherit}
+.chart .gridline{stroke:var(--border);stroke-width:1;stroke-dasharray:3 4}
+.chart .axis{stroke:var(--border);stroke-width:1}
+.tip{position:absolute;top:0;left:0;transform:translateX(-50%);background:#0f1f1c;color:#fff;border-radius:8px;padding:5px 8px;font-size:10px;white-space:nowrap;pointer-events:none;z-index:3;opacity:0;transition:opacity .12s}
+[data-theme='dark'] .tip{background:#e8f5f1;color:#0f1f1c}
+.tip.show{opacity:1}
+.dev-list{display:flex;flex-direction:column;gap:7px}
+.dev-row{display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:12px;padding:9px 10px;background:var(--surface)}
+.dev-ico{width:34px;height:34px;border-radius:10px;background:var(--surface2);display:grid;place-items:center;flex:none;color:var(--accent)}
+.dev-ico svg{width:17px;height:17px}
+.dev-main{min-width:0;flex:1}
+.dev-main b{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dev-main span{font-size:10px;color:var(--muted)}
+.sw{width:38px;height:22px;border-radius:999px;border:0;background:var(--border);position:relative;flex:none;transition:background .18s}
+.sw::after{content:'';position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;top:3px;left:3px;transition:transform .18s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.sw[aria-checked='true']{background:var(--accent)}
+.sw[aria-checked='true']::after{transform:translateX(16px)}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;border-radius:999px;padding:3px 8px;background:var(--surface2);color:var(--muted)}
+.pill.ok{background:color-mix(in srgb,var(--green) 12%,transparent);color:var(--green)}
+.pill.warn{background:color-mix(in srgb,var(--amber) 14%,transparent);color:#b45309}
+[data-theme='dark'] .pill.warn{color:#fcd34d}
+.pill.err{background:color-mix(in srgb,var(--red) 12%,transparent);color:var(--red)}
+.pill.info{background:color-mix(in srgb,var(--sky) 12%,transparent);color:var(--sky)}
+.filters{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.search{display:flex;align-items:center;gap:7px;border:1px solid var(--border);background:var(--surface);border-radius:10px;padding:7px 10px;min-width:220px;flex:1;max-width:320px}
+.search svg{width:15px;height:15px;color:var(--muted);flex:none}
+.search input{border:0;background:transparent;outline:none;width:100%;font-size:12px}
+.chip{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:6px 11px;font-size:11px;font-weight:650;color:var(--muted)}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.dev-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.device{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow);padding:14px;display:flex;flex-direction:column;gap:10px}
+.device .head{display:flex;align-items:flex-start;gap:10px}
+.device .head .dev-ico{width:40px;height:40px;border-radius:12px}
+.device h3{font-size:13px;letter-spacing:-.01em}
+.device .room{font-size:10px;color:var(--muted);margin-top:2px}
+.device .metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--surface2);border-radius:11px;padding:9px}
+.device .metrics span{display:block;font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.device .metrics b{font-size:13px;display:block;margin-top:1px}
+.device .foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto}
+.setpoints{display:flex;gap:4px;flex-wrap:wrap}
+.setpoints button{border:1px solid var(--border);background:var(--surface);border-radius:7px;padding:3px 7px;font-size:10px;font-weight:650;color:var(--muted)}
+.setpoints button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.totals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.total .card{padding:13px}
+.total span{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.total b{display:block;font-size:20px;letter-spacing:-.03em;margin-top:4px}
+.table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:11px;min-width:520px}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
+th{font-size:9px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--surface2)}
+tr:last-child td{border-bottom:0}
+.rule-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.rule-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:8px}
+.rule-card p{font-size:11px;color:var(--muted);flex:1}
+.rule-card .rhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rule-card h3{font-size:13px}
+.rule-card .when{font-size:10px;background:var(--surface2);border-radius:8px;padding:6px 8px;color:var(--muted);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+.templates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.tpl{border:1px dashed var(--border);border-radius:13px;padding:11px;background:var(--surface);display:flex;flex-direction:column;gap:5px}
+.tpl b{font-size:12px}.tpl span{font-size:10px;color:var(--muted);flex:1}
+.chat{display:flex;flex-direction:column;height:min(70vh,600px);padding:0;overflow:hidden}
+.chat-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 15px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.chat-log{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;background:linear-gradient(180deg,color-mix(in srgb,var(--surface2) 55%,transparent),transparent)}
+.msg{max-width:78%;display:flex;gap:8px;align-items:flex-start}
+.msg .av{width:26px;height:26px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:10px;font-weight:800;flex:none}
+.msg.user{align-self:flex-end;flex-direction:row-reverse}
+.msg.user .av{background:var(--surface2);color:var(--muted)}
+.bubble{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:9px 11px;font-size:12px;line-height:1.5;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+.msg.user .bubble{background:var(--accent);border-color:var(--accent);color:#fff}
+.suggest{display:flex;gap:6px;flex-wrap:wrap;padding:0 16px 10px}
+.suggest button{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:5px 9px;font-size:10px;color:var(--muted)}
+.suggest button:hover{border-color:var(--accent);color:var(--accent)}
+.chat-input{display:flex;gap:8px;padding:11px;border-top:1px solid var(--border);background:var(--surface)}
+.chat-input input{flex:1;border:1px solid var(--border);border-radius:10px;background:var(--bg);padding:9px 11px;font-size:12px;outline:none}
+.plan{border:1px solid color-mix(in srgb,var(--accent) 35%,var(--border));background:color-mix(in srgb,var(--accent) 6%,var(--surface));border-radius:12px;padding:9px 10px;margin-top:8px}
+.plan b{display:block;font-size:11px;margin-bottom:4px}
+.plan code{font-size:10px;display:block;color:var(--muted);margin-bottom:7px}
+.plan .row{display:flex;gap:6px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:12px;overflow-x:auto}
+.tabs button{border:0;background:transparent;padding:8px 11px;font-size:12px;font-weight:650;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap}
+.tabs button.on{color:var(--accent);border-color:var(--accent)}
+.log-item{display:flex;gap:9px;padding:10px 0;border-bottom:1px solid var(--border);align-items:flex-start}
+.log-item:last-child{border-bottom:0}
+.log-item .lm{flex:1;min-width:0;font-size:11px;overflow-wrap:anywhere}
+.log-item .lm b{display:block;font-size:11px}
+.log-item code{display:block;font-size:10px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
+.settings-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px;align-items:start}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:11px}
+.field label{font-size:11px;font-weight:650}
+.field small{font-size:10px;color:var(--muted)}
+.field input,.field select,.field textarea{border:1px solid var(--border);border-radius:9px;background:var(--bg);padding:8px 10px;font-size:12px;outline:none;width:100%}
+.field textarea{min-height:86px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.check{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--border);border-radius:11px;padding:9px 11px;margin-bottom:8px;font-size:12px}
+.check small{display:block;font-size:10px;color:var(--muted)}
+.check input{width:16px;height:16px;accent-color:var(--accent)}
+.toast{position:fixed;right:18px;bottom:18px;z-index:80;background:#0f1f1c;color:#fff;border-radius:12px;padding:10px 14px;font-size:12px;box-shadow:0 12px 30px rgba(0,0,0,.25);opacity:0;transform:translateY(8px);transition:all .2s;pointer-events:none;max-width:min(340px,80vw)}
+.toast.show{opacity:1;transform:none}
+[data-theme='dark'] .toast{background:#e8f5f1;color:#0f1f1c}
+.modal{position:fixed;inset:0;background:rgba(5,15,13,.5);display:none;align-items:center;justify-content:center;padding:16px;z-index:90}
+.modal.show{display:flex}
+.modal-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.25);width:min(460px,100%);padding:17px}
+.scrim{display:none}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes dash{to{stroke-dashoffset:-20}}
+@keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:1050px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2,.settings-grid{grid-template-columns:1fr}.templates{grid-template-columns:1fr}.totals{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:860px){.side{position:fixed;left:0;top:0;z-index:70;transform:translateX(-105%);transition:transform .22s ease;box-shadow:0 20px 60px rgba(0,0,0,.25)}.side.open{transform:none}.scrim{display:block;position:fixed;inset:0;background:rgba(5,15,13,.45);z-index:60;opacity:0;pointer-events:none;transition:opacity .2s}.scrim.show{opacity:1;pointer-events:auto}.only-mobile{display:inline-grid}.main{padding:0 14px 28px}.topbar{padding:12px 0}.topbar h1{font-size:19px}.updated{display:none}}
+@media(max-width:620px){.stats{grid-template-columns:1fr}.grid-3,.templates{grid-template-columns:1fr}.flow{grid-template-columns:1fr;padding:4px 0}.lines{display:none}.flow-center{min-height:auto;padding:6px 0}.flow-col{flex-direction:row}.flow-col .flow-node{flex:1}.top-actions .live{display:none}.totals{grid-template-columns:1fr 1fr}.msg{max-width:92%}.row2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<svg style='display:none' aria-hidden='true'>
+<symbol id='i-sun' viewBox='0 0 24 24'><circle cx='12' cy='12' r='4'/><path d='M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'/></symbol>
+<symbol id='i-bolt' viewBox='0 0 24 24'><path d='M13 2 4 14h7l-1 8 9-12h-7l1-8z'/></symbol>
+<symbol id='i-grid' viewBox='0 0 24 24'><rect x='3' y='4' width='18' height='14' rx='2'/><path d='M3 10h18M9 4v6M15 4v6M8 21h8'/></symbol>
+<symbol id='i-bat' viewBox='0 0 24 24'><rect x='2' y='7' width='18' height='10' rx='2.5'/><path d='M22 10v4M6 10v4M10 10v4M14 10v4'/></symbol>
+<symbol id='i-home' viewBox='0 0 24 24'><path d='M3 11 12 3l9 8M5 10v10h14V10'/><path d='M9 20v-6h6v6'/></symbol>
+<symbol id='i-dev' viewBox='0 0 24 24'><rect x='4' y='4' width='16' height='16' rx='3'/><circle cx='12' cy='12' r='3'/><path d='M12 1v3M12 20v3M1 12h3M20 12h3'/></symbol>
+<symbol id='i-chart' viewBox='0 0 24 24'><path d='M3 20V4M3 20h18'/><path d='m6 14 4-5 3 3 5-7'/></symbol>
+<symbol id='i-auto' viewBox='0 0 24 24'><path d='M12 3v3M12 18v3M3 12h3M18 12h3'/><circle cx='12' cy='12' r='4'/><path d='m18.4 5.6-2.1 2.1M7.7 16.3l-2.1 2.1M18.4 18.4l-2.1-2.1M7.7 7.7 5.6 5.6'/></symbol>
+<symbol id='i-chat' viewBox='0 0 24 24'><path d='M21 12a8 8 0 0 1-8 8H4l2-4a8 8 0 1 1 15-4z'/></symbol>
+<symbol id='i-log' viewBox='0 0 24 24'><path d='M5 3h14v18H5zM8 8h8M8 12h8M8 16h5'/></symbol>
+<symbol id='i-set' viewBox='0 0 24 24'><circle cx='12' cy='12' r='3'/><path d='M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1a1.7 1.7 0 0 0 1.9.3A1.7 1.7 0 0 0 10 3V2.8h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1z'/></symbol>
+<symbol id='i-car' viewBox='0 0 24 24'><path d='M5 16h14M4 16v-4l2-5h12l2 5v4M7 16v2M17 16v2'/><circle cx='8' cy='13' r='1'/><circle cx='16' cy='13' r='1'/></symbol>
+<symbol id='i-boil' viewBox='0 0 24 24'><path d='M7 3h10v13a5 5 0 0 1-10 0V3zM9 21h6M12 7v5'/></symbol>
+<symbol id='i-plug' viewBox='0 0 24 24'><path d='M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0V7zM12 17v5'/></symbol>
+<symbol id='i-warn' viewBox='0 0 24 24'><path d='M12 3 2.5 20h19L12 3z'/><path d='M12 9v5M12 17.5v.1'/></symbol>
+<symbol id='i-copy' viewBox='0 0 24 24'><rect x='8' y='8' width='12' height='12' rx='2'/><path d='M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2'/></symbol>
+<symbol id='i-ref' viewBox='0 0 24 24'><path d='M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5'/></symbol>
+<symbol id='i-moon' viewBox='0 0 24 24'><path d='M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5z'/></symbol>
+<symbol id='i-menu' viewBox='0 0 24 24'><path d='M4 7h16M4 12h16M4 17h16'/></symbol>
+<symbol id='i-plus' viewBox='0 0 24 24'><path d='M12 5v14M5 12h14'/></symbol>
+<symbol id='i-shield' viewBox='0 0 24 24'><path d='M12 3 4 6v6c0 5 3.5 7.7 8 9 4.5-1.3 8-4 8-9V6l-8-3z'/><path d='m9 12 2 2 4-4'/></symbol>
+<symbol id='i-search' viewBox='0 0 24 24'><circle cx='11' cy='11' r='7'/><path d='m20 20-4-4'/></symbol>
+</svg>
+<div class='app'>
+<aside class='side' id='side'>
+  <div class='brand'>
+    <svg class='logo' viewBox='0 0 64 64' aria-hidden='true'><defs><linearGradient id='bg' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#0f766e'/><stop offset='1' stop-color='#134e4a'/></linearGradient></defs><rect width='64' height='64' rx='14' fill='url(#bg)'/><circle cx='23' cy='23' r='9' fill='#fbbf24'/><g stroke='#fbbf24' stroke-width='3' stroke-linecap='round'><path d='M23 6v4M23 36v4M6 23h4M36 23h4M11 11l3 3M32 32l3 3M11 35l3-3M32 14l3-3'/></g><path d='M42 16 28 37h10l-5 17 18-25H40Z' fill='#fff' stroke='#0f766e' stroke-width='1.5' stroke-linejoin='round'/><circle cx='45' cy='45' r='4' fill='#5eead4' opacity='.9'/></svg>
+    <div><strong>Deye &amp; Tuya Solar Hub</strong><span>Energy command center</span></div>
+  </div>
+  <nav class='nav' id='nav' aria-label='Main'></nav>
+  <div class='side-foot'>
+    <div class='hub-chip'><i></i><div><b>Pi 5 · online</b><span>v1.0.2 · hub ready</span></div></div>
+    <div class='hub-chip'><svg class='ic' style='width:14px;height:14px'><use href='#i-shield'/></svg><div><b>Safety gate active</b><span>allowlist · confirm · audit</span></div></div>
+  </div>
+</aside>
+<div class='scrim' id='scrim'></div>
+<main class='main'>
+  <header class='topbar'>
+    <div style='display:flex;align-items:center;gap:10px'>
+      <button class='icon-btn only-mobile' id='menuBtn' aria-label='Open navigation'><svg class='ic'><use href='#i-menu'/></svg></button>
+      <div><h1 id='pageTitle'>Overview</h1><p id='pageSub'>Live energy state across your home</p></div>
+    </div>
+    <div class='top-actions'>
+      <span class='live'><i></i>Live</span>
+      <span class='updated' id='updated'>Updated just now</span>
+      <button class='icon-btn' id='themeBtn' aria-label='Toggle dark mode' title='Toggle theme'><svg class='ic'><use href='#i-moon'/></svg></button>
+      <button class='btn primary' id='refreshBtn'><svg class='ic' style='width:14px;height:14px'><use href='#i-ref'/></svg>Refresh</button>
+    </div>
+  </header>
+
+  <div class='banner' id='banner'>
+    <div style='display:flex;align-items:center;gap:8px'><svg class='ic' style='color:#b45309'><use href='#i-warn'/></svg><span><strong>Tuya rate limit:</strong> next refresh backs off automatically. Older data may be shown.</span></div>
+    <button class='x' id='bannerX' aria-label='Dismiss'>×</button>
+  </div>
+
+  <section class='page on' id='page-overview'>
+    <div class='stats' id='stats'></div>
+    <div class='grid2'>
+      <div class='card'>
+        <div class='card-head'><div><h2>Live energy flow</h2><p>Sources and loads right now</p></div><span class='pill ok'>Balanced</span></div>
+        <div class='flow'>
+          <div class='flow-col'>
+            <div class='flow-node'><div class='fi' style='background:color-mix(in srgb,var(--amber) 14%,transparent);color:var(--amber)'><svg class='ic'><use href='#i-sun'/></svg></div><div><b>Solar array</b><span>3.20 kW generating</span></div></div>
+            <div class='flow-node'><div class='fi' style='background:color-mix(in srgb,var(--sky) 12%,transparent);color:var(--sky)'><svg class='ic'><use href='#i-grid'/></svg></div><div><b>Grid export</b><span>1.80 kW to grid</span></div></div>
+          </div>
+          <div class='flow-center'>
+            <svg class='lines' viewBox='0 0 260 190' preserveAspectRatio='none' aria-hidden='true'><path class='solar' d='M10 55 C80 55 90 95 130 95'/><path class='grid' d='M10 135 C80 135 95 105 130 105'/><path class='bat' d='M250 95 C200 95 185 95 130 95'/></svg>
+            <div class='home-orb'><svg class='ic'><use href='#i-home'/></svg><b>1.40 kW</b><span>Home load</span></div>
+          </div>
+          <div class='flow-col'>
+            <div class='flow-node'><div class='fi' style='background:color-mix(in srgb,var(--green) 14%,transparent);color:var(--green)'><svg class='ic'><use href='#i-bat'/></svg></div><div><b>Battery 82%</b><span>1.20 kW charging</span></div></div>
+            <div class='flow-node'><div class='fi' style='background:var(--surface2);color:var(--muted)'><svg class='ic'><use href='#i-plug'/></svg></div><div><b>Smart loads</b><span>2 active · 0.42 kW</span></div></div>
+          </div>
+        </div>
+      </div>
+      <div class='card'>
+        <div class='card-head'><div><h2>Battery</h2><p>Deye inverter · usable 4.8 kWh</p></div><span class='pill ok'>Healthy</span></div>
+        <div class='batt'>
+          <div class='ring'><svg viewBox='0 0 120 120'><circle class='tr' cx='60' cy='60' r='46'/><circle class='fg' id='socRing' cx='60' cy='60' r='46' stroke-dasharray='289' stroke-dashoffset='52'/></svg><div class='mid'><div><b>82%</b><span>state of charge</span></div></div></div>
+          <div class='kv'><span>Voltage</span><b>53.4 V</b><span>Temperature</span><b>24 °C</b><span>Power</span><b style='color:var(--green)'>+1.20 kW</b><span>Est. backup</span><b>7 h 20 min</b></div>
+        </div>
+      </div>
+    </div>
+    <div class='grid2'>
+      <div class='card'>
+        <div class='card-head'><div><h2>Solar &amp; consumption</h2><p>Power over time · hover or use arrow keys</p></div><div class='seg' id='rangeSeg'><button data-r='6' class='on'>6h</button><button data-r='24'>24h</button><button data-r='7'>7d</button></div></div>
+        <div class='chart-wrap' id='mainChart'></div>
+      </div>
+      <div class='card'>
+        <div class='card-head'><div><h2>Devices</h2><p>5 online · 1 needs attention</p></div><button class='btn sm ghost' data-goto='devices'>All devices</button></div>
+        <div class='dev-list' id='quickDevices'></div>
+      </div>
+    </div>
+  </section>
+
+  <section class='page' id='page-devices'>
+    <div class='filters'>
+      <div class='search'><svg class='ic'><use href='#i-search'/></svg><input id='devSearch' type='search' placeholder='Search devices or rooms…' aria-label='Search devices'></div>
+      <div style='display:flex;gap:6px;flex-wrap:wrap' id='roomChips'></div>
+    </div>
+    <div class='dev-grid' id='devGrid'></div>
+  </section>
+
+  <section class='page' id='page-history'>
+    <div class='filters' style='justify-content:space-between'>
+      <div class='seg' id='histSeg'><button data-h='24' class='on'>24h</button><button data-h='168'>7d</button><button data-h='720'>30d</button><button data-h='2160'>90d</button></div>
+      <button class='btn sm' id='exportBtn'><svg class='ic' style='width:13px;height:13px'><use href='#i-log'/></svg>Export CSV</button>
+    </div>
+    <div class='totals'>
+      <div class='total'><div class='card'><span>Production</span><b>0.80 kWh</b><small style='color:var(--muted);font-size:10px'>today · 32.5 kWh total</small></div></div>
+      <div class='total'><div class='card'><span>Consumption</span><b>7.00 kWh</b><small style='color:var(--muted);font-size:10px'>today · self-use 62%</small></div></div>
+      <div class='total'><div class='card'><span>Grid import</span><b>15.0 kWh</b><small style='color:var(--muted);font-size:10px'>today · 12.7 kW peak</small></div></div>
+      <div class='total'><div class='card'><span>Battery</span><b>99%</b><small style='color:var(--muted);font-size:10px'>8.8 kWh charged today</small></div></div>
+    </div>
+    <div class='grid2'>
+      <div class='card'><div class='card-head'><div><h2>Production vs consumption</h2><p>kWh per interval</p></div><span class='pill info'>Live</span></div><div class='chart-wrap' id='histChart1'></div></div>
+      <div class='card'><div class='card-head'><div><h2>Battery SOC</h2><p>State of charge %</p></div><span class='pill ok'>Guard on</span></div><div class='chart-wrap' id='histChart2'></div></div>
+    </div>
+    <div class='card' style='margin-top:14px'>
+      <div class='card-head'><div><h2>History log</h2><p>Downsampled points from SQLite</p></div><span class='pill'>1,392 points</span></div>
+      <div class='table-wrap'><table><thead><tr><th>Time</th><th>PV</th><th>Load</th><th>Grid</th><th>Battery</th><th>Source</th></tr></thead><tbody id='historyRows'></tbody></table></div>
+    </div>
+  </section>
+
+  <section class='page' id='page-automations'>
+    <div class='card-head' style='margin-bottom:12px'><div><h2 style='font-size:16px'>Automations &amp; policies</h2><p style='font-size:11px;color:var(--muted)'>Deterministic rules in the hub; AI only suggests, never runs the real-time loop.</p></div><button class='btn primary' id='newRuleBtn'><svg class='ic' style='width:14px;height:14px'><use href='#i-plus'/></svg>New policy</button></div>
+    <div class='templates' id='templates'></div>
+    <div class='rule-grid' id='rules'></div>
+  </section>
+
+  <section class='page' id='page-advisor'>
+    <div class='card chat'>
+      <div class='chat-head'>
+        <div style='display:flex;align-items:center;gap:9px'><div class='av' style='width:30px;height:30px;border-radius:9px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;font-size:11px'>AI</div><div><b style='font-size:13px'>Energy Advisor</b><div style='font-size:10px;color:var(--muted)'>gemma-4-e4b · local · context 30 logs</div></div></div>
+        <div style='display:flex;gap:8px;align-items:center'><div class='seg' id='modeSeg'><button data-m='chat' class='on'>Chat</button><button data-m='agent'>Agent</button></div><span class='pill ok'>Ready</span></div>
+      </div>
+      <div class='chat-log' id='chatLog'></div>
+      <div class='suggest' id='suggest'></div>
+      <div class='chat-input'><input id='chatInput' placeholder='Ask about energy, or plan a device action…' aria-label='Message'><button class='btn primary' id='sendBtn'>Send</button></div>
+    </div>
+  </section>
+
+  <section class='page' id='page-activity'>
+    <div class='card'>
+      <div class='tabs' id='actTabs'><button data-t='logs' class='on'>Logs</button><button data-t='events'>Events</button><button data-t='audit'>Command audit</button></div>
+      <div id='actBody'></div>
+    </div>
+  </section>
+
+  <section class='page' id='page-settings'>
+    <div class='settings-grid'>
+      <div class='card'>
+        <div class='tabs' id='setTabs'><button data-s='hub' class='on'>Hub</button><button data-s='ai'>AI advisor</button><button data-s='safety'>Safety</button><button data-s='credentials'>Credentials</button></div>
+        <div id='setBody'></div>
+      </div>
+      <div style='display:flex;flex-direction:column;gap:14px'>
+        <div class='card'><div class='card-head'><div><h2>Software update</h2><p>GitHub releases · current 1.0.2</p></div><span class='pill ok'>Up to date</span></div><p style='font-size:11px;color:var(--muted);margin-bottom:10px'>Checks the latest signed release for your platform before replacing the binary.</p><button class='btn' id='updateBtn'><svg class='ic' style='width:14px;height:14px'><use href='#i-ref'/></svg>Check for updates</button></div>
+        <div class='card'><div class='card-head'><div><h2>Appearance</h2><p>Saved locally in this browser</p></div></div><div class='check'><div>Dark theme<small>Switch between light and dark</small></div><button class='sw' id='themeSw' role='switch' aria-checked='false' aria-label='Dark theme'></button></div><div class='check'><div>Compact density<small>Use tighter spacing</small></div><button class='sw' id='densitySw' role='switch' aria-checked='false' aria-label='Compact density'></button></div><div class='check' style='margin-bottom:0'><div>Reduced motion<small>Honor system preference</small></div><span class='pill'>auto</span></div></div>
+      </div>
+    </div>
+  </section>
+</main>
+</div>
+<div class='toast' id='toast'></div>
+<div class='modal' id='modal' role='dialog' aria-modal='true' aria-labelledby='modalTitle'><div class='modal-card'><div class='card-head'><h2 id='modalTitle'>New policy</h2><button class='icon-btn' id='modalX' aria-label='Close'>×</button></div><div class='field'><label for='ruleName'>Name</label><input id='ruleName' value='PV surplus to boiler'></div><div class='field'><label for='ruleWhen'>When</label><input id='ruleWhen' value='grid_power &lt; -1500 and battery_soc &gt; 70'></div><div class='field'><label for='ruleAct'>Action</label><select id='ruleAct'><option value='command'>Device command</option><option value='notify'>Notify</option></select></div><div style='display:flex;justify-content:flex-end;gap:8px'><button class='btn' id='modalCancel'>Cancel</button><button class='btn primary' id='modalSave'>Save policy</button></div></div></div>
+<script>
+const PAGES=[['overview','Overview','Overview','Live energy state across your home','i-home'],['devices','Devices','Devices','Inverter, EV charger, boilers and smart plugs','i-dev'],['history','History','History & production','SQLite history, totals and export','i-chart'],['automations','Automations','Automations','Deterministic policies with safety gate','i-auto'],['advisor','Advisor','Advisor & agent','Chat for advice, agent for confirmed actions','i-chat'],['activity','Activity','Activity & logs','Localized errors, events and audit trail','i-log'],['settings','Settings','Settings','Hub, AI, safety, credentials and updates','i-set']];
+const $=s=>document.querySelector(s);const $$=s=>[...document.querySelectorAll(s)];
+const nav=$('#nav');
+PAGES.forEach((p,i)=>{const b=document.createElement('button');b.dataset.page=p[0];b.innerHTML=`<svg class='ic'><use href='#${p[4]}'/></svg><span>${p[1]}</span>`;if(i===0)b.className='on';nav.appendChild(b);});
+function go(page){$$('.page').forEach(x=>x.classList.toggle('on',x.id==='page-'+page));$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.page===page));const p=PAGES.find(x=>x[0]===page);$('#pageTitle').textContent=p[2];$('#pageSub').textContent=p[3];$('#side').classList.remove('open');$('#scrim').classList.remove('show');if(page==='overview')setTimeout(renderMainChart,20);if(page==='history')setTimeout(()=>{renderHistCharts();fillHistory();},20);if(page==='advisor')setTimeout(()=>{const l=$('#chatLog');l.scrollTop=l.scrollHeight;},20);window.scrollTo({top:0,behavior:'smooth'});}
+nav.addEventListener('click',e=>{const b=e.target.closest('button[data-page]');if(b)go(b.dataset.page);});
+document.addEventListener('click',e=>{const g=e.target.closest('[data-goto]');if(g)go(g.dataset.goto);});
+$('#menuBtn').onclick=()=>{$('#side').classList.add('open');$('#scrim').classList.add('show');};
+$('#scrim').onclick=()=>{$('#side').classList.remove('open');$('#scrim').classList.remove('show');};
+let toastTimer;function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2600);}
+$('#bannerX').onclick=()=>$('#banner').style.display='none';
+function setTheme(dark){document.documentElement.dataset.theme=dark?'dark':'light';$('#themeSw').setAttribute('aria-checked',String(dark));try{localStorage.setItem('od-theme',dark?'dark':'light');}catch(e){}}
+$('#themeBtn').onclick=()=>setTheme(document.documentElement.dataset.theme!=='dark');
+$('#themeSw').onclick=()=>setTheme(document.documentElement.dataset.theme!=='dark');
+try{if(localStorage.getItem('od-theme')==='dark')setTheme(true);}catch(e){}
+$('#densitySw').onclick=e=>{const on=e.currentTarget.getAttribute('aria-checked')!=='true';e.currentTarget.setAttribute('aria-checked',String(on));document.documentElement.style.setProperty('--r',on?'12px':'18px');document.body.style.fontSize=on?'13px':'14px';toast(on?'Compact density on':'Comfortable density');};
+$('#refreshBtn').onclick=()=>{toast('Refreshed just now · 15 devices online');$('#updated').textContent='Updated just now';};
+$('#updateBtn').onclick=()=>toast('You are on the latest version 1.0.2');
+
+const DEVICES=[
+ {id:'deye',name:'Deye inverter',room:'Energy',type:'inverter',online:true,icon:'i-sun',metric1:['PV power','3.20 kW'],metric2:['Battery SOC','82%'],control:'info'},
+ {id:'ev',name:'EV 32A charger',room:'EV',type:'ev',online:true,icon:'i-car',metric1:['Setpoint','16 A'],metric2:['Power','3.5 kW'],control:'ev',value:16},
+ {id:'boiler33',name:'Bojler 33',room:'Heating',type:'switch',online:true,icon:'i-boil',metric1:['Power','1.8 kW'],metric2:['Today','3.2 kWh'],control:'switch',on:true},
+ {id:'pump',name:'Wi-Fi pump',room:'Garden',type:'switch',online:true,icon:'i-plug',metric1:['Power','42 W'],metric2:['Today','0.3 kWh'],control:'switch',on:false},
+ {id:'ac',name:'AC Citroen eC3',room:'EV',type:'switch',online:false,icon:'i-plug',metric1:['Status','Offline'],metric2:['Last seen','2 h ago'],control:'switch',on:false},
+ {id:'boiler34',name:'Bojler 34',room:'Heating',type:'switch',online:true,icon:'i-boil',metric1:['Power','0 W'],metric2:['Today','1.1 kWh'],control:'switch',on:false}
+];
+function quickDevices(){const el=$('#quickDevices');el.innerHTML='';DEVICES.slice(0,5).forEach(d=>{const row=document.createElement('div');row.className='dev-row';row.innerHTML=`<div class='dev-ico'><svg class='ic'><use href='#${d.icon}'/></svg></div><div class='dev-main'><b>${d.name}</b><span>${d.room} · ${d.metric1[1]}</span></div>${d.control==='switch'?`<button class='sw' role='switch' aria-checked='${!!d.on}' aria-label='Toggle ${d.name}' data-sw='${d.id}'></button>`:`<span class='pill ${d.online?'ok':'warn'}'>${d.online?'online':'offline'}</span>`}`;el.appendChild(row);});}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sw]');if(!b)return;const d=DEVICES.find(x=>x.id===b.dataset.sw);if(!d)return;if(!d.online){toast(d.name+' is offline — command queued');return;}d.on=!d.on;b.setAttribute('aria-checked',String(d.on));toast(`${d.name} switched ${d.on?'ON':'OFF'}`);renderDevices();quickDevices();});
+
+function statSpark(data,color){const w=140,h=30,max=Math.max(...data),min=Math.min(...data);const pts=data.map((v,i)=>[8+i*(w-16)/(data.length-1),h-5-(v-min)/(max-min||1)*(h-12)]);return `<svg class='spark' viewBox='0 0 ${w} ${h}' aria-hidden='true'><polyline points='${pts.map(p=>p.join(',')).join(' ')}' fill='none' stroke='${color}' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>`;}
+const STATS=[
+ {l:'Solar power',v:'3.20',u:'kW',s:'+18% vs 1h ago',c:'var(--amber)',icon:'i-sun',d:[1.2,1.4,1.8,1.7,2.4,2.9,3.0,3.2]},
+ {l:'Grid',v:'-1.80',u:'kW',s:'exporting to grid',c:'var(--sky)',icon:'i-grid',d:[-0.4,-0.8,-1.1,-1.4,-1.2,-1.5,-1.6,-1.8]},
+ {l:'Home load',v:'1.40',u:'kW',s:'-6% vs 1h ago',c:'var(--accent)',icon:'i-home',d:[1.1,1.3,1.2,1.5,1.4,1.3,1.45,1.4]},
+ {l:'Battery',v:'82',u:'%',s:'charging +1.2 kW',c:'var(--green)',icon:'i-bat',d:[68,70,73,75,78,79,81,82]}
+];
+$('#stats').innerHTML=STATS.map(s=>`<div class='card stat'><div class='top'><span>${s.l}</span><div class='ico'><svg class='ic'><use href='#${s.icon}'/></svg></div></div><div class='val'>${s.v} <small>${s.u}</small></div><div class='sub'>${s.s}</div>${statSpark(s.d,s.c)}</div>`).join('');
+quickDevices();
+
+function renderDevices(){const q=($('#devSearch').value||'').toLowerCase();const room=window._room||'All';const grid=$('#devGrid');const rooms=['All',...new Set(DEVICES.map(d=>d.room))];$('#roomChips').innerHTML=rooms.map(r=>`<button class='chip ${r===room?'on':''}' data-room='${r}'>${r}</button>`).join('');const list=DEVICES.filter(d=>(room==='All'||d.room===room)&&(d.name+' '+d.room).toLowerCase().includes(q));grid.innerHTML=list.map(d=>`<article class='device'><div class='head'><div class='dev-ico'><svg class='ic'><use href='#${d.icon}'/></svg></div><div style='flex:1;min-width:0'><h3>${d.name}</h3><div class='room'>${d.room} · ${d.type}</div></div><span class='pill ${d.online?'ok':'warn'}'>${d.online?'online':'offline'}</span></div><div class='metrics'><div><span>${d.metric1[0]}</span><b>${d.metric1[1]}</b></div><div><span>${d.metric2[0]}</span><b>${d.metric2[1]}</b></div></div><div class='foot'>${d.control==='ev'?`<div class='setpoints'>${[16,24,32,40].map(a=>`<button data-ev='${a}' class='${d.value===a?'on':''}'>${a} A</button>`).join('')}</div><span class='pill info'>writable</span>`:d.control==='switch'?`<span style='font-size:10px;color:var(--muted)'>Safety gate · confirm</span><button class='sw' role='switch' aria-checked='${!!d.on}' aria-label='Toggle ${d.name}' data-sw='${d.id}'></button>`:`<span class='pill ok'>read + settings</span><button class='btn sm' data-inv='1'>Inverter</button>`}</div></article>`).join('')||`<div class='card'>No devices match this filter.</div>`;}
+$('#devSearch').oninput=renderDevices;
+document.addEventListener('click',e=>{const r=e.target.closest('[data-room]');if(r){window._room=r.dataset.room;renderDevices();}const ev=e.target.closest('[data-ev]');if(ev){const d=DEVICES.find(x=>x.id==='ev');d.value=Number(ev.dataset.ev);d.metric1[1]=d.value+' A';renderDevices();quickDevices();toast(`EV charger setpoint set to ${d.value} A (confirmed through safety gate)`);}if(e.target.closest('[data-inv]'))toast('Inverter settings: work mode, battery limits, TOU schedule available');});
+renderDevices();
+
+const RANGES={6:{a:[0.1,0.2,0.6,1.4,2.3,2.9,3.2,3.1,2.8,2.2,1.7,1.4],pv:[0.1,0.2,0.6,1.4,2.3,2.9,3.2,3.1,2.8,2.2,1.7,1.4],load:[0.9,0.8,1.1,1.3,1.2,1.6,1.5,1.4,1.7,1.6,1.3,1.4]},24:{pv:[0,0,0,0.1,0.4,1.2,2.4,3.1,3.4,3.0,2.6,2.2,1.8,1.5,1.1,0.6,0.2,0,0,0,0,0,0,0],load:[0.6,0.5,0.5,0.6,0.8,1.1,1.3,1.4,1.6,1.5,1.4,1.3,1.5,1.4,1.2,1.1,1.0,1.2,1.3,1.1,0.9,0.8,0.7,0.6]},7:{pv:[1.2,3.1,3.8,2.9,3.4,3.0,2.2],load:[1.1,1.4,1.6,1.5,1.7,1.4,1.3]}};
+let range='6';
+function lineChart(el,series,opts){const w=560,h=190,padL=34,padR=12,padT=12,padB=24;const all=series.flatMap(s=>s.data);let max=Math.max(...all,1);max=Math.ceil(max*1.15);const n=series[0].data.length;const x=i=>padL+i*(w-padL-padR)/(n-1);const y=v=>padT+(1-v/max)*(h-padT-padB);const grid=[0,.25,.5,.75,1].map(t=>{const gy=y(max*t);return `<line class='gridline' x1='${padL}' y1='${gy}' x2='${w-padR}' y2='${gy}'/><text x='${padL-6}' y='${gy+3}' text-anchor='end'>${(max*t).toFixed(1)}</text>`;}).join('');const paths=series.map(s=>{const pts=s.data.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');return (opts&&opts.area?`<polygon points='${x(0)},${h-padB} ${pts} ${x(n-1)},${h-padB}' fill='${s.color}' opacity='.1'/>`:'')+`<polyline points='${pts}' fill='none' stroke='${s.color}' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/>`;}).join('');el.innerHTML=`<svg class='chart' viewBox='0 0 ${w} ${h}' role='img' aria-label='${series.map(s=>s.name).join(' and ')} chart'>${grid}${paths}<line class='axis' x1='${padL}' y1='${h-padB}' x2='${w-padR}' y2='${h-padB}'/><line class='axis' id='cursorLine' x1='0' y1='${padT}' x2='0' y2='${h-padB}' stroke-dasharray='3 3' opacity='0'/>${[0,Math.floor((n-1)/3),Math.floor(2*(n-1)/3),n-1].map(i=>`<text x='${x(i)}' y='${h-8}' text-anchor='middle'>${(opts&&opts.labels?opts.labels[Math.round(i*(opts.labels.length-1)/Math.max(1,n-1))]:i)}</text>`).join('')}</svg><div class='tip'></div>`;
+const svg=el.querySelector('svg'),tip=el.querySelector('.tip'),cursor=el.querySelector('#cursorLine');let idx=n-1;
+function show(i){idx=Math.max(0,Math.min(n-1,i));const cx=x(idx);cursor.setAttribute('x1',cx);cursor.setAttribute('x2',cx);cursor.setAttribute('opacity','1');tip.classList.add('show');tip.innerHTML=series.map(s=>s.name+': <b>'+s.data[idx].toFixed(2)+'</b>').join(' · ');const rect=svg.getBoundingClientRect();tip.style.left=Math.max(70,Math.min(rect.width-70,cx/w*rect.width))+'px';}
+function hide(){tip.classList.remove('show');cursor.setAttribute('opacity','0');}
+svg.addEventListener('pointermove',e=>{const r=svg.getBoundingClientRect();const vx=(e.clientX-r.left)/r.width*w;show(Math.round((vx-padL)/(w-padL-padR)*(n-1)));});
+svg.addEventListener('pointerleave',hide);el.tabIndex=0;el.addEventListener('focus',()=>show(n-1));el.addEventListener('blur',hide);el.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault();show(idx-1);}if(e.key==='ArrowRight'){e.preventDefault();show(idx+1);}if(e.key==='Home'){e.preventDefault();show(0);}if(e.key==='End'){e.preventDefault();show(n-1);}});}
+function renderMainChart(){const r=RANGES[range];const labels=range==='6'?['-6h','-4h','-2h','now']:range==='24'?['-24h','-16h','-8h','now']:['-7d','-5d','-3d','now'];lineChart($('#mainChart'),[{name:'Solar',data:r.pv,color:'#f59e0b'},{name:'Load',data:r.load,color:'#0f766e'}],{area:true,labels});}
+$('#rangeSeg').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;range=b.dataset.r;$$('#rangeSeg button').forEach(x=>x.classList.toggle('on',x===b));renderMainChart();};
+function renderHistCharts(){const pv=[0,0,0.2,1.1,2.6,3.4,3.1,2.2,1.4,0.7,0.3,0,0,0,0,0];const load=[0.5,0.5,0.6,0.9,1.2,1.4,1.6,1.5,1.3,1.2,1.1,0.9,0.8,0.7,0.6,0.5];const soc=[49,49,52,61,72,81,88,94,97,98,98,97,98,99,99,99];lineChart($('#histChart1'),[{name:'Production',data:pv,color:'#f59e0b'},{name:'Consumption',data:load,color:'#0f766e'}],{area:true,labels:['00:00','06:00','12:00','18:00']});lineChart($('#histChart2'),[{name:'Battery SOC',data:soc,color:'#16a34a'}],{area:true,labels:['00:00','06:00','12:00','18:00']});}
+function fillHistory(){const rows=[['16:58','0 W','12.7 kW','12.8 kW','99%','cloud'],['15:49','0 W','1.2 kW','1.5 kW','99%','cloud'],['14:25','4 W','840 W','-320 W','98%','cloud'],['12:37','151 W','920 W','-1.2 kW','98%','cloud'],['10:31','232 W','1.1 kW','-1.8 kW','98%','cloud'],['08:31','128 W','1.4 kW','-1.4 kW','94%','cloud']];$('#historyRows').innerHTML=rows.map(r=>`<tr>${r.map((c,i)=>`<td>${i===4?`<span class='pill ok'>${c}</span>`:c}</td>`).join('')}</tr>`).join('');}
+$('#histSeg').onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;$$('#histSeg button').forEach(x=>x.classList.toggle('on',x===b));toast(`History window set to ${b.textContent}`);renderHistCharts();};
+$('#exportBtn').onclick=()=>toast('CSV export prepared: solarhub-history.csv');
+
+const TEMPLATES=[['PV surplus → boiler','Run boiler when grid export > 1.5 kW and battery > 70%'],['EV solar 16 A','Charge EV at 16 A only with PV surplus'],['Night plugs off','Turn off garden plugs between 23:00 and 06:00']];
+const RULES=[{id:'r1',name:'PV surplus to boiler',when:'grid_power < -1500 and battery_soc > 70',on:true},{id:'r2',name:'EV solar 16A',when:'pv_power > 2000 and battery_soc > 60',on:true},{id:'r3',name:'Night plugs off',when:'time between 23:00 and 06:00',on:false},{id:'r4',name:'Surplus notification',when:'grid_power < -2500 for 60s',on:true}];
+function renderRules(){$('#rules').innerHTML=RULES.map(r=>`<div class='rule-card'><div class='rhead'><h3>${r.name}</h3><button class='sw' role='switch' aria-checked='${r.on}' aria-label='Toggle ${r.name}' data-rule='${r.id}'></button></div><div class='when'>${r.when}</div><p>Action runs in the hub rule loop, never in the AI real-time loop. Dry-run disabled when active.</p><div style='display:flex;gap:6px;justify-content:space-between;align-items:center'><span class='pill ${r.on?'ok':''}'>${r.on?'enabled':'paused'}</span><span class='pill'>cooldown 120s</span></div></div>`).join('');}
+$('#templates').innerHTML=TEMPLATES.map((t,i)=>`<div class='tpl'><b>${t[0]}</b><span>${t[1]}</span><button class='btn sm' data-tpl='${i}'>Use template</button></div>`).join('');
+renderRules();
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rule]');if(b){const r=RULES.find(x=>x.id===b.dataset.rule);r.on=!r.on;renderRules();toast(`${r.name} ${r.on?'enabled':'paused'}`);}const t=e.target.closest('[data-tpl]');if(t){const tp=TEMPLATES[Number(t.dataset.tpl)];RULES.push({id:'r'+Date.now(),name:tp[0],when:tp[1].toLowerCase(),on:false});renderRules();toast(`Template added as draft: ${tp[0]}`);}});
+$('#newRuleBtn').onclick=()=>$('#modal').classList.add('show');
+$('#modalX').onclick=$('#modalCancel').onclick=()=>$('#modal').classList.remove('show');
+$('#modalSave').onclick=()=>{const n=$('#ruleName').value||'New policy';RULES.push({id:'r'+Date.now(),name:n,when:$('#ruleWhen').value,on:false});renderRules();$('#modal').classList.remove('show');toast(`Policy saved as draft: ${n}`);};
+
+const MODE={m:'chat'};
+const SUGGEST=['How much solar am I producing?','Set EV charger to 24 A','Why is Tuya rate-limited?','Create a surplus boiler rule'];
+function renderSuggest(){$('#suggest').innerHTML=SUGGEST.map(s=>`<button>${s}</button>`).join('');}
+function addMsg(role,html){const wrap=document.createElement('div');wrap.className='msg '+role;wrap.innerHTML=`<div class='av'>${role==='user'?'You':'AI'}</div><div class='bubble'>${html}</div>`;$('#chatLog').appendChild(wrap);$('#chatLog').scrollTop=$('#chatLog').scrollHeight;}
+addMsg('assistant','<b>Hi!</b> I can see 3.20 kW solar, battery at 82% and grid exporting 1.80 kW. Ask me anything, or switch to <b>Agent</b> to plan a confirmed device action.');
+renderSuggest();
+function answer(text){const lower=text.toLowerCase();if(lower.includes('24 a')){return {text:`EV charger is currently at 16 A. I can set it to <b>24 A</b> through the safety gate.`,plan:'ev-current',value:'Set32A → 24 A on EV 32A charger'};}if(lower.includes('rate')||lower.includes('tuya')||lower.includes('error')){return {text:`Tuya is returning <b>[TUYA-1199]</b> — rate limit cooldown. The hub backs off automatically (30 → 60 → 120 → 300 s); data may be briefly stale. No action needed.`};}if(lower.includes('rule')||lower.includes('boiler')){return {text:`Suggested policy: <b>when grid_power &lt; -1500 and battery_soc &gt; 70 → turn on Bojler 33</b>.`,plan:'rule',value:'Create draft policy: PV surplus to boiler'};}return {text:`Right now solar is <b>3.20 kW</b>, home load <b>1.40 kW</b>, grid export <b>1.80 kW</b> and battery <b>82%</b>. Surplus is healthy — best time for flexible loads.`};}
+function send(text){text=(text||$('#chatInput').value).trim();if(!text)return;$('#chatInput').value='';addMsg('user',text.replace(/</g,'&lt;'));setTimeout(()=>{const a=answer(text);let html=a.text;if(MODE.m==='agent'&&a.plan){html+=`<div class='plan'><b>Planned action</b><code>${a.value}</code><div class='row'><button class='btn primary sm' data-confirm='${a.value}'>Confirm &amp; run</button><button class='btn sm' data-cancel='1'>Cancel</button></div></div>`;}addMsg('assistant',html);},280);}
+$('#sendBtn').onclick=()=>send();$('#chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')send();});
+$('#suggest').onclick=e=>{const b=e.target.closest('button');if(b)send(b.textContent);};
+$('#modeSeg').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;MODE.m=b.dataset.m;$$('#modeSeg button').forEach(x=>x.classList.toggle('on',x===b));toast(MODE.m==='agent'?'Agent mode: actions require confirmation':'Chat mode: advice only');};
+document.addEventListener('click',e=>{const c=e.target.closest('[data-confirm]');if(c){c.closest('.plan').innerHTML='<b>Executed</b><code>'+c.dataset.confirm+'</code><span class=\"pill ok\">confirmed</span>';toast('Action confirmed and executed through safety gate');}if(e.target.closest('[data-cancel]')){e.target.closest('.plan').innerHTML='<b>Cancelled</b><code>No changes made</code>';toast('Action cancelled');}});
+
+const LOGS=[
+ {lvl:'warn',title:'Tuya error 1199: your requests are too frequent',raw:'[TUYA-1199] Tuya rate limit reached — too many requests. Raw: Tuya error 1199: your requests are too frequent',meta:'tuya-cloud · 16:59:02 · device=bf945111'},
+ {lvl:'info',title:'initial poll finished',raw:'initial poll finished connectors=2 measurements=62 errors=[]',meta:'solarhub · 16:58:28'},
+ {lvl:'info',title:'AI chat answered (146 chars, 0 actions)',raw:'AI chat answered (146 chars, 0 action(s)) model google/gemma-4-e4b',meta:'agent · 16:44:11'}
+];
+const EVENTS=[
+ {lvl:'warn',title:'device_refresh_error — Tuya error 1199: rate limit cooldown active, try again in 179s',meta:'22. 12. 00:59:29'},
+ {lvl:'info',title:'ai_chat — advice answered by google/gemma-4-e4b',meta:'21. 12. 22:27:59'}
+];
+const AUDIT=[
+ {lvl:'ok',title:'dry_run · Bojler 33 · switch → true',meta:'allowed by allowlist · 2 min ago'},
+ {lvl:'ok',title:'dry_run · EV 32A · Set16A → 16',meta:'allowed by allowlist · 12 min ago'},
+ {lvl:'warn',title:'rejected · Bojler 34 · switch → true',meta:'confirmation required · 1 h ago'}
+];
+let actTab='logs';
+function renderActivity(){const tabs={logs:LOGS,events:EVENTS,audit:AUDIT};const items=tabs[actTab];$('#actBody').innerHTML=items.map((x,i)=>`<div class='log-item'><svg class='ic' style='width:16px;height:16px;color:${x.lvl==='warn'?'var(--amber)':x.lvl==='ok'?'var(--green)':'var(--muted)'}'><use href='#${x.lvl==='warn'?'i-warn':'i-log'}'/></svg><div class='lm'><b>${x.title}</b><code>${x.meta}</code>${x.raw?`<button class='btn sm ghost' style='margin-top:5px' data-copy='${i}'>Copy detail</button>`:''}</div><span class='pill ${x.lvl==='warn'?'warn':x.lvl==='ok'?'ok':''}'>${x.lvl}</span></div>`).join('');}
+$('#actTabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;actTab=b.dataset.t;$$('#actTabs button').forEach(x=>x.classList.toggle('on',x===b));renderActivity();};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(b){const raw=LOGS[Number(b.dataset.copy)].raw;if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(raw).catch(()=>{});toast('Error detail copied');}});
+renderActivity();
+
+const SET_FORMS={
+ hub:`<div class='field'><label for='sName'>Hub name</label><input id='sName' value='Deye &amp; Tuya Solar Hub'></div><div class='row2'><div class='field'><label for='sHost'>Bind host</label><input id='sHost' value='127.0.0.1'></div><div class='field'><label for='sPort'>Port</label><input id='sPort' value='8787'></div></div><div class='row2'><div class='field'><label for='sPoll'>Poll interval (s)</label><input id='sPoll' value='15'></div><div class='field'><label for='sStale'>Stale after (s)</label><input id='sStale' value='900'></div></div><div class='field'><label for='sMqtt'>MQTT broker</label><input id='sMqtt' placeholder='mqtt://127.0.0.1:1883' value='mqtt://127.0.0.1:1883'><small>Optional. Publishes normalized metrics and accepts commands only if enabled.</small></div><button class='btn primary' data-save='Hub settings saved'>Save hub settings</button>`,
+ ai:`<div class='field'><label for='sUrl'>API base URL</label><input id='sUrl' value='http://127.0.0.1:1234/v1'><small>LM Studio, Ollama, or an OpenAI-compatible endpoint.</small></div><div class='row2'><div class='field'><label for='sModel'>Model</label><input id='sModel' value='google/gemma-4-e4b'></div><div class='field'><label for='sMax'>Max tokens</label><input id='sMax' value='250'></div></div><div class='field'><label for='sKey'>API key</label><input id='sKey' type='password' placeholder='•••••••• set — leave blank to keep' value=''></div><div class='check'><div>Enable AI advisor<small>Chat requires AI; deterministic agent actions still work without it</small></div><button class='sw' role='switch' aria-checked='true' aria-label='Enable AI'></button></div><button class='btn primary' data-save='AI settings saved'>Save AI settings</button>`,
+ safety:`<div class='check'><div>Dry run<small>Simulate commands without sending them</small></div><button class='sw' role='switch' aria-checked='true' aria-label='Dry run'></button></div><div class='check'><div>Allow cloud control<small>Required for Tuya commands; local writes are separate</small></div><button class='sw' role='switch' aria-checked='false' aria-label='Allow cloud control'></button></div><div class='field'><label for='sAllow'>Allowlist</label><textarea id='sAllow'>deye-main:*&#10;tuya-cloud:*</textarea><small>One pattern per line. Connector aliases and device ids are accepted.</small></div><div class='check' style='margin-bottom:10px'><div>Permanently blocked<small>grid_protection · anti_islanding · firmware_update · raw_modbus</small></div><span class='pill err'>locked</span></div><button class='btn primary' data-save='Safety settings saved'>Save safety settings</button>`,
+ credentials:`<div class='field'><label for='sTuya'>Tuya end-user API key (sk-)</label><input id='sTuya' type='password' placeholder='•••••••• set — leave blank to keep' value=''><small>Default authorization path; never printed or logged.</small></div><div class='row2'><div class='field'><label for='sDeyeUser'>Deye Cloud email</label><input id='sDeyeUser' value='radix@example.com'></div><div class='field'><label for='sDeyePass'>Deye Cloud password</label><input id='sDeyePass' type='password' value=''></div></div><div class='field'><label for='sToken'>Hub API token</label><input id='sToken' type='password' placeholder='optional — recommended if bound beyond localhost' value=''></div><button class='btn primary' data-save='Credentials saved to .env'>Save credentials</button>`
+};
+function renderSet(tab){$('#setBody').innerHTML=SET_FORMS[tab]||SET_FORMS.hub;}
+$('#setTabs').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;$$('#setTabs button').forEach(x=>x.classList.toggle('on',x===b));renderSet(b.dataset.s);};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-save]');if(b)toast(b.dataset.save);const sw=e.target.closest('.check .sw');if(sw&&sw.id!=='themeSw'&&sw.id!=='densitySw'){sw.setAttribute('aria-checked',sw.getAttribute('aria-checked')==='true'?'false':'true');}});
+renderSet('hub');
+$('#themeSw').onclick=()=>setTheme(document.documentElement.dataset.theme!=='dark');
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#modal').classList.remove('show');$('#side').classList.remove('open');$('#scrim').classList.remove('show');}});
+renderMainChart();
+</script>
+</body>
+</html>
