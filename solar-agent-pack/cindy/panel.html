@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deye &amp; Tuya Solar Hub</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 14px;
+    font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--text-primary, #1a1a1a);
+    background: var(--panel-bg, transparent);
+  }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+  h1 { font-size: 14px; font-weight: 600; margin: 0; }
+  button {
+    font: inherit;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border-default, #e4e4e0);
+    background: var(--surface, #fff);
+    color: inherit;
+    cursor: pointer;
+  }
+  button:hover { border-color: var(--text-secondary, #666); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
+  .card {
+    border: 1px solid var(--border-default, #e4e4e0);
+    border-radius: 10px;
+    padding: 10px 12px;
+    background: var(--surface, rgba(255,255,255,.6));
+    min-width: 0;
+  }
+  .label { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-secondary, #666); }
+  .value { font-size: 18px; font-weight: 600; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .unit { font-size: 12px; font-weight: 400; color: var(--text-secondary, #666); }
+  .status { margin-top: 12px; font-size: 11px; color: var(--text-secondary, #666); min-height: 18px; }
+  .status.error { color: var(--danger, #b42318); }
+  .hint { margin-top: 4px; font-size: 11px; color: var(--text-secondary, #666); }
+  .stale { outline: 1px dashed var(--warning, #b54708); }
+  .section { margin-top: 16px; }
+  .section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .section-head h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; margin: 0; color: var(--text-secondary, #666); }
+  select { font: inherit; font-size: 12px; padding: 3px 6px; border-radius: 6px; border: 1px solid var(--border-default, #e4e4e0); background: var(--surface, #fff); color: inherit; max-width: 58%; }
+  input[type="text"], input[type="number"], select { font: inherit; font-size: 11px; padding: 3px 5px; border-radius: 6px; border: 1px solid var(--border-default, #e4e4e0); background: var(--surface, #fff); color: inherit; max-width: 100%; }
+  .dp-value { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border-default, #e4e4e0); border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  th, td { text-align: left; padding: 5px 7px; border-bottom: 1px solid var(--border-default, #e4e4e0); white-space: nowrap; }
+  th { color: var(--text-secondary, #666); font-weight: 600; font-size: 10px; text-transform: uppercase; letter-spacing: .03em; }
+  tr:last-child td { border-bottom: none; }
+  .kv { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; font-size: 12px; margin-bottom: 10px; }
+  .kv .k { color: var(--text-secondary, #666); }
+  .kv .v { font-weight: 600; text-align: right; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Energy</h1>
+    <button id="refresh" type="button">Refresh</button>
+  </header>
+  <div class="grid">
+    <div class="card" id="card-pv"><div class="label">Solar</div><div class="value" id="pv">–</div></div>
+    <div class="card" id="card-grid"><div class="label">Grid</div><div class="value" id="grid">–</div></div>
+    <div class="card" id="card-load"><div class="label">Load</div><div class="value" id="load">–</div></div>
+    <div class="card" id="card-soc"><div class="label">Battery</div><div class="value" id="soc">–</div></div>
+    <div class="card" id="card-battery"><div class="label">Battery power</div><div class="value" id="battery">–</div></div>
+  </div>
+  <div class="status" id="status">Connecting…</div>
+  <div class="hint" id="hint"></div>
+  <div class="section" id="schedule-section" hidden>
+    <div class="section-head">
+      <h2 id="settings-title">Settings &amp; schedule</h2>
+      <select id="device-select" aria-label="Device"></select>
+    </div>
+    <div id="settings-body"></div>
+  </div>
+  <script src="/panel.js"></script>
+</body>
+</html>

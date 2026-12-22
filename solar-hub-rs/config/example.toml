@@ -1,0 +1,106 @@
+# Solar Hub configuration
+# Tip: run `solarhub setup` for an interactive menu that writes this file and
+# the .env file (credentials) for you.
+# Secrets can be referenced as ${ENV_VAR} and are expanded at load time.
+
+[hub]
+host = "127.0.0.1"
+port = 8787
+api_token = "${SOLARHUB_API_TOKEN}"
+poll_interval_secs = 15
+log_level = "info"
+stale_after_secs = 300
+watch_config = true      # hot-reload config.toml / .env (connectors, rules, safety)
+
+[network]
+subnet = ""              # empty = local /24
+scan_ports = [502, 8899, 6668, 80, 443]
+scan_timeout_ms = 400
+tuya_discovery = true
+
+[safety]
+control_enabled = false  # master switch: false = dry run everywhere
+dry_run = true
+allowlist = []           # e.g. ["bojler-1:switch", "deye-main:battery_max_charge_current"]
+max_commands_per_minute = 10
+require_confirmation = true
+allow_cloud_control = false   # cloud order control needs this too (delayed data)
+
+[storage]
+db_path = ""             # empty = next to this file
+retention_days = 365
+
+# --- Optional AI advisor (OpenAI-compatible endpoint) ------------------------
+#[ai]
+#enabled = false
+#base_url = "http://127.0.0.1:1234/v1"   # LM Studio; Ollama: http://127.0.0.1:11434/v1
+#model = "local-model"
+#api_key = "${LLM_API_KEY}"               # empty for local models
+#timeout_secs = 60
+
+# --- Devices ---------------------------------------------------------------
+#[[devices]]
+#id = "deye-main"
+#name = "Deye inverter"
+#kind = "deye_modbus"
+#host = "192.168.1.50"
+#port = 502
+#slave_id = 1
+#model = "SG05LP3"
+
+# Local first, cloud as fallback for the SAME logical device:
+#[[devices]]
+#id = "deye-main"
+#name = "Deye inverter"
+#kind = "deye_hybrid"
+#[devices.local]
+#kind = "deye_modbus"          # or deye_solarman (8899) / deye_serial (RS485)
+#host = "192.168.1.50"
+#port = 502
+#slave_id = 1
+#model = "SG05LP3"
+#[devices.cloud]
+#kind = "deye_cloud"
+#app_id = "${DEYE_APP_ID}"
+#app_secret = "${DEYE_APP_SECRET}"
+#email = "${DEYE_EMAIL}"
+#password = "${DEYE_PASSWORD}"
+#region = "eu"                # eu / us (am) / india
+#device_sn = ""                # blank = first device on the account
+#company_id = ""               # only for business-member accounts
+
+#[[devices]]
+#id = "tuya-cloud"
+#name = "Tuya account"
+#kind = "tuya_cloud"
+# Either the end-user key from the Tuya app:
+#api_key = "${TUYA_API_KEY}"
+# ... or an IoT platform app:
+#access_id = "${TUYA_ACCESS_ID}"
+#access_secret = "${TUYA_ACCESS_SECRET}"
+#uid = "${TUYA_UID}"
+#region = "eu"
+
+#[[devices]]
+#id = "bojler-1"
+#name = "Boiler"
+#kind = "tuya_local"
+#host = "192.168.1.21"
+#device_id = "bf..."
+#local_key = "${BOJLER_LOCAL_KEY}"
+#version = "3.3"
+
+# --- Rules -----------------------------------------------------------------
+#[[rules]]
+#id = "surplus-to-boiler"
+#name = "Use PV surplus for the boiler"
+#enabled = false
+#dry_run = true
+#when = "grid_power < -1500 AND battery_soc > 70"
+#for_seconds = 60
+#cooldown_seconds = 300
+#[rules.action]
+#type = "command"
+#device = "bojler-1"
+#command = "switch"
+#value = true

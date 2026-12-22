@@ -1,0 +1,30 @@
+[package]
+name = "solar-connectors"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+description = "Deye inverter (Modbus/RTU/Solarman/Cloud), Tuya smart devices (cloud/LAN), Shelly, HTTP, MQTT connectors"
+
+[dependencies]
+solar-core.workspace = true
+tokio.workspace = true
+async-trait.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+hmac.workspace = true
+sha2.workspace = true
+md-5.workspace = true
+aes.workspace = true
+cipher.workspace = true
+hex.workspace = true
+rand.workspace = true
+base64.workspace = true
+crc32fast.workspace = true
+serialport.workspace = true
+rumqttc.workspace = true
+tracing.workspace = true
+chrono.workspace = true

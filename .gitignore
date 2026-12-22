@@ -1,0 +1,71 @@
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+*~
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+.coverage.*
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# --- Node ---
+node_modules/
+.npm/
+.eslintcache
+
+# --- Rust ---
+target/
+
+# --- secrets / local state ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+credentials.json
+secrets.json
+*.bak
+*.orig
+
+# --- logs / runtime data ---
+*.log
+logs/
+*.db
+*.sqlite
+*.sqlite3
+
+# --- agent / tool state ---
+.desloppify/
+.superpowers/
+scorecard.png
+
+# nested Git repositories (own history)
+local-energy-hub
+# --- packaged artifacts / AI model files ---
+*.cindy
+*.gguf
+*.safetensors
+*.onnx
+*.pt
+*.pth
+.cache/

@@ -1,0 +1,34 @@
+[package]
+name = "solar-hub"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+description = "Deye & Tuya Solar Hub binary: CLI, service, REST/WS API, OpenAI endpoint, MCP, safety gate"
+
+[[bin]]
+name = "solarhub"
+path = "src/main.rs"
+
+[dependencies]
+solar-core.workspace = true
+solar-connectors.workspace = true
+tokio.workspace = true
+axum.workspace = true
+tower-http.workspace = true
+clap.workspace = true
+dotenvy.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+anyhow.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+chrono.workspace = true
+futures-util.workspace = true
+rusqlite.workspace = true
+reqwest.workspace = true
+sha2.workspace = true
+rand.workspace = true
+hex.workspace = true

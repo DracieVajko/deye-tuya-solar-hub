@@ -1,0 +1,4 @@
+# ~/.codex/config.toml
+[mcp_servers.solarhub]
+command = "solarhub"
+args = ["mcp"]

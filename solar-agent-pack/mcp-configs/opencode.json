@@ -1,0 +1,14 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "solarhub": {
+        "type": "local",
+        "command": [
+          "solarhub",
+          "mcp"
+        ]
+      }
+    }
+  }
+}

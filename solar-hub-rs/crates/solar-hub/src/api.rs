@@ -1,0 +1,1423 @@
+//! REST + WebSocket API.
+
+use crate::agent;
+use crate::ai::AiClient;
+use crate::engine::HubRuntime;
+use crate::mcp::McpServer;
+use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
+use axum::extract::{Path, Query, Request, State};
+use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
+use axum::middleware::Next;
+use axum::response::{IntoResponse, Response};
+use axum::routing::{get, post};
+use axum::{Json, Router, middleware};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use solar_connectors::discovery;
+use solar_core::model::CommandRequest;
+use std::sync::Arc;
+
+pub type AppState = Arc<HubRuntime>;
+
+pub struct ApiError {
+    status: StatusCode,
+    message: String,
+}
+
+impl ApiError {
+    pub fn bad_request(message: impl Into<String>) -> Self {
+        Self {
+            status: StatusCode::BAD_REQUEST,
+            message: message.into(),
+        }
+    }
+    pub fn not_found(message: impl Into<String>) -> Self {
+        Self {
+            status: StatusCode::NOT_FOUND,
+            message: message.into(),
+        }
+    }
+    pub fn internal(message: impl Into<String>) -> Self {
+        Self {
+            status: StatusCode::INTERNAL_SERVER_ERROR,
+            message: message.into(),
+        }
+    }
+}
+
+impl IntoResponse for ApiError {
+    fn into_response(self) -> Response {
+        (self.status, Json(json!({"error": self.message}))).into_response()
+    }
+}
+
+impl From<String> for ApiError {
+    fn from(value: String) -> Self {
+        ApiError::bad_request(value)
+    }
+}
+
+pub fn router(runtime: AppState) -> Router {
+    let state = runtime.clone();
+    Router::new()
+        .route("/", get(dashboard))
+        .route("/openapi.json", get(openapi_spec))
+        .route("/api/v1/openapi.json", get(openapi_spec))
+        .route("/api/v1/healthz", get(healthz))
+        .route("/api/v1/meta", get(meta))
+        .route("/api/v1/devices", get(list_devices))
+        .route("/api/v1/devices/{id}", get(get_device))
+        .route("/api/v1/devices/{id}/telemetry", get(telemetry))
+        .route("/api/v1/devices/{id}/command", post(command))
+        .route("/api/v1/devices/{id}/query", post(device_query))
+        .route("/api/v1/devices/{id}/settings", get(device_settings))
+        .route("/api/v1/devices/{id}/role", axum::routing::put(set_device_role))
+        .route("/api/v1/devices/{id}/room", axum::routing::put(set_device_room))
+        .route("/api/v1/energy/overview", get(overview))
+        .route("/api/v1/energy/history", get(history))
+        .route("/api/v1/energy/report", get(energy_report))
+        .route("/api/v1/logs", get(logs))
+        .route("/api/v1/sources/health", get(sources_health))
+        .route("/api/v1/rules", get(list_rules).post(save_rule))
+        .route("/api/v1/rules/{id}/enable", post(enable_rule))
+        .route("/api/v1/rules/{id}", axum::routing::delete(delete_rule))
+        .route("/api/v1/audit/commands", get(audit_commands))
+        .route("/api/v1/events", get(list_events))
+        .route("/api/v1/scan", post(scan))
+        .route("/api/v1/ai/status", get(ai_status))
+        .route("/api/v1/ai/models", get(ai_models))
+        .route("/v1/models", get(openai_models))
+        .route("/v1/chat/completions", post(openai_chat))
+        .route("/api/v1/update/check", get(update_check))
+        .route("/api/v1/update/apply", post(update_apply))
+        .route("/api/v1/config", get(config_get))
+        .route("/api/v1/config/hub", axum::routing::put(config_hub))
+        .route("/api/v1/config/mqtt", axum::routing::put(config_mqtt))
+        .route("/api/v1/config/ai", axum::routing::put(config_ai))
+        .route("/api/v1/config/safety", axum::routing::put(config_safety))
+        .route("/api/v1/config/credentials", axum::routing::put(config_credentials))
+        .route("/api/v1/ai/ask", post(ai_ask))
+        .route("/api/v1/ai/chat", post(ai_chat))
+        .route("/api/v1/ai/skills", get(ai_skills))
+        .route("/mcp", post(mcp_http))
+        .route("/api/v1/tuya/discover", get(tuya_discover))
+        .route("/api/v1/ws/telemetry", get(ws_telemetry))
+        .with_state(state)
+        .layer(middleware::from_fn_with_state(runtime, auth))
+        .layer(middleware::from_fn(security_headers))
+}
+
+/// Baseline hardening headers for the dashboard and API. The UI is a single
+/// self-contained HTML file, so inline script/style stays allowed while all
+/// network and framing origins are restricted to the hub itself.
+async fn security_headers(request: Request, next: Next) -> Response {
+    let mut response = next.run(request).await;
+    let headers = response.headers_mut();
+    let static_headers = [
+        ("x-content-type-options", "nosniff"),
+        ("x-frame-options", "DENY"),
+        ("referrer-policy", "no-referrer"),
+        ("permissions-policy", "camera=(), microphone=(), geolocation=()"),
+        (
+            "content-security-policy",
+            "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws: wss:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+        ),
+    ];
+    for (name, value) in static_headers {
+        headers.insert(
+            axum::http::HeaderName::from_static(name),
+            HeaderValue::from_static(value),
+        );
+    }
+    response
+}
+
+async fn auth(State(runtime): State<AppState>, request: Request, next: Next) -> Response {
+    let config = runtime.config_snapshot().await;
+    let token = config.hub.api_token.trim();
+    let path = request.uri().path();
+    // The dashboard shell is public HTML; its data calls still need the token.
+    if token.is_empty()
+        || path == "/api/v1/healthz"
+        || path == "/"
+        || path == "/openapi.json"
+        || path == "/api/v1/openapi.json"
+    {
+        return next.run(request).await;
+    }
+    let expected = format!("Bearer {token}");
+    let provided = request
+        .headers()
+        .get(header::AUTHORIZATION)
+        .and_then(|value| value.to_str().ok())
+        .unwrap_or_default();
+    if provided == expected {
+        next.run(request).await
+    } else {
+        (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({"error": "missing or invalid bearer token"})),
+        )
+            .into_response()
+    }
+}
+
+async fn dashboard() -> axum::response::Html<&'static str> {
+    axum::response::Html(include_str!("web/index.html"))
+}
+
+async fn openapi_spec() -> impl IntoResponse {
+    (
+        [(header::CONTENT_TYPE, "application/json; charset=utf-8")],
+        include_str!("../openapi.json"),
+    )
+}
+
+async fn healthz(State(runtime): State<AppState>) -> Json<Value> {
+    let config = runtime.config_snapshot().await;
+    let registry = runtime.registry_snapshot().await;
+    Json(json!({
+        "status": "ok",
+        "version": env!("CARGO_PKG_VERSION"),
+        "uptime_seconds": (chrono::Utc::now() - runtime.started_at).num_seconds(),
+        "started_at": runtime.started_at,
+        "connectors": registry.connectors.len(),
+        "devices": runtime.devices.read().await.len(),
+        "poll_interval_secs": config.hub.poll_interval_secs,
+        "ai_enabled": config.ai.enabled,
+        "watch_config": config.hub.watch_config,
+    }))
+}
+
+async fn meta(State(runtime): State<AppState>) -> Json<Value> {
+    let config = runtime.config_snapshot().await;
+    let mut roles = vec![
+        json!({"id": "inverter", "label": "Inverter / hybrid", "category": "source"}),
+        json!({"id": "battery", "label": "Battery / storage", "category": "source"}),
+        json!({"id": "meter", "label": "Energy meter", "category": "sensor"}),
+        json!({"id": "sensor", "label": "Sensor", "category": "sensor"}),
+        json!({"id": "ev_charger", "label": "EV charger", "category": "load"}),
+        json!({"id": "smart_plug", "label": "Smart plug", "category": "load"}),
+        json!({"id": "boiler", "label": "Boiler / water heater", "category": "load"}),
+        json!({"id": "heat_pump", "label": "Heat pump", "category": "load"}),
+        json!({"id": "pool_pump", "label": "Pool pump", "category": "load"}),
+        json!({"id": "irrigation", "label": "Irrigation / pump", "category": "load"}),
+        json!({"id": "lighting", "label": "Lighting", "category": "load"}),
+        json!({"id": "air_conditioner", "label": "Air conditioner", "category": "load"}),
+        json!({"id": "appliance", "label": "Appliance", "category": "load"}),
+        json!({"id": "water_heater", "label": "Water heater", "category": "load"}),
+        json!({"id": "washing_machine", "label": "Washing machine", "category": "load"}),
+        json!({"id": "dishwasher", "label": "Dishwasher", "category": "load"}),
+        json!({"id": "refrigerator", "label": "Refrigerator / freezer", "category": "load"}),
+        json!({"id": "dehumidifier", "label": "Dehumidifier", "category": "load"}),
+        json!({"id": "camera", "label": "Camera", "category": "sensor"}),
+        json!({"id": "gateway", "label": "Gateway / network", "category": "other"}),
+        json!({"id": "other", "label": "Other", "category": "other"}),
+    ];
+    let mut seen: std::collections::BTreeSet<String> = roles
+        .iter()
+        .filter_map(|r| r.get("id").and_then(Value::as_str).map(str::to_string))
+        .collect();
+    for device in runtime.devices_snapshot().await {
+        if let Some(role) = device.role
+            && seen.insert(role.clone())
+        {
+            roles.push(json!({"id": role, "label": role, "category": "custom"}));
+        }
+    }
+    Json(json!({
+        "name": "Deye & Tuya Solar Hub",
+        "version": env!("CARGO_PKG_VERSION"),
+        "roles": roles,
+        "metrics": [
+            {"id": "pv_power", "label": "Solar production", "unit": "W"},
+            {"id": "pv1_power", "label": "PV string 1", "unit": "W"},
+            {"id": "pv2_power", "label": "PV string 2", "unit": "W"},
+            {"id": "battery_soc", "label": "Battery SOC", "unit": "%"},
+            {"id": "battery_power", "label": "Battery power (+charge / -discharge)", "unit": "W"},
+            {"id": "battery_voltage", "label": "Battery voltage", "unit": "V"},
+            {"id": "grid_power", "label": "Grid power (+import / -export)", "unit": "W"},
+            {"id": "load_power", "label": "Home load", "unit": "W"},
+            {"id": "inverter_temperature", "label": "Inverter temperature", "unit": "°C"},
+            {"id": "energy_production_today", "label": "Production today", "unit": "kWh"},
+            {"id": "energy_consumption_today", "label": "Consumption today", "unit": "kWh"},
+            {"id": "energy_grid_import_today", "label": "Grid import today", "unit": "kWh"},
+            {"id": "energy_grid_export_today", "label": "Grid export today", "unit": "kWh"}
+        ],
+        "commands": [
+            "switch", "switch_1", "switch_2", "switch_led",
+            "battery_max_charge_current", "battery_max_discharge_current",
+            "work_mode", "energy_pattern", "solar_sell", "grid_charge_enabled", "grid_charge_current"
+        ],
+        "hub": {"host": config.hub.host, "port": config.hub.port},
+    }))
+}
+
+async fn list_devices(State(runtime): State<AppState>) -> Json<Value> {
+    let devices = runtime.devices_snapshot().await;
+    Json(json!(devices))
+}
+
+#[derive(Debug, Deserialize)]
+struct DeviceRoleBody {
+    #[serde(default)]
+    role: Option<String>,
+}
+
+async fn set_device_role(
+    State(runtime): State<AppState>,
+    Path(id): Path<String>,
+    Json(body): Json<DeviceRoleBody>,
+) -> Result<Json<Value>, ApiError> {
+    let device = runtime
+        .set_device_role(&id, body.role)
+        .await
+        .map_err(ApiError::bad_request)?;
+    Ok(Json(json!({"device": device, "role": device.role})))
+}
+
+#[derive(Debug, Deserialize)]
+struct DeviceRoomBody {
+    #[serde(default)]
+    room: Option<String>,
+}
+
+async fn set_device_room(
+    State(runtime): State<AppState>,
+    Path(id): Path<String>,
+    Json(body): Json<DeviceRoomBody>,
+) -> Result<Json<Value>, ApiError> {
+    let device = runtime
+        .set_device_room(&id, body.room)
+        .await
+        .map_err(ApiError::bad_request)?;
+    Ok(Json(json!({"device": device, "room": device.room})))
+}
+
+async fn get_device(
+    State(runtime): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Json<Value>, ApiError> {
+    let devices = runtime.devices.read().await;
+    let device = devices
+        .get(&id)
+        .ok_or_else(|| ApiError::not_found(format!("device '{id}' not found")))?;
+    let telemetry = runtime.store.latest_for_device(&id).unwrap_or_default();
+    Ok(Json(json!({"device": device, "telemetry": telemetry})))
+}
+
+async fn telemetry(
+    State(runtime): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Json<Value>, ApiError> {
+    let readings = runtime
+        .store
+        .latest_for_device(&id)
+        .map_err(|e| ApiError::internal(e.to_string()))?;
+    Ok(Json(json!({"device_id": id, "readings": readings})))
+}
+
+async fn overview(State(runtime): State<AppState>) -> Json<Value> {
+    Json(json!(runtime.overview().await))
+}
+
+#[derive(Debug, Deserialize)]
+struct HistoryQuery {
+    metric: String,
+    #[serde(default)]
+    device_id: Option<String>,
+    #[serde(default = "default_hours")]
+    hours: i64,
+    #[serde(default = "default_limit")]
+    limit: u32,
+}
+
+fn default_hours() -> i64 {
+    24
+}
+fn default_limit() -> u32 {
+    5000
+}
+
+async fn history(
+    State(runtime): State<AppState>,
+    Query(query): Query<HistoryQuery>,
+) -> Result<Json<Value>, ApiError> {
+    if query.hours <= 0 || query.hours > 24 * 365 {
+        return Err(ApiError::bad_request("hours must be 1..8760"));
+    }
+    let from = chrono::Utc::now() - chrono::Duration::hours(query.hours);
+    let points = runtime
+        .store
+        .history(
+            query.device_id.as_deref(),
+            &query.metric,
+            Some(from),
+            None,
+            query.limit.clamp(1, 50_000),
+        )
+        .map_err(|e| ApiError::internal(e.to_string()))?;
+    Ok(Json(json!({
+        "metric": query.metric,
+        "device_id": query.device_id,
+        "from": from,
+        "points": points,
+    })))
+}
+
+#[derive(Debug, Deserialize)]
+struct ReportQuery {
+    #[serde(default = "default_hours")]
+    hours: i64,
+    #[serde(default)]
+    metrics: Option<String>,
+    #[serde(default)]
+    device_id: Option<String>,
+}
+
+const REPORT_METRICS: &[&str] = &[
+    "pv_power",
+    "load_power",
+    "grid_power",
+    "battery_soc",
+    "battery_power",
+    "energy_production_today",
+    "energy_consumption_today",
+    "energy_grid_import_today",
+    "energy_grid_export_today",
+];
+
+fn downsample_history(points: &[solar_core::store::HistoryPoint], max_points: usize) -> Vec<Value> {
+    if points.len() <= max_points || max_points == 0 {
+        return points
+            .iter()
+            .map(|p| json!({"ts": p.ts, "value": p.value}))
+            .collect();
+    }
+    let bucket = (points.len() as f64 / max_points as f64).ceil() as usize;
+    let mut out = Vec::with_capacity(max_points + 1);
+    for chunk in points.chunks(bucket) {
+        let Some(last) = chunk.last() else { continue };
+        let sum: f64 = chunk.iter().map(|p| p.value).sum();
+        out.push(json!({
+            "ts": last.ts,
+            "value": sum / chunk.len() as f64,
+            "samples": chunk.len(),
+        }));
+    }
+    out
+}
+
+async fn energy_report(
+    State(runtime): State<AppState>,
+    Query(query): Query<ReportQuery>,
+) -> Result<Json<Value>, ApiError> {
+    if query.hours <= 0 || query.hours > 24 * 365 {
+        return Err(ApiError::bad_request("hours must be 1..8760"));
+    }
+    let requested: Vec<String> = query
+        .metrics
+        .as_deref()
+        .map(|list| {
+            list.split(',')
+                .map(|m| m.trim().to_string())
+                .filter(|m| !m.is_empty())
+                .take(12)
+                .collect()
+        })
+        .filter(|list: &Vec<String>| !list.is_empty())
+        .unwrap_or_else(|| REPORT_METRICS.iter().map(|m| m.to_string()).collect());
+    let from = chrono::Utc::now() - chrono::Duration::hours(query.hours);
+    let mut series = serde_json::Map::new();
+    let mut stats = serde_json::Map::new();
+    for metric in &requested {
+        let points = runtime
+            .store
+            .history(
+                query.device_id.as_deref(),
+                metric,
+                Some(from),
+                None,
+                50_000,
+            )
+            .map_err(|e| ApiError::internal(e.to_string()))?;
+        let latest = points.last().map(|p| p.value);
+        let min = points.iter().map(|p| p.value).fold(None, |acc: Option<f64>, v| {
+            Some(acc.map_or(v, |a| a.min(v)))
+        });
+        let max = points.iter().map(|p| p.value).fold(None, |acc: Option<f64>, v| {
+            Some(acc.map_or(v, |a| a.max(v)))
+        });
+        let avg = if points.is_empty() {
+            None
+        } else {
+            Some(points.iter().map(|p| p.value).sum::<f64>() / points.len() as f64)
+        };
+        stats.insert(
+            metric.clone(),
+            json!({
+                "count": points.len(),
+                "min": min,
+                "max": max,
+                "avg": avg,
+                "latest": latest,
+            }),
+        );
+        series.insert(metric.clone(), json!(downsample_history(&points, 360)));
+    }
+    let overview = runtime.overview().await;
+    Ok(Json(json!({
+        "from": from,
+        "hours": query.hours,
+        "metrics": requested,
+        "series": series,
+        "stats": stats,
+        "values": overview.values,
+        "updated_at": overview.updated_at,
+    })))
+}
+
+#[derive(Debug, Deserialize)]
+struct LogsQuery {
+    #[serde(default = "default_log_limit")]
+    limit: usize,
+    #[serde(default)]
+    level: Option<String>,
+    #[serde(default)]
+    q: Option<String>,
+}
+fn default_log_limit() -> usize {
+    200
+}
+
+async fn logs(Query(query): Query<LogsQuery>) -> Json<Value> {
+    let entries = crate::logs::snapshot(query.limit, query.level.as_deref(), query.q.as_deref());
+    Json(json!({
+        "entries": entries,
+        "count": entries.len(),
+    }))
+}
+
+async fn sources_health(State(runtime): State<AppState>) -> Json<Value> {
+    let health = runtime.health_snapshot().await;
+    let registry = runtime.registry_snapshot().await;
+    let entries: Vec<Value> = registry
+        .connectors
+        .iter()
+        .map(|connector| {
+            let h = health.get(connector.id());
+            json!({
+                "id": connector.id(),
+                "name": connector.name(),
+                "kind": connector.kind(),
+                "source": connector.source().as_str(),
+                "health": h,
+            })
+        })
+        .collect();
+    Json(json!({"sources": entries}))
+}
+
+async fn list_rules(State(runtime): State<AppState>) -> Json<Value> {
+    Json(json!(runtime.rules_snapshot().await))
+}
+
+async fn save_rule(
+    State(runtime): State<AppState>,
+    Json(rule): Json<solar_core::config::RuleConfig>,
+) -> Result<Json<Value>, ApiError> {
+    match runtime.save_rule(rule).await {
+        Ok(rules) => Ok(Json(json!({"rules": rules}))),
+        Err(message) => Err(ApiError::bad_request(message)),
+    }
+}
+
+async fn delete_rule(
+    State(runtime): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Json<Value>, ApiError> {
+    let before = runtime.rules_snapshot().await.len();
+    let rules = runtime.delete_rule(&id).await?;
+    if rules.len() == before {
+        return Err(ApiError::not_found(format!("rule '{id}' not found")));
+    }
+    Ok(Json(json!({"deleted": id, "rules": rules})))
+}
+
+#[derive(Debug, Deserialize)]
+struct EnableRuleBody {
+    enabled: bool,
+}
+
+async fn enable_rule(
+    State(runtime): State<AppState>,
+    Path(id): Path<String>,
+    Json(body): Json<EnableRuleBody>,
+) -> Result<Json<Value>, ApiError> {
+    if runtime.set_rule_enabled(&id, body.enabled).await {
+        Ok(Json(json!({"rule": id, "enabled": body.enabled})))
+    } else {
+        Err(ApiError::not_found(format!("rule '{id}' not found")))
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct CommandBody {
+    command: String,
+    #[serde(default)]
+    params: Value,
+    #[serde(default)]
+    confirm: bool,
+    #[serde(default)]
+    requested_by: Option<String>,
+    #[serde(default)]
+    idempotency_key: Option<String>,
+}
+
+async fn command(
+    State(runtime): State<AppState>,
+    Path(id): Path<String>,
+    Json(body): Json<CommandBody>,
+) -> Result<Json<Value>, ApiError> {
+    let request = CommandRequest {
+        device_id: id,
+        command: body.command,
+        params: body.params,
+        requested_by: body.requested_by.or_else(|| Some("api".into())),
+        confirm: body.confirm,
+        idempotency_key: body.idempotency_key,
+    };
+    let result = runtime.execute_command(request).await?;
+    Ok(Json(json!(result)))
+}
+
+#[derive(Debug, Deserialize)]
+struct DeviceQueryBody {
+    action: String,
+    #[serde(default)]
+    params: Value,
+}
+
+async fn device_settings(
+    State(runtime): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Json<Value>, ApiError> {
+    let owner = {
+        let owners = runtime.device_owner.read().await;
+        owners.get(&id).cloned()
+    };
+    let registry = runtime.registry_snapshot().await;
+    let connector = match owner {
+        Some(owner) => registry.find(&owner),
+        None => registry.find(&id),
+    }
+    .ok_or_else(|| ApiError::not_found(format!("device '{id}' not found")))?;
+    let result = connector
+        .settings(&id)
+        .await
+        .map_err(|e| ApiError::bad_request(e.to_string()))?;
+    Ok(Json(result))
+}
+
+async fn device_query(
+    State(runtime): State<AppState>,
+    Path(id): Path<String>,
+    Json(body): Json<DeviceQueryBody>,
+) -> Result<Json<Value>, ApiError> {
+    let owner = {
+        let owners = runtime.device_owner.read().await;
+        owners.get(&id).cloned()
+    };
+    let registry = runtime.registry_snapshot().await;
+    let connector = match owner {
+        Some(owner) => registry.find(&owner),
+        None => registry.find(&id),
+    }
+    .ok_or_else(|| ApiError::not_found(format!("device '{id}' not found")))?;
+    let result = connector
+        .query(&id, &body.action, body.params)
+        .await
+        .map_err(|e| ApiError::bad_request(e.to_string()))?;
+    Ok(Json(json!({"device_id": id, "action": body.action, "result": result})))
+}
+
+#[derive(Debug, Deserialize)]
+struct AuditQuery {
+    #[serde(default = "default_limit")]
+    limit: u32,
+}
+
+async fn audit_commands(
+    State(runtime): State<AppState>,
+    Query(query): Query<AuditQuery>,
+) -> Result<Json<Value>, ApiError> {
+    let records = runtime
+        .store
+        .list_commands(query.limit.clamp(1, 1000))
+        .map_err(|e| ApiError::internal(e.to_string()))?;
+    Ok(Json(json!(records)))
+}
+
+async fn list_events(
+    State(runtime): State<AppState>,
+    Query(query): Query<AuditQuery>,
+) -> Result<Json<Value>, ApiError> {
+    let records = runtime
+        .store
+        .list_events(query.limit.clamp(1, 1000))
+        .map_err(|e| ApiError::internal(e.to_string()))?;
+    Ok(Json(json!(records)))
+}
+
+#[derive(Debug, Deserialize, Default)]
+struct ScanBody {
+    #[serde(default)]
+    subnet: Option<String>,
+    #[serde(default)]
+    ports: Option<Vec<u16>>,
+}
+
+async fn scan(
+    State(runtime): State<AppState>,
+    Json(body): Json<ScanBody>,
+) -> Result<Json<Value>, ApiError> {
+    let config = runtime.config_snapshot().await;
+    let subnet = match body.subnet.or_else(|| {
+        let configured = config.network.subnet.clone();
+        if configured.is_empty() {
+            None
+        } else {
+            Some(configured)
+        }
+    }) {
+        Some(subnet) => subnet,
+        None => discovery::local_subnet()
+            .await
+            .ok_or_else(|| ApiError::bad_request("cannot detect local subnet; pass one"))?,
+    };
+    let ports = body
+        .ports
+        .unwrap_or_else(|| config.network.scan_ports.clone());
+    let report = discovery::scan(
+        &subnet,
+        &ports,
+        std::time::Duration::from_millis(config.network.scan_timeout_ms),
+        128,
+        config.network.tuya_discovery,
+    )
+    .await
+    .map_err(ApiError::bad_request)?;
+    Ok(Json(json!(report)))
+}
+
+#[derive(Debug, Deserialize)]
+struct TuyaQuery {
+    #[serde(default = "default_tuya_seconds")]
+    seconds: u64,
+}
+fn default_tuya_seconds() -> u64 {
+    5
+}
+
+async fn tuya_discover(
+    Query(query): Query<TuyaQuery>,
+) -> Result<Json<Value>, ApiError> {
+    let found = solar_connectors::tuya::discover_tuya(std::time::Duration::from_secs(
+        query.seconds.clamp(1, 30),
+    ))
+    .await
+    .map_err(|e| ApiError::internal(e.to_string()))?;
+    Ok(Json(json!(found)))
+}
+
+async fn update_check() -> Json<Value> {
+    let current = crate::update::current_version();
+    let can_apply = crate::update::can_self_update();
+    match crate::update::check_latest(None, None).await {
+        Ok(release) => {
+            let asset = crate::update::platform_asset_name();
+            let asset_available = asset
+                .as_ref()
+                .map(|name| release.assets.contains_key(name))
+                .unwrap_or(false);
+            Json(json!({
+                "current_version": current,
+                "latest_version": release.version,
+                "latest_tag": release.tag,
+                "update_available": crate::update::is_newer(&release.version, current),
+                "release_url": release.html_url,
+                "notes": release.notes,
+                "asset": asset,
+                "asset_available": asset_available,
+                "can_apply": can_apply,
+                "releases_url": crate::update::RELEASES_URL,
+            }))
+        }
+        Err(error) => Json(json!({
+            "current_version": current,
+            "error": error.to_string(),
+            "can_apply": can_apply,
+            "releases_url": crate::update::RELEASES_URL,
+        })),
+    }
+}
+
+async fn update_apply() -> Result<Json<Value>, ApiError> {
+    if !crate::update::can_self_update() {
+        return Err(ApiError::bad_request(
+            "Automatic in-app update is not available for this installation (binary directory is not writable). Run `sudo solarhub update` on Linux/Raspberry Pi, or `solarhub update` in a terminal.",
+        ));
+    }
+    let exe = std::env::current_exe().map_err(|e| ApiError::internal(e.to_string()))?;
+    std::process::Command::new(exe)
+        .args(["update", "--yes"])
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .map_err(|e| ApiError::internal(format!("cannot start updater: {e}")))?;
+    Ok(Json(json!({
+        "started": true,
+        "message": "Update started. The hub will restart automatically; this page will reconnect.",
+    })))
+}
+
+async fn config_get(State(runtime): State<AppState>) -> Json<Value> {
+    Json(crate::config_api::get_settings(&runtime).await)
+}
+
+async fn config_hub(
+    State(runtime): State<AppState>,
+    Json(body): Json<Value>,
+) -> Result<Json<Value>, ApiError> {
+    crate::config_api::update_hub(&runtime, &body)
+        .await
+        .map(Json)
+        .map_err(ApiError::bad_request)
+}
+
+async fn config_mqtt(
+    State(runtime): State<AppState>,
+    Json(body): Json<Value>,
+) -> Result<Json<Value>, ApiError> {
+    crate::config_api::update_mqtt(&runtime, &body)
+        .await
+        .map(Json)
+        .map_err(ApiError::bad_request)
+}
+
+async fn config_ai(
+    State(runtime): State<AppState>,
+    Json(body): Json<Value>,
+) -> Result<Json<Value>, ApiError> {
+    crate::config_api::update_ai(&runtime, &body)
+        .await
+        .map(Json)
+        .map_err(ApiError::bad_request)
+}
+
+async fn config_safety(
+    State(runtime): State<AppState>,
+    Json(body): Json<Value>,
+) -> Result<Json<Value>, ApiError> {
+    crate::config_api::update_safety(&runtime, &body)
+        .await
+        .map(Json)
+        .map_err(ApiError::bad_request)
+}
+
+async fn config_credentials(
+    State(runtime): State<AppState>,
+    Json(body): Json<Value>,
+) -> Result<Json<Value>, ApiError> {
+    crate::config_api::update_credentials(&runtime, &body)
+        .await
+        .map(Json)
+        .map_err(ApiError::bad_request)
+}
+
+async fn ai_status(State(runtime): State<AppState>) -> Json<Value> {
+    let config = runtime.config_snapshot().await;
+    Json(json!({
+        "enabled": config.ai.enabled,
+        "base_url": config.ai.base_url,
+        "model": config.ai.model,
+        "reasoning_effort": config.ai.reasoning_effort,
+        "timeout_secs": config.ai.timeout_secs,
+        "api_key_set": !config.ai.api_key.trim().is_empty(),
+    }))
+}
+
+async fn ai_models(State(runtime): State<AppState>) -> Json<Value> {
+    let config = runtime.config_snapshot().await;
+    let current = config.ai.model.clone();
+    let base_url = config.ai.base_url.clone();
+    let client = AiClient::new(config.ai.clone());
+    match client.list_models().await {
+        Ok(models) => Json(json!({
+            "base_url": base_url,
+            "current_model": current,
+            "models": models,
+        })),
+        Err(error) => Json(json!({
+            "base_url": base_url,
+            "current_model": current,
+            "models": [],
+            "error": error,
+        })),
+    }
+}
+
+fn openai_error(status: StatusCode, message: impl Into<String>, code: &str) -> Response {
+    (
+        status,
+        Json(json!({
+            "error": {
+                "message": message.into(),
+                "type": "invalid_request_error",
+                "param": null,
+                "code": code,
+            }
+        })),
+    )
+        .into_response()
+}
+
+async fn openai_models(State(runtime): State<AppState>) -> Json<Value> {
+    let config = runtime.config_snapshot().await;
+    let created = chrono::Utc::now().timestamp();
+    let mut data = vec![json!({
+        "id": "solar-energy-advisor",
+        "object": "model",
+        "created": created,
+        "owned_by": "solarhub",
+    })];
+    let model = config.ai.model.trim();
+    if !model.is_empty() && model != "solar-energy-advisor" {
+        data.push(json!({
+            "id": model,
+            "object": "model",
+            "created": created,
+            "owned_by": "solarhub",
+        }));
+    }
+    Json(json!({"object": "list", "data": data}))
+}
+
+#[derive(Debug, Deserialize)]
+struct OpenAiMessage {
+    #[serde(default)]
+    role: String,
+    #[serde(default)]
+    content: Value,
+}
+
+#[derive(Debug, Deserialize)]
+struct OpenAiChatRequest {
+    #[serde(default)]
+    model: Option<String>,
+    #[serde(default)]
+    messages: Vec<OpenAiMessage>,
+    #[serde(default)]
+    stream: Option<bool>,
+}
+
+fn openai_message_text(content: &Value) -> String {
+    match content {
+        Value::String(text) => text.clone(),
+        Value::Array(parts) => parts
+            .iter()
+            .filter_map(|part| {
+                part.get("text")
+                    .and_then(Value::as_str)
+                    .or_else(|| part.as_str())
+            })
+            .collect::<Vec<_>>()
+            .join("\n"),
+        _ => String::new(),
+    }
+}
+
+async fn openai_chat(
+    State(runtime): State<AppState>,
+    Json(body): Json<OpenAiChatRequest>,
+) -> Result<Json<Value>, Response> {
+    if body.stream.unwrap_or(false) {
+        return Err(openai_error(
+            StatusCode::BAD_REQUEST,
+            "streaming is not supported on this endpoint; send stream=false or omit it",
+            "stream_not_supported",
+        ));
+    }
+    let config = runtime.config_snapshot().await;
+    if !config.ai.enabled {
+        return Err(openai_error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "AI advisor is disabled on the hub (set [ai] enabled = true)",
+            "ai_disabled",
+        ));
+    }
+    if let Some(requested) = body.model.as_deref().map(str::trim).filter(|m| !m.is_empty()) {
+        let configured = config.ai.model.trim();
+        if requested != configured && requested != "solar-energy-advisor" {
+            return Err(openai_error(
+                StatusCode::NOT_FOUND,
+                format!(
+                    "model '{requested}' is not available; use 'solar-energy-advisor' or '{}'",
+                    configured
+                ),
+                "model_not_found",
+            ));
+        }
+    }
+    let question = body
+        .messages
+        .iter()
+        .rev()
+        .find(|message| message.role == "user")
+        .map(|message| openai_message_text(&message.content))
+        .map(|text| text.trim().to_string())
+        .filter(|text| !text.is_empty())
+        .unwrap_or_else(|| {
+            "Summarize the current energy state in one short paragraph and suggest the single most useful next action."
+                .into()
+        });
+    let overview = runtime.overview().await;
+    let devices = runtime.devices_snapshot().await;
+    let context = AiClient::build_context(&overview, &devices, true);
+    let client = AiClient::new(config.ai.clone());
+    let answer = client.ask(&context, &question).await.map_err(|e| {
+        openai_error(
+            StatusCode::BAD_GATEWAY,
+            e.to_string(),
+            "upstream_error",
+        )
+    })?;
+    runtime.emit(
+        "ai_ask",
+        format!(
+            "OpenAI-compatible chat answered ({} chars, model {})",
+            answer.len(),
+            config.ai.model
+        ),
+        Some(json!({"model": config.ai.model, "endpoint": "/v1/chat/completions"})),
+    );
+    let model = body
+        .model
+        .map(|m| m.trim().to_string())
+        .filter(|m| !m.is_empty())
+        .unwrap_or_else(|| config.ai.model.clone());
+    let prompt_tokens = (context.len() + question.len()).div_ceil(4);
+    let completion_tokens = answer.len().div_ceil(4);
+    let created = chrono::Utc::now().timestamp();
+    Ok(Json(json!({
+        "id": format!("chatcmpl-{}", chrono::Utc::now().timestamp_millis()),
+        "object": "chat.completion",
+        "created": created,
+        "model": model,
+        "choices": [{
+            "index": 0,
+            "message": {"role": "assistant", "content": answer},
+            "finish_reason": "stop"
+        }],
+        "usage": {
+            "prompt_tokens": prompt_tokens,
+            "completion_tokens": completion_tokens,
+            "total_tokens": prompt_tokens + completion_tokens
+        }
+    })))
+}
+
+#[derive(Debug, Deserialize)]
+struct AiAskBody {
+    #[serde(default)]
+    question: Option<String>,
+    #[serde(default)]
+    include_devices: Option<bool>,
+}
+
+async fn ai_ask(
+    State(runtime): State<AppState>,
+    Json(body): Json<AiAskBody>,
+) -> Result<Json<Value>, ApiError> {
+    let config = runtime.config_snapshot().await;
+    if !config.ai.enabled {
+        return Err(ApiError::bad_request(
+            "AI advisor is disabled: set [ai] enabled = true in config.toml (or run `solarhub setup`)",
+        ));
+    }
+    let question = body
+        .question
+        .filter(|q| !q.trim().is_empty())
+        .unwrap_or_else(|| {
+            "Summarize the current energy state in one short paragraph and suggest the single most useful next action.".into()
+        });
+    let include_devices = body.include_devices.unwrap_or(true);
+    let overview = runtime.overview().await;
+    let devices = if include_devices {
+        runtime.devices_snapshot().await
+    } else {
+        Vec::new()
+    };
+    let context = AiClient::build_context(&overview, &devices, include_devices);
+    let client = AiClient::new(config.ai.clone());
+    let answer = client
+        .ask(&context, &question)
+        .await
+        .map_err(|e| ApiError::bad_request(e.to_string()))?;
+    runtime.emit(
+        "ai_ask",
+        format!("AI advisor answered ({} chars, model {})", answer.len(), config.ai.model),
+        Some(json!({"model": config.ai.model})),
+    );
+    Ok(Json(json!({
+        "answer": answer,
+        "model": config.ai.model,
+        "question": question,
+        "metrics": overview.values.len(),
+    })))
+}
+
+#[derive(Debug, Deserialize)]
+struct AiChatMessage {
+    #[serde(default)]
+    role: String,
+    #[serde(default)]
+    content: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct AiChatBody {
+    #[serde(default)]
+    messages: Vec<AiChatMessage>,
+    #[serde(default)]
+    message: Option<String>,
+    #[serde(default)]
+    mode: Option<String>,
+    #[serde(default)]
+    confirm: bool,
+}
+
+async fn ai_skills() -> Json<Value> {
+    Json(json!({
+        "skill": agent::AGENT_SKILL,
+        "rules": agent::AGENT_RULES,
+        "modes": {
+            "chat": "advisory conversation only; never executes commands",
+            "agent": "plans and executes device commands, automation rules and UI requests through the hub safety gate after confirmation",
+        },
+        "templates": [
+            "pv-surplus-boiler", "boiler-off-no-surplus", "ev-solar-16a",
+            "ev-stop-low-soc", "smart-plugs-night-off", "notify-surplus"
+        ],
+    }))
+}
+
+async fn ai_chat(
+    State(runtime): State<AppState>,
+    Json(body): Json<AiChatBody>,
+) -> Result<Json<Value>, ApiError> {
+    let config = runtime.config_snapshot().await;
+    let mode = if body.mode.as_deref() == Some("agent") { "agent" } else { "chat" };
+    if mode == "chat" && !config.ai.enabled {
+        return Err(ApiError::bad_request(
+            "AI advisor is disabled: set [ai] enabled = true in config.toml (or run `solarhub setup`)",
+        ));
+    }
+    let mut messages: Vec<AiChatMessage> = body
+        .messages
+        .into_iter()
+        .filter(|m| !m.content.trim().is_empty() && (m.role == "user" || m.role == "assistant"))
+        .collect();
+    if let Some(extra) = body.message.filter(|m| !m.trim().is_empty()) {
+        let duplicate = messages
+            .last()
+            .is_some_and(|m| m.role == "user" && m.content.trim() == extra.trim());
+        if !duplicate {
+            messages.push(AiChatMessage { role: "user".into(), content: extra });
+        }
+    }
+    let Some(last_user) = messages
+        .iter()
+        .rev()
+        .find(|m| m.role == "user")
+        .map(|m| m.content.trim().to_string())
+    else {
+        return Err(ApiError::bad_request("a user message is required"));
+    };
+
+    let overview = runtime.overview().await;
+    let devices = runtime.devices_snapshot().await;
+    let rules = runtime.rules_snapshot().await;
+    let mut actions: Vec<Value> = Vec::new();
+    let mut results: Vec<String> = Vec::new();
+    let mut needs_confirmation = false;
+
+    if mode == "agent" {
+        for intent in agent::plan(&last_user, &devices, &rules) {
+            match intent {
+                agent::Intent::Ui { action, device_id, device_name, value, reason } => {
+                    actions.push(json!({
+                        "type": "ui",
+                        "action": action,
+                        "device_id": device_id,
+                        "device": device_name,
+                        "value": value,
+                        "reason": reason,
+                        "status": "ready",
+                    }));
+                }
+                agent::Intent::Command { device_id, device_name, command, value, reason } => {
+                    if !body.confirm {
+                        needs_confirmation = true;
+                        actions.push(json!({
+                            "type": "command",
+                            "device_id": device_id,
+                            "device": device_name,
+                            "command": command,
+                            "value": value,
+                            "reason": reason,
+                            "status": "proposed",
+                        }));
+                        continue;
+                    }
+                    let result = runtime
+                        .execute_command(CommandRequest {
+                            device_id: device_id.clone(),
+                            command: command.clone(),
+                            params: json!({"value": value}),
+                            requested_by: Some("ai-agent".into()),
+                            confirm: true,
+                            idempotency_key: None,
+                        })
+                        .await;
+                    match result {
+                        Ok(res) => {
+                            let outcome = format!("{:?}", res.outcome).to_lowercase();
+                            results.push(format!(
+                                "{}: {} = {} -> {} ({})",
+                                device_name, command, value, outcome, res.message
+                            ));
+                            actions.push(json!({
+                                "type": "command",
+                                "device_id": device_id,
+                                "device": device_name,
+                                "command": command,
+                                "value": value,
+                                "reason": reason,
+                                "status": "done",
+                                "outcome": outcome,
+                                "message": res.message,
+                                "readback": res.readback,
+                            }));
+                        }
+                        Err(error) => {
+                            results.push(format!("{}: {} failed -> {error}", device_name, command));
+                            actions.push(json!({
+                                "type": "command",
+                                "device_id": device_id,
+                                "device": device_name,
+                                "command": command,
+                                "value": value,
+                                "reason": reason,
+                                "status": "failed",
+                                "error": error,
+                            }));
+                        }
+                    }
+                }
+                agent::Intent::SaveRule { rule, reason } => {
+                    if !body.confirm {
+                        needs_confirmation = true;
+                        actions.push(json!({
+                            "type": "rule",
+                            "rule": rule,
+                            "reason": reason,
+                            "status": "proposed",
+                        }));
+                        continue;
+                    }
+                    let rule_id = rule.id.clone();
+                    match runtime.save_rule(rule.clone()).await {
+                        Ok(_) => {
+                            results.push(format!("rule '{rule_id}' saved ({}): {}", reason, rule.when));
+                            actions.push(json!({
+                                "type": "rule",
+                                "rule": rule,
+                                "reason": reason,
+                                "status": "done",
+                                "message": format!("rule '{rule_id}' saved"),
+                            }));
+                        }
+                        Err(error) => {
+                            results.push(format!("rule '{rule_id}' failed: {error}"));
+                            actions.push(json!({
+                                "type": "rule",
+                                "rule": rule,
+                                "reason": reason,
+                                "status": "failed",
+                                "error": error,
+                            }));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    let mut context = AiClient::build_context(&overview, &devices, true);
+    context.push_str("\nAutomation rules:\n");
+    if rules.is_empty() {
+        context.push_str("- none yet\n");
+    }
+    for rule in &rules {
+        context.push_str(&format!(
+            "- {} ({}) enabled={} dry_run={} when=\"{}\"\n",
+            rule.id, rule.name, rule.enabled, rule.dry_run, rule.when
+        ));
+    }
+    if !results.is_empty() {
+        context.push_str("\nAgent action results:\n");
+        for result in &results {
+            context.push_str(&format!("- {result}\n"));
+        }
+    }
+    if needs_confirmation {
+        context.push_str("\nThe planned actions below are waiting for explicit user confirmation.\n");
+    }
+    context.push_str(
+        "\nAnswer in the user's language. Be concise, use units, ground answers in the telemetry above, and suggest one concrete next step or follow-up question.",
+    );
+    let system_prompt = agent::system_prompt(&config.ai.system_prompt);
+    let mut api_messages: Vec<Value> = vec![json!({
+        "role": "system",
+        "content": format!("{system_prompt}\n\n{context}")
+    })];
+    for message in messages.iter().rev().take(12).rev() {
+        api_messages.push(json!({"role": message.role, "content": message.content}));
+    }
+    let client = AiClient::new(config.ai.clone());
+    let answer = if !config.ai.enabled {
+        if !results.is_empty() {
+            format!("AI advisor is disabled; executed actions:\n- {}", results.join("\n- "))
+        } else if matches!(actions.first().and_then(|a| a.get("status")).and_then(Value::as_str), Some("proposed")) {
+            "AI advisor is disabled. Planned actions are waiting for confirmation (Confirm & run).".to_string()
+        } else if matches!(actions.first().and_then(|a| a.get("type")).and_then(Value::as_str), Some("ui")) {
+            "AI advisor is disabled; UI actions were applied.".to_string()
+        } else {
+            return Err(ApiError::bad_request(
+                "AI advisor is disabled: set [ai] enabled = true in config.toml (or run `solarhub setup`)",
+            ));
+        }
+    } else {
+        match client.chat(api_messages).await {
+            Ok(answer) => {
+                if results.is_empty() {
+                    answer
+                } else {
+                    format!("{answer}\n\nExecuted actions:\n- {}", results.join("\n- "))
+                }
+            }
+            Err(error) => {
+                if actions.is_empty() {
+                    return Err(ApiError::bad_request(error.to_string()));
+                }
+                if results.is_empty() {
+                    format!(
+                        "AI response failed ({error}). Planned actions are waiting for confirmation or are ready."
+                    )
+                } else {
+                    format!(
+                        "AI response failed ({error}).\n\nExecuted actions:\n- {}",
+                        results.join("\n- ")
+                    )
+                }
+            }
+        }
+    };
+    runtime.emit(
+        "ai_chat",
+        format!(
+            "AI {mode} answered ({} chars, {} action(s))",
+            answer.len(),
+            actions.len()
+        ),
+        Some(json!({
+            "mode": mode,
+            "model": config.ai.model,
+            "actions": actions.len(),
+            "needs_confirmation": needs_confirmation,
+        })),
+    );
+    Ok(Json(json!({
+        "answer": answer,
+        "mode": mode,
+        "model": config.ai.model,
+        "actions": actions,
+        "needs_confirmation": needs_confirmation,
+    })))
+}
+
+async fn mcp_http(
+    State(runtime): State<AppState>,
+    headers: HeaderMap,
+    Json(message): Json<Value>,
+) -> Response {
+    let config = runtime.config_snapshot().await;
+    let host = headers
+        .get(header::HOST)
+        .and_then(|value| value.to_str().ok())
+        .map(str::to_string)
+        .unwrap_or_else(|| format!("{}:{}", config.hub.host, config.hub.port));
+    let base = format!("http://{host}");
+    let server = McpServer::new(&base, &config.hub.api_token);
+    match server.handle_message(&message).await {
+        Some(envelope) => Json(envelope).into_response(),
+        None => StatusCode::ACCEPTED.into_response(),
+    }
+}
+
+async fn ws_telemetry(
+    State(runtime): State<AppState>,
+    ws: WebSocketUpgrade,
+) -> Response {
+    ws.on_upgrade(move |socket| handle_socket(socket, runtime))
+}
+
+async fn handle_socket(mut socket: WebSocket, runtime: AppState) {
+    let mut receiver = runtime.subscribe();
+    let hello = json!({"kind": "hello", "message": "solarhub telemetry stream"});
+    if socket
+        .send(Message::Text(hello.to_string().into()))
+        .await
+        .is_err()
+    {
+        return;
+    }
+    loop {
+        tokio::select! {
+            event = receiver.recv() => {
+                match event {
+                    Ok(event) => {
+                        let text = serde_json::to_string(&event).unwrap_or_default();
+                        if socket.send(Message::Text(text.into())).await.is_err() {
+                            break;
+                        }
+                    }
+                    Err(broadcast_error) => {
+                        if matches!(broadcast_error, tokio::sync::broadcast::error::RecvError::Closed) {
+                            break;
+                        }
+                    }
+                }
+            }
+            incoming = socket.recv() => {
+                match incoming {
+                    Some(Ok(Message::Close(_))) | None => break,
+                    Some(Err(_)) => break,
+                    _ => {}
+                }
+            }
+        }
+    }
+}

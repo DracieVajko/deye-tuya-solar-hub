@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  macOS LaunchAgent / LaunchDaemon for Solar Hub.
+  Install (as the user, after `solarhub init` / `solarhub setup`):
+    mkdir -p ~/Library/LaunchAgents
+    cp deploy/macos/com.solarhub.plist ~/Library/LaunchAgents/
+    # edit the CONFIG path below if your config is elsewhere
+    launchctl load -w ~/Library/LaunchAgents/com.solarhub.plist
+  Logs: ~/Library/Logs/solarhub.out.log and solarhub.err.log
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key><string>com.solarhub</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/solarhub</string>
+        <string>--config</string>
+        <string>/Users/CHANGE_ME/.config/solarhub/config.toml</string>
+        <string>serve</string>
+    </array>
+    <key>RunAtLoad</key><true/>
+    <key>KeepAlive</key><true/>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>RUST_LOG</key><string>info</string>
+    </dict>
+    <key>StandardOutPath</key><string>/Users/CHANGE_ME/Library/Logs/solarhub.out.log</string>
+    <key>StandardErrorPath</key><string>/Users/CHANGE_ME/Library/Logs/solarhub.err.log</string>
+</dict>
+</plist>

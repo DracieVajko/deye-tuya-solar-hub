@@ -1,0 +1,55 @@
+# Changelog — Deye & Tuya Solar Hub (Cindy plugin)
+
+## 0.8.2 — 2026-12-22
+
+- Security/privacy cleanup for public distribution: the default network allowlist contains only localhost (`http://127.0.0.1:8787`, `http://localhost:8787`). Remote/Tailscale hubs are a local customization — add your own origin to `network.hosts` in a local build, never publish private addresses.
+- Hub URL remains stored in the host `/kv` store (`hub_url`).
+
+## 0.8.1 — 2026-12-21
+
+- Previous release; network allowlist customization for a remote hub is intentionally local-only and not included in the public package.
+
+## 0.8.0 — 2026-12-21
+
+- Detailed Tuya support: hub exposes all device control DPs with type, ranges, choices, writability and canonical metric mapping; EV chargers expose current setpoints (`Set16A`, `Set32A`, `Set40A`, `Set50A`, `set80a`) and switches/relays/countdown in `list_devices` controls and `get_device_settings`.
+- Plugin panel now renders writable Tuya DPs with inline on/off buttons and value inputs (manual switching and current changes go through the hub safety gate).
+- Added `panel-command` bridge and improved tool descriptions for Tuya DP codes.
+- Tuya connector: failed model reads cached for 60s, global exponential cooldown on 1199 rate limit (30/60/120/300 s; fast poll failure instead of long retries) and cached health (no extra API call per poll), invalidates read cache after commands, `switch` generic fallback to writable switch DP, extra EV telemetry DP aliases (`phase_a_current/voltage`, `charge_current`, `add_ele`, ...).
+
+## 0.7.0 — 2026-12-21
+
+- Expanded Cindy plugin settings: polling/data retention/network + diagnostics, full credential set (Deye Cloud, local logger/Modbus, Tuya end-user/IoT/UID/region), AI system prompt, MQTT/Home Assistant, safety, device roles, and automation/scheduling policy editor (command, role-group command, notify, rule enable/disable).
+- Added device role management for EV chargers, smart plugs, boilers, heat pumps, etc. Rules can target all devices of a role.
+- Standalone hub Web UI completely redesigned: polished responsive light/dark UI with Overview, Devices (role management, manual switches/settings/TOU), Automation builder, full Settings and Activity/audit pages.
+- New backend APIs: `/api/v1/meta`, `/api/v1/devices/{id}/role`, `/api/v1/config/hub`, `/api/v1/config/mqtt`, role-targeted rule action `command_role`.
+
+## 0.6.0 — 2026-12-21
+
+- Rebranded plugin to **Deye & Tuya Solar Hub** (id remains `solar-energy-hub` for compatibility).
+- Clear scope: Deye hybrid inverters (Modbus/RTU/Solarman/Deye Cloud) and Tuya smart devices (cloud/LAN), extensible to more hub connectors.
+- Settings page: Tuya `sk-` key and optional IoT app, Deye Cloud credentials, AI advisor base URL/model/reasoning effort/API key, **model picker** loaded from the configured OpenAI-compatible endpoint, safety controls, device/policy summary.
+- Added hub **OpenAI-compatible endpoint** hint (`http://127.0.0.1:8787/v1`) and Model picker refresh.
+- Improved `ask_energy_ai` timeout handling (58 s client timeout, 180 s hub AI timeout) and reasoning-effort support for small local models.
+- Deye inverter online status now reflects connector health.
+- Tool fixes: `energy_status`, `list_devices`, `get_source_health`, `list_rules` correctly pass MCP call ids.
+- UI: responsive 320/390 px, RTL checks, WCAG 2.2 AA axe clean, updated plugin/dashboard titles.
+
+## 0.5.1
+
+- Rebranded to Deye & Tuya Solar Hub.
+
+## 0.5.0
+
+- Added model picker, OpenAI endpoint URL, unified credentials/AI/safety settings.
+
+## 0.4.2
+
+- Added reasoning effort setting and longer AI ask timeout.
+
+## 0.4.1
+
+- Fixed tool call ids that caused HUB_OFFLINE on zero-argument tools.
+
+## 0.4.0
+
+- Settings page with API keys, cloud credentials, AI advisor and safety controls.

@@ -1,0 +1,13 @@
+node_modules/
+.env
+.env.*
+*.log
+test-artifacts/
+artifacts/
+report/
+test-results/
+__pycache__/
+.DS_Store
+
+# packaged plugin artifacts
+*.cindy

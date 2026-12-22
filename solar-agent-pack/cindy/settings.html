@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deye &amp; Tuya Solar Hub settings</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 6px 2px 12px; font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--text-primary, #1a1a1a); }
+  section { border: 1px solid var(--border-default, #e4e4e0); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+  h2 { font-size: 13px; margin: 0 0 8px; }
+  h3 { font-size: 12px; margin: 12px 0 6px; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px 12px; }
+  .field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  label { font-size: 12px; font-weight: 600; }
+  .hint { margin-top: 6px; font-size: 11px; color: var(--text-secondary, #666); }
+  .check { display: flex; align-items: center; gap: 6px; font-weight: 500; font-size: 12px; }
+  input[type="text"], input[type="url"], input[type="password"], input[type="number"], select, textarea {
+    font: inherit; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--border-default, #e4e4e0);
+    background: var(--surface, #fff); color: inherit; width: 100%; min-width: 0;
+  }
+  textarea { min-height: 58px; resize: vertical; }
+  .actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+  .actions-bottom { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+  button { font: inherit; padding: 5px 12px; border-radius: 6px; border: 1px solid var(--border-default, #e4e4e0); background: var(--surface, #fff); color: inherit; cursor: pointer; }
+  button:hover { border-color: var(--text-secondary, #666); }
+  button.primary { font-weight: 600; }
+  button.danger { color: var(--danger, #b42318); }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent, #2f6f4f); outline-offset: 1px; }
+  .status { margin-top: 6px; font-size: 12px; min-height: 17px; }
+  .status.error { color: var(--danger, #b42318); }
+  .divider-note { font-size: 11px; color: var(--text-secondary, #666); margin: 0 0 8px; }
+  .list { display: flex; flex-direction: column; gap: 6px; }
+  .item { border: 1px solid var(--border-default, #e4e4e0); border-radius: 8px; padding: 8px; }
+  .item-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .item-title { font-weight: 600; font-size: 12px; }
+  .item-sub { color: var(--text-secondary, #666); font-size: 11px; margin-top: 2px; word-break: break-word; }
+  .badge { display: inline-block; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--border-default, #e4e4e0); font-size: 10px; color: var(--text-secondary, #666); }
+  .badge.on { color: var(--accent, #2f6f4f); border-color: currentColor; }
+  .badge.off { color: var(--text-secondary, #666); }
+  .role-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(120px, 160px) auto; gap: 6px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border-default, #e4e4e0); }
+  .role-row:last-child { border-bottom: none; }
+  .rule-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .hidden { display: none !important; }
+  .inline-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px 10px; }
+  @media (max-width: 420px) { .role-row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+  <section aria-labelledby="sec-hub">
+    <h2 id="sec-hub">Hub connection</h2>
+    <div class="row">
+      <div class="field">
+        <label for="hub">Solar Hub URL</label>
+        <input id="hub" type="url" placeholder="http://127.0.0.1:8787" spellcheck="false">
+      </div>
+    </div>
+    <div class="actions">
+      <button id="save" type="button">Save URL</button>
+      <button id="test" type="button">Test connection</button>
+    </div>
+    <div class="status" id="status" role="status"></div>
+    <div class="hint" id="hub-summary"></div>
+    <div class="hint">
+      This plugin may reach only <code>http://127.0.0.1:8787</code> and
+      <code>http://localhost:8787</code>. Everything below is stored on the hub
+      computer (credentials in its git-ignored <code>.env</code>), never in the
+      plugin. Leave a secret field blank to keep the current value; enter
+      <code>-</code> to clear it.
+    </div>
+  </section>
+
+  <section aria-labelledby="sec-general">
+    <h2 id="sec-general">Polling, data &amp; network</h2>
+    <div class="row">
+      <div class="field">
+        <label for="gen-poll">Polling interval (seconds)</label>
+        <input id="gen-poll" type="number" min="5" max="3600" value="15">
+      </div>
+      <div class="field">
+        <label for="gen-stale">Mark data stale after (seconds)</label>
+        <input id="gen-stale" type="number" min="5" max="86400" value="120">
+      </div>
+      <div class="field">
+        <label for="gen-retention">History retention (days)</label>
+        <input id="gen-retention" type="number" min="1" max="3650" value="365">
+      </div>
+      <div class="field">
+        <label for="gen-log-level">Log level</label>
+        <select id="gen-log-level">
+          <option value="trace">trace</option>
+          <option value="debug">debug</option>
+          <option value="info">info</option>
+          <option value="warn">warn</option>
+          <option value="error">error</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="gen-subnet">LAN scan subnet (CIDR)</label>
+        <input id="gen-subnet" type="text" placeholder="192.168.1.0/24" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="gen-scan-ports">Scan ports (comma separated)</label>
+        <input id="gen-scan-ports" type="text" placeholder="502, 8899, 6668, 80, 443" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="gen-scan-timeout">Scan timeout (ms)</label>
+        <input id="gen-scan-timeout" type="number" min="50" max="10000" value="400">
+      </div>
+    </div>
+    <div class="actions">
+      <label class="check" for="gen-watch"><input id="gen-watch" type="checkbox"> Watch config.toml/.env and hot-reload</label>
+      <label class="check" for="gen-tuya-discovery"><input id="gen-tuya-discovery" type="checkbox"> Tuya UDP discovery on LAN</label>
+      <button id="save-general" type="button" class="primary">Save polling &amp; network</button>
+    </div>
+    <div class="status" id="general-status" role="status"></div>
+    <div class="hint">Polling interval controls how often all connectors are read and history is stored. Log level and MQTT need a hub restart; interval and stale threshold apply on the next loop.</div>
+  </section>
+
+  <section aria-labelledby="sec-keys">
+    <h2 id="sec-keys">API keys &amp; cloud credentials</h2>
+    <div class="row">
+      <div class="field">
+        <label for="tuya-key">Tuya end-user API key (sk-…)</label>
+        <input id="tuya-key" type="password" autocomplete="off" placeholder="not set">
+      </div>
+      <div class="field">
+        <label for="tuya-access-id">Tuya IoT Access ID (optional)</label>
+        <input id="tuya-access-id" type="password" autocomplete="off" placeholder="not set">
+      </div>
+      <div class="field">
+        <label for="tuya-access-secret">Tuya IoT Access Secret (optional)</label>
+        <input id="tuya-access-secret" type="password" autocomplete="off" placeholder="not set">
+      </div>
+      <div class="field">
+        <label for="tuya-uid">Tuya UID (optional)</label>
+        <input id="tuya-uid" type="text" autocomplete="off" placeholder="not set">
+      </div>
+      <div class="field">
+        <label for="tuya-region">Tuya region</label>
+        <select id="tuya-region">
+          <option value="">(keep current)</option>
+          <option value="eu">eu</option>
+          <option value="us">us</option>
+          <option value="cn">cn</option>
+          <option value="in">in</option>
+          <option value="sg">sg</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="deye-app-id">Deye Cloud App ID</label>
+        <input id="deye-app-id" type="password" autocomplete="off" placeholder="not set">
+      </div>
+      <div class="field">
+        <label for="deye-app-secret">Deye Cloud App Secret</label>
+        <input id="deye-app-secret" type="password" autocomplete="off" placeholder="not set">
+      </div>
+      <div class="field">
+        <label for="deye-email">Deye account e-mail</label>
+        <input id="deye-email" type="password" autocomplete="off" placeholder="not set">
+      </div>
+      <div class="field">
+        <label for="deye-password">Deye account password</label>
+        <input id="deye-password" type="password" autocomplete="off" placeholder="not set">
+      </div>
+      <div class="field">
+        <label for="deye-region">Deye Cloud region</label>
+        <select id="deye-region">
+          <option value="">(keep current)</option>
+          <option value="eu">EU / Africa / APAC</option>
+          <option value="us">Americas</option>
+          <option value="india">India</option>
+        </select>
+      </div>
+    </div>
+    <h3>Deye local logger / Modbus</h3>
+    <div class="row">
+      <div class="field">
+        <label for="deye-modbus-host">Modbus host / inverter IP</label>
+        <input id="deye-modbus-host" type="text" autocomplete="off" placeholder="192.168.1.50" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="deye-modbus-port">Modbus TCP port</label>
+        <input id="deye-modbus-port" type="number" min="1" max="65535" placeholder="502">
+      </div>
+      <div class="field">
+        <label for="deye-solarman-port">Solarman port</label>
+        <input id="deye-solarman-port" type="number" min="1" max="65535" placeholder="8899">
+      </div>
+      <div class="field">
+        <label for="deye-logger-url">Logger web URL</label>
+        <input id="deye-logger-url" type="url" placeholder="http://192.168.1.50" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="deye-logger-user">Logger web user</label>
+        <input id="deye-logger-user" type="text" autocomplete="off" placeholder="not set">
+      </div>
+      <div class="field">
+        <label for="deye-logger-password">Logger web password</label>
+        <input id="deye-logger-password" type="password" autocomplete="off" placeholder="not set">
+      </div>
+    </div>
+    <div class="actions">
+      <button id="save-keys" type="button" class="primary">Save credentials</button>
+    </div>
+    <div class="status" id="keys-status" role="status"></div>
+    <div class="hint">The <code>sk-…</code> key from tuya.ai / tuyasmart.com is the default; the Tuya IoT platform app is optional (may require a paid plan). Changes are hot-reloaded by the hub.</div>
+  </section>
+
+  <section aria-labelledby="sec-ai">
+    <h2 id="sec-ai">AI advisor (local LLM or API)</h2>
+    <div class="row">
+      <div class="field">
+        <label for="ai-base-url">Base URL (with /v1)</label>
+        <input id="ai-base-url" type="url" placeholder="http://127.0.0.1:1234/v1" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="ai-model">Model</label>
+        <input id="ai-model" type="text" placeholder="local-model" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="ai-model-picker">Model picker (from endpoint)</label>
+        <select id="ai-model-picker">
+          <option value="">— refresh to load models —</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="ai-key">API key (empty for local models)</label>
+        <input id="ai-key" type="password" autocomplete="off" placeholder="not set">
+      </div>
+      <div class="field">
+        <label for="ai-timeout">Timeout (seconds)</label>
+        <input id="ai-timeout" type="number" min="5" max="300" value="60">
+      </div>
+      <div class="field">
+        <label for="ai-max-tokens">Max tokens</label>
+        <input id="ai-max-tokens" type="number" min="16" max="8192" value="600">
+      </div>
+      <div class="field">
+        <label for="ai-reasoning">Reasoning effort</label>
+        <select id="ai-reasoning">
+          <option value="">Server default</option>
+          <option value="none">None (fast, no thinking)</option>
+          <option value="minimal">Minimal</option>
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+        </select>
+      </div>
+    </div>
+    <div class="field" style="margin-top:8px">
+      <label for="ai-system-prompt">System prompt</label>
+      <textarea id="ai-system-prompt" placeholder="You are an energy advisor..."></textarea>
+    </div>
+    <div class="actions">
+      <label class="check" for="ai-enabled"><input id="ai-enabled" type="checkbox"> Enable AI advisor</label>
+      <button id="save-ai" type="button" class="primary">Save AI settings</button>
+      <button id="refresh-models" type="button">Refresh model list</button>
+    </div>
+    <div class="status" id="ai-status" role="status"></div>
+    <div class="status" id="ai-models-status" role="status"></div>
+    <div class="hint">Works with LM Studio (<code>http://127.0.0.1:1234/v1</code>), Ollama (<code>http://127.0.0.1:11434/v1</code>), Unsloth Studio, llama.cpp or any OpenAI-compatible API. Pick a model from the list or type one manually.</div>
+    <div class="hint">This hub also exposes its own OpenAI-compatible endpoint: <code id="openai-endpoint">http://127.0.0.1:8787/v1</code> (<code>/models</code>, <code>/chat/completions</code>) and <code>/openapi.json</code>.</div>
+  </section>
+
+  <section aria-labelledby="sec-mqtt">
+    <h2 id="sec-mqtt">MQTT &amp; Home Assistant</h2>
+    <div class="row">
+      <div class="field">
+        <label for="mqtt-host">Broker host</label>
+        <input id="mqtt-host" type="text" placeholder="127.0.0.1" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="mqtt-port">Port</label>
+        <input id="mqtt-port" type="number" min="1" max="65535" value="1883">
+      </div>
+      <div class="field">
+        <label for="mqtt-client-id">Client ID</label>
+        <input id="mqtt-client-id" type="text" placeholder="solarhub" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="mqtt-username">Username</label>
+        <input id="mqtt-username" type="text" autocomplete="off" placeholder="(none)">
+      </div>
+      <div class="field">
+        <label for="mqtt-password">Password</label>
+        <input id="mqtt-password" type="password" autocomplete="off" placeholder="not set">
+      </div>
+      <div class="field">
+        <label for="mqtt-topic-prefix">Topic prefix</label>
+        <input id="mqtt-topic-prefix" type="text" placeholder="solarhub" spellcheck="false">
+      </div>
+    </div>
+    <div class="actions">
+      <label class="check" for="mqtt-enabled"><input id="mqtt-enabled" type="checkbox"> Enable MQTT publishing</label>
+      <label class="check" for="mqtt-discovery"><input id="mqtt-discovery" type="checkbox"> Home Assistant discovery</label>
+      <button id="save-mqtt" type="button" class="primary">Save MQTT</button>
+    </div>
+    <div class="status" id="mqtt-status" role="status"></div>
+    <div class="hint">MQTT connects when the hub starts; after saving restart the hub (`solarhub service restart`) to apply.</div>
+  </section>
+
+  <section aria-labelledby="sec-safety">
+    <h2 id="sec-safety">Safety &amp; control</h2>
+    <div class="row">
+      <div class="field">
+        <label for="safety-allowlist">Allowlist (device:command, comma separated)</label>
+        <input id="safety-allowlist" type="text" placeholder="deye-main:*" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="safety-rate">Max commands per minute</label>
+        <input id="safety-rate" type="number" min="1" max="1000" value="10">
+      </div>
+    </div>
+    <div class="actions">
+      <label class="check" for="safety-control"><input id="safety-control" type="checkbox"> Control enabled (allow writes)</label>
+      <label class="check" for="safety-dry-run"><input id="safety-dry-run" type="checkbox"> Dry run (evaluate + audit only)</label>
+      <label class="check" for="safety-cloud"><input id="safety-cloud" type="checkbox"> Allow cloud control</label>
+      <label class="check" for="safety-confirm"><input id="safety-confirm" type="checkbox"> Require confirmation</label>
+      <button id="save-safety" type="button" class="primary">Save safety</button>
+    </div>
+    <div class="status" id="safety-status" role="status"></div>
+    <div class="hint">Writes always need control enabled, dry-run off, a matching allowlist entry and confirmation. Tuya cloud writes also need cloud control + allowlist (e.g. <code>tuya-cloud:switch_1</code>). Grid protection, firmware and raw-register writes stay blocked.</div>
+  </section>
+
+  <section aria-labelledby="sec-roles">
+    <h2 id="sec-roles">Device roles &amp; types</h2>
+    <div class="hint">Mark what each device is (EV charger, smart plug, boiler, heat pump, …). Rules can target all devices of a role, e.g. turn every smart plug off when PV drops.</div>
+    <div class="list" id="roles-list" style="margin-top:8px"><div class="hint">Loading devices…</div></div>
+    <div class="status" id="roles-status" role="status"></div>
+  </section>
+
+  <section aria-labelledby="sec-rules">
+    <h2 id="sec-rules">Automation &amp; scheduling policies</h2>
+    <div class="hint">Conditions use canonical metrics, e.g. <code>pv_power &gt; 2500 AND battery_soc &gt; 80</code>, <code>grid_power &lt; -100</code>, <code>battery_soc &lt; 25</code>. Actions can switch a device or every device with a role.</div>
+    <div class="list" id="rules-list" style="margin-top:8px"><div class="hint">Loading policies…</div></div>
+    <h3 id="rule-form-title">New policy</h3>
+    <div class="row">
+      <div class="field">
+        <label for="rule-id">Rule ID</label>
+        <input id="rule-id" type="text" placeholder="pv-smart-plugs-off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="rule-name">Name</label>
+        <input id="rule-name" type="text" placeholder="Turn smart plugs off when no PV">
+      </div>
+      <div class="field">
+        <label for="rule-when">When (metric comparison expression)</label>
+        <input id="rule-when" type="text" placeholder="pv_power < 150 AND battery_soc < 80" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="rule-for">For (seconds)</label>
+        <input id="rule-for" type="number" min="0" value="60">
+      </div>
+      <div class="field">
+        <label for="rule-cooldown">Cooldown (seconds)</label>
+        <input id="rule-cooldown" type="number" min="0" value="300">
+      </div>
+    </div>
+    <div class="actions">
+      <label class="check" for="rule-enabled"><input id="rule-enabled" type="checkbox"> Enabled</label>
+      <label class="check" for="rule-dry-run"><input id="rule-dry-run" type="checkbox"> Dry run</label>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <div class="field">
+        <label for="rule-action-type">Action type</label>
+        <select id="rule-action-type">
+          <option value="command_role">Command all devices with role</option>
+          <option value="command">Command one device</option>
+          <option value="notify">Notify / log event</option>
+          <option value="set_rule_enabled">Enable/disable another rule</option>
+        </select>
+      </div>
+    </div>
+    <div id="rule-command-fields" class="inline-grid hidden" style="margin-top:8px">
+      <div class="field">
+        <label for="rule-device">Target device</label>
+        <select id="rule-device"></select>
+      </div>
+      <div class="field">
+        <label for="rule-command">Command / DP / setting key</label>
+        <input id="rule-command" type="text" placeholder="switch_1" list="command-list" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="rule-value">Value (true/false/number/text)</label>
+        <input id="rule-value" type="text" placeholder="false">
+      </div>
+    </div>
+    <div id="rule-role-fields" class="inline-grid" style="margin-top:8px">
+      <div class="field">
+        <label for="rule-role">Target role</label>
+        <select id="rule-role"></select>
+      </div>
+      <div class="field">
+        <label for="rule-role-command">Command / DP / setting key</label>
+        <input id="rule-role-command" type="text" placeholder="switch_1" list="command-list" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="rule-role-value">Value (true/false/number/text)</label>
+        <input id="rule-role-value" type="text" placeholder="false">
+      </div>
+    </div>
+    <div id="rule-notify-fields" class="hidden" style="margin-top:8px">
+      <div class="field">
+        <label for="rule-message">Notification message</label>
+        <input id="rule-message" type="text" placeholder="PV surplus available">
+      </div>
+    </div>
+    <div id="rule-target-fields" class="hidden" style="margin-top:8px">
+      <div class="inline-grid">
+        <div class="field">
+          <label for="rule-target-rule">Rule</label>
+          <select id="rule-target-rule"></select>
+        </div>
+        <div class="field">
+          <label for="rule-target-enabled">Enabled</label>
+          <select id="rule-target-enabled">
+            <option value="true">true (enable)</option>
+            <option value="false">false (disable)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <datalist id="command-list">
+      <option value="switch"></option><option value="switch_1"></option><option value="switch_2"></option>
+      <option value="switch_led"></option><option value="battery_max_charge_current"></option>
+      <option value="battery_max_discharge_current"></option><option value="work_mode"></option>
+      <option value="energy_pattern"></option><option value="grid_charge_enabled"></option>
+    </datalist>
+    <div class="actions">
+      <button id="save-rule" type="button" class="primary">Save policy</button>
+      <button id="reset-rule" type="button">New / clear form</button>
+    </div>
+    <div class="status" id="rule-status" role="status"></div>
+  </section>
+
+  <section aria-labelledby="sec-policies">
+    <h2 id="sec-policies">Summary</h2>
+    <div class="hint" id="policies-summary">Loading…</div>
+    <div class="hint">Open the hub dashboard at <code id="webui-url">http://127.0.0.1:8787/</code> for the full standalone Web UI with charts, manual switching, device drawers and rule editing.</div>
+  </section>
+
+  <script src="/settings.js"></script>
+</body>
+</html>

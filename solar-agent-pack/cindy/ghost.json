@@ -1,0 +1,308 @@
+{
+  "schemaVersion": 3,
+  "id": "solar-energy-hub",
+  "name": "Deye & Tuya Solar Hub",
+  "description": "Deye hybrid inverter + Tuya smart devices through a local Solar Hub: live PV/grid/battery data, Tuya devices, Deye settings and TOU schedule, automation policies, AI model picker and validated, audited commands. Extensible to more data sources via hub connectors.",
+  "whenToUse": "When the user asks about their Deye hybrid inverter, solar production, battery state, grid import/export, home consumption, Tuya smart devices, Deye settings/TOU schedule, energy automation policies, or wants to switch/configure an energy device safely.",
+  "version": "0.8.2",
+  "releaseNotes": "Deye & Tuya Solar Hub 0.8.2: default network allowlist is localhost only (http://127.0.0.1:8787 and http://localhost:8787); for a remote hub, add your own hub origin to network.hosts in a local build — never publish private addresses. Includes detailed Tuya DP controls, panel controls, EV current setpoints and rate-limit hardening.",
+  "minCindyVersion": "0.1.180",
+  "entry": "main.js",
+  "launch": "on-demand",
+  "command": "energy",
+  "readme": {
+    "en": "intro/en.md"
+  },
+  "tools": [
+    {
+      "name": "energy_status",
+      "description": "Read the current energy state from the local Solar Hub: PV, grid, load, battery SOC/power, plus which metrics are stale.",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "list_devices",
+      "description": "List the devices the local Solar Hub knows about (Deye inverter, Tuya devices, Shelly, sensors) with capabilities, detailed vendor controls (e.g. Tuya DPs like Set16A/Set32A/Set40A/Set50A/set80a for EV chargers, switch_1, relay_status, countdown_1) and online state.",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "get_device",
+      "description": "Get one device's details and its latest telemetry.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "title": "Device",
+            "description": "Device id from list_devices."
+          }
+        },
+        "required": [
+          "device_id"
+        ]
+      }
+    },
+    {
+      "name": "get_energy_history",
+      "description": "Read stored history for one canonical metric (for example pv_power or battery_soc).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "metric": {
+            "type": "string",
+            "title": "Metric",
+            "description": "Canonical metric name, e.g. pv_power, grid_power, battery_soc."
+          },
+          "device_id": {
+            "type": "string",
+            "title": "Device",
+            "description": "Only when the user asks about one device."
+          },
+          "hours": {
+            "type": "integer",
+            "title": "Hours",
+            "minimum": 1,
+            "maximum": 8760,
+            "description": "How far back to look (default 24)."
+          }
+        },
+        "required": [
+          "metric"
+        ]
+      }
+    },
+    {
+      "name": "get_source_health",
+      "description": "Check every connector in the hub (local Modbus, Tuya cloud/LAN, HTTP, MQTT) and report whether it is online, degraded or offline.",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "get_device_statistics",
+      "description": "Read hourly statistics for a Tuya device data point (max 24 hours), or list which data points have statistics when code is omitted.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "title": "Device",
+            "description": "Device id from list_devices."
+          },
+          "code": {
+            "type": "string",
+            "title": "Data point",
+            "description": "Tuya DP code such as add_ele or power_total; omit to list statistic-enabled codes."
+          },
+          "hours": {
+            "type": "integer",
+            "title": "Hours",
+            "minimum": 1,
+            "maximum": 24,
+            "description": "How far back to query (default 24)."
+          },
+          "statistic_type": {
+            "type": "string",
+            "title": "Statistic",
+            "enum": [
+              "SUM",
+              "AVG",
+              "MAX",
+              "MIN"
+            ],
+            "description": "Aggregation used by Tuya (default SUM)."
+          }
+        },
+        "required": [
+          "device_id"
+        ]
+      }
+    },
+    {
+      "name": "scan_network",
+      "description": "Scan the local network for energy/IoT devices by opening TCP connections to common ports and listening for Tuya broadcasts. Only scans the user's own LAN.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "subnet": {
+            "type": "string",
+            "title": "Subnet",
+            "description": "CIDR such as 192.168.1.0/24. Omit to use the hub's configured subnet or the local /24."
+          }
+        }
+      }
+    },
+    {
+      "name": "set_device_property",
+      "description": "Send a command to a device through the hub safety gate (allowlist, confirmation, rate limit, audit). For Tuya use a DP code from list_devices/get_device_settings controls (e.g. switch_1, Set32A); for Deye use a setting/register name; may return dry run.",
+      "approval": "each-call",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "title": "Device",
+            "description": "Device id from list_devices."
+          },
+          "command": {
+            "type": "string",
+            "title": "Command",
+            "description": "Command name, e.g. switch (Tuya/Shelly) or battery_max_charge_current (Deye)."
+          },
+          "value": {
+            "title": "Value",
+            "description": "New value: boolean for switches, number for setpoints."
+          },
+          "confirm": {
+            "type": "boolean",
+            "title": "Confirm",
+            "description": "Must be true; the user has to confirm the change."
+          }
+        },
+        "required": [
+          "device_id",
+          "command",
+          "value",
+          "confirm"
+        ]
+      }
+    },
+    {
+      "name": "ask_energy_ai",
+      "description": "Ask the hub's configured AI advisor (local LLM or API) a question about the current energy state. Returns advisory text only; it never changes a device.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string",
+            "title": "Question",
+            "description": "What to ask the advisor; leave empty for a short summary and next-action suggestion."
+          },
+          "include_devices": {
+            "type": "boolean",
+            "title": "Include devices",
+            "description": "Include the device list in the context (default true)."
+          }
+        }
+      }
+    },
+    {
+      "name": "get_device_settings",
+      "description": "Read a device's detailed settings and schedule: Deye inverter work mode, battery limits, grid charge, Time-of-Use slots; or a Tuya device's full data points with types, ranges, choices, current values and writability (e.g. EV charger current Set16A/Set32A/Set40A/Set50A/set80a).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "title": "Device",
+            "description": "Device id from list_devices."
+          }
+        },
+        "required": [
+          "device_id"
+        ]
+      }
+    },
+    {
+      "name": "set_device_setting",
+      "description": "Change one setting on a device through the hub safety gate (audit + confirmation): Deye settings (work_mode, battery_max_charge_current, grid_charge_enabled, tou_prog1_time, ...); Tuya DP codes including switch/switch_1 and EV charger current Set16A/Set32A/Set40A/Set50A/set80a (value from get_device_settings range).",
+      "approval": "each-call",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "title": "Device"
+          },
+          "setting": {
+            "type": "string",
+            "title": "Setting",
+            "description": "Setting key from get_device_settings, or Tuya DP code."
+          },
+          "value": {
+            "title": "Value",
+            "description": "New value (enum name or number, e.g. zero_export_to_ct, 200, true, 15:00)."
+          },
+          "tuya_code": {
+            "type": "string",
+            "title": "Tuya DP code",
+            "description": "Only for Tuya devices when setting is not the DP code."
+          },
+          "confirm": {
+            "type": "boolean",
+            "title": "Confirm",
+            "description": "Must be true; the user has to agree to the change first."
+          }
+        },
+        "required": [
+          "device_id",
+          "setting",
+          "value",
+          "confirm"
+        ]
+      }
+    },
+    {
+      "name": "list_rules",
+      "description": "List automation / optimisation policies configured in the hub.",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "save_rule",
+      "description": "Create or update an automation policy (e.g. use PV surplus for a Tuya boiler when grid_power < -1500 and battery_soc > 70). Persists in the hub.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "rule": {
+            "type": "object",
+            "title": "Rule",
+            "description": "Rule object: {id, name, enabled, dry_run, when, for_seconds, cooldown_seconds, action:{type:'command'|'notify'|'set_rule_enabled', device?, command?, value?, message?, rule?, enabled?}}"
+          }
+        },
+        "required": [
+          "rule"
+        ]
+      }
+    },
+    {
+      "name": "delete_rule",
+      "description": "Delete an automation / optimisation policy by id.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "rule_id": {
+            "type": "string",
+            "title": "Rule id"
+          }
+        },
+        "required": [
+          "rule_id"
+        ]
+      }
+    }
+  ],
+  "panel": {
+    "title": "Energy",
+    "html": "panel.html",
+    "position": "right",
+    "minWidth": 280,
+    "defaultFraction": 0.28
+  },
+  "settingsHtml": "settings.html",
+  "settingsHeight": 720,
+  "network": {
+    "hosts": [
+      "http://127.0.0.1:8787",
+      "http://localhost:8787"
+    ]
+  }
+}

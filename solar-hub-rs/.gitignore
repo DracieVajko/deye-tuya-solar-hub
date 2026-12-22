@@ -1,0 +1,7 @@
+/target
+target-cross/
+*.db
+*.db-wal
+*.db-shm
+config.toml
+.env

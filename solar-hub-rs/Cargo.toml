@@ -1,0 +1,42 @@
+[workspace]
+resolver = "3"
+members = ["crates/solar-core", "crates/solar-connectors", "crates/solar-hub"]
+
+[workspace.package]
+version = "0.5.2"
+edition = "2024"
+license = "MIT"
+authors = ["Solar Hub contributors"]
+rust-version = "1.88"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.9"
+thiserror = "2"
+anyhow = "1"
+tokio = { version = "1", features = ["full"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
+chrono = { version = "0.4", features = ["serde"] }
+async-trait = "0.1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+hmac = "0.12"
+sha2 = "0.10"
+md-5 = "0.10"
+aes = "0.8"
+cipher = "0.4"
+hex = "0.4"
+axum = { version = "0.8", features = ["ws", "macros"] }
+tower-http = { version = "0.6", features = ["cors", "trace"] }
+clap = { version = "4", features = ["derive", "env"] }
+dotenvy = "0.15"
+rand = "0.8"
+base64 = "0.22"
+crc32fast = "1"
+futures-util = "0.3"
+serialport = { version = "4", default-features = false }
+rumqttc = { version = "0.24", default-features = false }
+solar-core = { path = "crates/solar-core" }
+solar-connectors = { path = "crates/solar-connectors" }
