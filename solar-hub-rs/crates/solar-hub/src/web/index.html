@@ -581,6 +581,167 @@
     border-radius: 7px; padding: 3px 7px; font-size: var(--fs-xs); font-weight: 600; cursor: pointer; opacity: .9;
   }
   .toast .toast-copy:hover { opacity: 1; }
+
+  /* ===== 2026 UI refresh (OpenDesign concept) ===== */
+  :root {
+    --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    --fs-xs: 11px; --fs-sm: 12px; --fs-md: 13px; --fs-base: 14px; --fs-lg: 16px; --fs-xl: 20px; --fs-2xl: 27px;
+    --bg: #f4f7f6; --surface: #ffffff; --surface-2: #eef4f2;
+    --text: #0f1f1c; --muted: #4f625d; --border: #dbe7e3; --border-strong: #c3d5cf;
+    --accent: #0f766e; --accent-strong: #0b5f58; --accent-soft: #ccfbf1; --accent-text: #0f5c55;
+    --good: #166534; --good-soft: #dcfce7; --warn: #92400e; --warn-soft: #fef3c7;
+    --danger: #991b1b; --danger-soft: #fee2e2;
+    --shadow: 0 1px 2px rgba(15,31,28,.04), 0 10px 30px rgba(15,31,28,.06);
+    --radius: 18px; --control-h: 36px; --control-h-sm: 30px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #0a1413; --surface: #111e1c; --surface-2: #172927;
+      --text: #edf8f5; --muted: #9bb3ad; --border: #243c37; --border-strong: #34524c;
+      --accent: #2dd4bf; --accent-strong: #5eead4; --accent-soft: #123a35; --accent-text: #5eead4;
+      --good: #86efac; --good-soft: #143322; --warn: #fcd34d; --warn-soft: #3a2d10;
+      --danger: #fca5a5; --danger-soft: #3b1717;
+      --shadow: 0 1px 2px rgba(0,0,0,.25), 0 12px 32px rgba(0,0,0,.25);
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0a1413; --surface: #111e1c; --surface-2: #172927;
+    --text: #edf8f5; --muted: #9bb3ad; --border: #243c37; --border-strong: #34524c;
+    --accent: #2dd4bf; --accent-strong: #5eead4; --accent-soft: #123a35; --accent-text: #5eead4;
+    --good: #86efac; --good-soft: #143322; --warn: #fcd34d; --warn-soft: #3a2d10;
+    --danger: #fca5a5; --danger-soft: #3b1717;
+    --shadow: 0 1px 2px rgba(0,0,0,.25), 0 12px 32px rgba(0,0,0,.25);
+  }
+  body { background: var(--bg); color: var(--text); font: 400 var(--fs-base)/1.5 var(--font-sans); }
+  .app { grid-template-columns: 236px minmax(0, 1fr); }
+  .sidebar { padding: 18px 14px; gap: 16px; }
+  .brand { padding: 2px 6px; }
+  .brand-text strong { font-size: 14px; font-weight: 700; letter-spacing: -.02em; }
+  .brand-text span { font-size: 11px; }
+  .nav { gap: 3px; }
+  .nav a { padding: 10px 11px; border-radius: 11px; font-weight: 600; color: var(--muted); transition: background .18s, color .18s; }
+  .nav a.active { background: var(--accent-soft); color: var(--accent-text); font-weight: 650; }
+  .topbar { padding: 18px 26px 14px; border-bottom: 0; background: color-mix(in srgb, var(--bg) 88%, transparent); }
+  .topbar-left { align-items: flex-start; gap: 2px; flex-direction: column; }
+  .topbar-left h1 { display: none; }
+  .page-title { display: block; font-size: 22px; font-weight: 720; letter-spacing: -.03em; line-height: 1.15; color: var(--text); border: 0; padding: 0; }
+  .page-sub { margin: 3px 0 0; font-size: 12px; color: var(--muted); min-height: 18px; }
+  .content { padding: 0 26px 36px; max-width: 1400px; }
+  .page-head { justify-content: flex-end; margin-bottom: 10px; min-height: 0; }
+  .page-head > div:first-child { display: none; }
+  .page-head .history-controls { margin: 0; }
+  .panel, .card { border-radius: var(--radius); box-shadow: var(--shadow); border-color: var(--border); }
+  .panel { padding: 16px; }
+  .card { padding: 16px; }
+  .card::after { display: none; }
+  .card .label { font-size: 11px; letter-spacing: .04em; font-weight: 650; }
+  .card .value { font-size: var(--fs-2xl); font-weight: 720; letter-spacing: -.04em; margin-top: 8px; }
+  .card .sub { font-size: 11px; margin-top: 6px; }
+  .card .card-ico { position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; border-radius: 10px; background: var(--surface-2); color: var(--accent); display: grid; place-items: center; }
+  .card .card-ico svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .card .label { padding-right: 38px; }
+  .grid-cards { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 14px; }
+  .overview-grid { grid-template-columns: 1.45fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .overview-bottom { display: grid; grid-template-columns: 1.45fr 1fr; gap: 14px; margin-bottom: 14px; align-items: start; }
+  .overview-bottom .overview-chart-grid { grid-template-columns: 1fr 1fr; }
+  .section-title { margin-bottom: 11px; }
+  .section-title h3 { font-size: 15px; letter-spacing: -.02em; font-weight: 680; }
+  .section-title .pill { font-size: 10px; font-weight: 700; }
+  .flow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 2px; }
+  .flow-node { display: flex; align-items: center; gap: 10px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); padding: 10px; min-width: 0; }
+  .flow-node .flow-ico { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: none; background: var(--surface-2); color: var(--accent); }
+  .flow-node .flow-ico svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .flow-node.pv .flow-ico { background: color-mix(in srgb, #f59e0b 16%, transparent); color: #b45309; }
+  .flow-node.grid .flow-ico { background: color-mix(in srgb, #0284c7 14%, transparent); color: #0369a1; }
+  .flow-node.battery .flow-ico { background: color-mix(in srgb, var(--good) 14%, transparent); color: var(--good); }
+  .flow-node span { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .flow-node strong { display: block; font-size: 15px; font-weight: 700; letter-spacing: -.02em; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  :root[data-theme="dark"] .flow-node.pv .flow-ico { color: #fcd34d; }
+  :root[data-theme="dark"] .flow-node.grid .flow-ico { color: #7dd3fc; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .flow-node.pv .flow-ico { color: #fcd34d; } :root:not([data-theme="light"]) .flow-node.grid .flow-ico { color: #7dd3fc; } }
+  .battery-summary { display: flex; align-items: center; gap: 14px; margin: 4px 0 12px; flex-wrap: wrap; }
+  .batt-ring { position: relative; width: 118px; height: 118px; flex: none; }
+  .batt-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .batt-ring circle { fill: none; stroke-width: 10; }
+  .batt-ring .tr { stroke: var(--surface-2); }
+  .batt-ring .fg { stroke: var(--good); stroke-linecap: round; transition: stroke-dashoffset .4s; }
+  .batt-ring .mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .batt-ring .mid strong { font-size: 24px; letter-spacing: -.04em; line-height: 1; }
+  .batt-ring .mid span { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-top: 3px; }
+  .batt-kv { flex: 1; min-width: 150px; display: grid; grid-template-columns: 1fr auto; gap: 5px 10px; font-size: 12px; }
+  .batt-kv span { color: var(--muted); }
+  .batt-kv strong { font-weight: 650; text-align: right; }
+  .summary-row { margin-top: 0; padding-top: 10px; border-top: 1px solid var(--border); }
+  .quick-devices { display: flex; flex-direction: column; gap: 7px; }
+  .qd-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); padding: 8px 10px; min-height: 0; color: var(--text); }
+  .qd-row:hover { border-color: var(--accent); background: var(--surface-2); }
+  .qd-ico { width: 34px; height: 34px; border-radius: 10px; background: var(--surface-2); color: var(--accent); display: grid; place-items: center; flex: none; }
+  .qd-ico svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .qd-main { flex: 1; min-width: 0; }
+  .qd-main b { display: block; font-size: 12px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .qd-main span { font-size: 10px; color: var(--muted); }
+  .btn { border-radius: 10px; padding: 8px 12px; font-size: 12px; font-weight: 650; border-color: var(--border-strong); background: var(--surface); color: var(--text); min-height: 34px; transition: border-color .15s, transform .15s, background .15s; }
+  .btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .btn-sm { padding: 5px 9px; font-size: 11px; border-radius: 8px; min-height: 28px; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent-strong); }
+  :root[data-theme="dark"] .btn-primary { color: #062e2b; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn-primary { color: #062e2b; } }
+  .pill { font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
+  input, select, textarea { border-radius: 9px; border-color: var(--border); background: var(--bg); }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .device-card { border-radius: var(--radius); box-shadow: var(--shadow); }
+  .device-card .value { letter-spacing: -.02em; }
+  .two-col, .stack { gap: 14px; }
+  .history-controls .btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .ai-box { padding: 16px; }
+  .ai-chat-log { background: color-mix(in srgb, var(--surface-2) 55%, transparent); border-radius: 14px; }
+  .chat-msg .bubble, .ai-msg { border-radius: 14px; }
+  .table-wrap { border-radius: 12px; }
+  th { background: var(--surface-2); font-size: 9px; letter-spacing: .05em; }
+  dialog .modal-card { border-radius: 18px; }
+  @media (max-width: 1050px) {
+    .overview-grid, .overview-bottom { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 860px) {
+    .app { display: block; }
+    .sidebar { width: 236px; position: fixed; left: 0; top: 0; z-index: 70; transform: translateX(-105%); transition: transform .22s ease; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+    .sidebar.open { transform: none; }
+    .topbar { padding: 12px 14px; }
+    .content { padding: 0 14px 28px; }
+    .overview-bottom .overview-chart-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 620px) {
+    .grid-cards { grid-template-columns: 1fr 1fr; }
+    .flow { grid-template-columns: 1fr; }
+    .battery-summary { align-items: flex-start; }
+  }
+
+  .topbar { flex-wrap: nowrap; align-items: flex-start; }
+  .topbar-left { flex: 1; min-width: 0; }
+  .topbar-right { flex: none; align-self: center; flex-wrap: wrap; justify-content: flex-end; }
+  .page-sub { max-width: 72ch; }
+  .grid-cards { grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); }
+  .menu-btn { display: none; }
+  .sidebar-scrim { display: none; }
+  .topbar-left { position: relative; }
+  .menu-btn { flex: none; margin-top: 2px; }
+  @media (max-width: 860px) {
+    .topbar { flex-wrap: wrap; padding: 12px 14px; }
+    .topbar-left { flex-direction: row; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .topbar-left > div { min-width: 0; }
+    .page-sub { display: none; }
+    .menu-btn { display: inline-flex; }
+    .topbar-right { align-self: flex-start; }
+    .sidebar-scrim { display: block; position: fixed; inset: 0; background: rgba(5,15,13,.45); z-index: 60; opacity: 0; pointer-events: none; transition: opacity .2s; }
+    .sidebar-scrim.open { opacity: 1; pointer-events: auto; }
+  }
+  @media (max-width: 620px) {
+    .topbar-right .lang-select { max-width: 130px; }
+    .grid-cards { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body>
@@ -604,21 +765,25 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="8" rx="2"/><rect x="4" y="13" width="16" height="8" rx="2"/><path d="M8 7h.01M8 17h.01"/></svg>
         <span data-i18n="nav_devices">Devices</span>
       </a>
-      <a href="#automation" data-nav="automation">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>
-        <span data-i18n="nav_automation">Automation</span>
-      </a>
       <a href="#history" data-nav="history">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m7 15 4-5 3 3 4-6"/></svg>
         <span data-i18n="nav_history">History</span>
       </a>
-      <a href="#settings" data-nav="settings">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.6V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.6 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
-        <span data-i18n="nav_settings">Settings</span>
+      <a href="#automation" data-nav="automation">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>
+        <span data-i18n="nav_automation">Automation</span>
+      </a>
+      <a href="#advisor" data-nav="advisor">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2-4a8 8 0 1 1 15-4Z"/></svg>
+        <span data-i18n="ai_h3">AI advisor</span>
       </a>
       <a href="#activity" data-nav="activity">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l2-7 4 14 2-7h6"/></svg>
         <span data-i18n="nav_activity">Activity</span>
+      </a>
+      <a href="#settings" data-nav="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.6V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.6 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+        <span data-i18n="nav_settings">Settings</span>
       </a>
     </nav>
     <div class="sidebar-foot">
@@ -626,15 +791,18 @@
       <div data-i18n="sidebar_safety">Control goes through the audited API · safety allowlist applies.</div>
     </div>
   </aside>
+  <div class="sidebar-scrim" id="sidebar-scrim"></div>
 
   <div class="main">
     <header class="topbar">
       <div class="topbar-left">
+        <button class="btn btn-sm menu-btn" id="menu-btn" type="button" aria-label="Menu">☰</button>
         <h1>Deye &amp; Tuya Solar Hub</h1>
         <span class="page-title" id="page-title" data-i18n="nav_overview">Overview</span>
+        <p class="page-sub" id="page-sub"></p>
       </div>
       <div class="topbar-right">
-        <span class="status-pill"><span class="dot" id="dot"></span><span id="hub-state" data-i18n="connecting">connecting…</span></span>
+        <span class="status-pill"><span class="dot" id="dot"></span><span id="hub-state">connecting…</span></span>
         <span class="updated" id="updated"></span>
         <select class="lang-select" id="lang-select" aria-label="Language"></select>
         <button class="btn btn-sm" id="refresh-btn" type="button" data-i18n="refresh">Refresh</button>
@@ -662,6 +830,7 @@
           </div>
           <div class="panel">
             <div class="section-title"><h3 data-i18n="system">System</h3></div>
+            <div id="battery-summary" class="battery-summary"></div>
             <div class="summary-row">
               <div class="stat-mini"><strong id="stat-devices">–</strong><span data-i18n="devices_online">devices online</span></div>
               <div class="stat-mini"><strong id="stat-rules">–</strong><span data-i18n="policies_enabled">policies enabled</span></div>
@@ -670,31 +839,15 @@
             <div class="sub" style="margin-top:12px" id="overview-summary">Loading…</div>
           </div>
         </div>
-        <div class="panel" id="snapshot-panel" style="margin-bottom:16px">
+        <div class="overview-bottom">
+        <div class="panel" id="snapshot-panel">
           <div class="section-title"><h3 data-i18n="history_snapshot">Production &amp; battery snapshot</h3><span class="pill" id="snapshot-range" data-i18n="range_24h">24 h</span></div>
           <div class="overview-chart-grid" id="overview-charts"><div class="empty" data-i18n="loading">Loading…</div></div>
         </div>
-        <div class="panel ai-box" id="ai-panel">
-          <div class="section-title"><h3 data-i18n="advisor_title">Ask the energy advisor</h3><span class="pill">chat · agent</span></div>
-          <p class="sub" data-i18n="advisor_sub">Uses the configured AI endpoint and the current telemetry. Chat is advisory; Agent can plan and run actions through the safety gate.</p>
-          <div class="ai-chat-toolbar">
-            <div class="range-buttons" role="group" aria-label="Advisor mode">
-              <button class="btn btn-sm" id="ai-mode-chat" type="button" aria-pressed="true" data-i18n="chat_mode">Chat</button>
-              <button class="btn btn-sm" id="ai-mode-agent" type="button" aria-pressed="false" data-i18n="agent_mode">Agent</button>
-            </div>
-            <label class="check" for="ai-auto-confirm"><input id="ai-auto-confirm" type="checkbox"> <span data-i18n="auto_confirm">Auto-confirm actions</span></label>
-            <button class="btn btn-sm" id="ai-clear-btn" type="button" data-i18n="clear_chat">Clear chat</button>
+          <div class="panel" id="quick-devices-panel">
+            <div class="section-title"><h3 data-i18n="nav_devices">Devices</h3><a class="btn btn-sm" href="#devices" data-i18n="nav_devices">Devices</a></div>
+            <div class="quick-devices" id="overview-devices"><div class="empty" data-i18n="loading">Loading…</div></div>
           </div>
-          <div class="ai-chat-log" id="ai-chat-log" aria-live="polite" tabindex="0" role="region" aria-label="Advisor chat"></div>
-          <div class="ai-suggestions" id="ai-suggestions"></div>
-          <label class="muted" for="ai-question" style="font-size: var(--fs-sm)" data-i18n="message">Message</label>
-          <textarea id="ai-question" placeholder="Ask a question or command… (e.g. turn on boiler 33, set EV to 16 A, create a PV surplus rule)" data-i18n-ph="ai_placeholder"></textarea>
-          <div class="actions"><button class="btn btn-primary" id="ai-ask-btn" type="button" data-i18n="send">Send</button><span class="ai-typing" id="ai-typing" role="status"></span></div>
-          <div class="ai-answer hidden" id="ai-answer" role="status"></div>
-          <details class="ai-skills" id="ai-skills">
-            <summary data-i18n="skills_rules">Skills &amp; rules the agent follows</summary>
-            <div id="ai-skills-body" class="sub" style="margin-top:6px"></div>
-          </details>
         </div>
       </section>
 
@@ -837,6 +990,37 @@
         <div class="panel">
           <div class="section-title"><h3 data-i18n="history_log">History log</h3><button class="btn btn-sm" id="history-export-btn" type="button" data-i18n="export_csv">Export CSV</button></div>
           <div class="table-wrap history-log-wrap" tabindex="0" role="region" aria-label="History log table"><table><thead><tr><th data-i18n="tou_time">Time</th><th data-i18n="telemetry_metric">Metric</th><th data-i18n="telemetry_value">Value</th><th data-i18n="telemetry_source">Source</th></tr></thead><tbody id="history-log"><tr><td colspan="4" class="empty" data-i18n="loading">Loading…</td></tr></tbody></table></div>
+        </div>
+      </section>
+
+      <section class="page" id="page-advisor" aria-labelledby="adv-title">
+        <div class="page-head">
+          <div>
+            <h2 id="adv-title" data-i18n="ai_h3">AI advisor</h2>
+            <p data-i18n="advisor_sub">Uses the configured AI endpoint and the current telemetry. Chat is advisory; Agent can plan and run actions through the safety gate.</p>
+          </div>
+        </div>
+        <div class="panel ai-box" id="ai-panel">
+          <div class="section-title"><h3 data-i18n="advisor_title">Ask the energy advisor</h3><span class="pill">chat · agent</span></div>
+          <p class="sub" data-i18n="advisor_sub">Uses the configured AI endpoint and the current telemetry. Chat is advisory; Agent can plan and run actions through the safety gate.</p>
+          <div class="ai-chat-toolbar">
+            <div class="range-buttons" role="group" aria-label="Advisor mode">
+              <button class="btn btn-sm" id="ai-mode-chat" type="button" aria-pressed="true" data-i18n="chat_mode">Chat</button>
+              <button class="btn btn-sm" id="ai-mode-agent" type="button" aria-pressed="false" data-i18n="agent_mode">Agent</button>
+            </div>
+            <label class="check" for="ai-auto-confirm"><input id="ai-auto-confirm" type="checkbox"> <span data-i18n="auto_confirm">Auto-confirm actions</span></label>
+            <button class="btn btn-sm" id="ai-clear-btn" type="button" data-i18n="clear_chat">Clear chat</button>
+          </div>
+          <div class="ai-chat-log" id="ai-chat-log" aria-live="polite" tabindex="0" role="region" aria-label="Advisor chat"></div>
+          <div class="ai-suggestions" id="ai-suggestions"></div>
+          <label class="muted" for="ai-question" style="font-size: var(--fs-sm)" data-i18n="message">Message</label>
+          <textarea id="ai-question" placeholder="Ask a question or command… (e.g. turn on boiler 33, set EV to 16 A, create a PV surplus rule)" data-i18n-ph="ai_placeholder"></textarea>
+          <div class="actions"><button class="btn btn-primary" id="ai-ask-btn" type="button" data-i18n="send">Send</button><span class="ai-typing" id="ai-typing" role="status"></span></div>
+          <div class="ai-answer hidden" id="ai-answer" role="status"></div>
+          <details class="ai-skills" id="ai-skills">
+            <summary data-i18n="skills_rules">Skills &amp; rules the agent follows</summary>
+            <div id="ai-skills-body" class="sub" style="margin-top:6px"></div>
+          </details>
         </div>
       </section>
 
@@ -15712,6 +15896,7 @@ function applyLanguage(lang) {
   if (activePage) {
     const name = activePage.id.replace('page-', '');
     if (PAGE_KEYS[name]) document.getElementById('page-title').textContent = t(PAGE_KEYS[name]);
+    updatePageSubtitle();
   }
   populateLanguageSelects();
   updateThemeButton();
@@ -15994,7 +16179,14 @@ if (window.matchMedia) {
 updateThemeButton();
 
 /* ----- Navigation ----- */
-const PAGE_KEYS = { overview: 'nav_overview', devices: 'nav_devices', automation: 'nav_automation', history: 'nav_history', activity: 'nav_activity', settings: 'nav_settings' };
+const PAGE_KEYS = { overview: 'nav_overview', devices: 'nav_devices', automation: 'nav_automation', history: 'nav_history', advisor: 'ai_h3', activity: 'nav_activity', settings: 'nav_settings' };
+function updatePageSubtitle() {
+  const sub = document.getElementById('page-sub');
+  const active = document.querySelector('.page.active');
+  if (!sub || !active) return;
+  const p = active.querySelector('.page-head p');
+  sub.textContent = p ? p.textContent : '';
+}
 function showPage(name) {
   if (!PAGE_KEYS[name]) name = 'overview';
   document.querySelectorAll('.page').forEach((page) => page.classList.toggle('active', page.id === 'page-' + name));
@@ -16004,11 +16196,15 @@ function showPage(name) {
     if (active) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
   });
   document.getElementById('page-title').textContent = t(PAGE_KEYS[name]);
+  updatePageSubtitle();
   if (name === 'settings' && !state.config) loadConfig();
   if (name === 'activity') { loadAudit(); loadLogs(); }
   if (name === 'history') loadReport(state.historyHours);
   if (name === 'overview') renderOverviewCharts();
   if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
+  document.querySelector('.sidebar').classList.remove('open');
+  const scrim = document.getElementById('sidebar-scrim');
+  if (scrim) scrim.classList.remove('open');
 }
 document.querySelectorAll('[data-nav]').forEach((link) => {
   link.addEventListener('click', (event) => {
@@ -16017,6 +16213,16 @@ document.querySelectorAll('[data-nav]').forEach((link) => {
   });
 });
 window.addEventListener('hashchange', () => showPage(location.hash.replace('#', '') || 'overview'));
+const menuBtn = document.getElementById('menu-btn');
+const sidebarScrim = document.getElementById('sidebar-scrim');
+if (menuBtn) menuBtn.addEventListener('click', () => {
+  document.querySelector('.sidebar').classList.toggle('open');
+  if (sidebarScrim) sidebarScrim.classList.toggle('open');
+});
+if (sidebarScrim) sidebarScrim.addEventListener('click', () => {
+  document.querySelector('.sidebar').classList.remove('open');
+  sidebarScrim.classList.remove('open');
+});
 
 /* ----- Widgets, charts, reports, logs ----- */
 const DEFAULT_WIDGETS = [
@@ -16163,6 +16369,56 @@ function applyPanelVisibility() {
   const grid = document.querySelector('#page-overview .overview-grid');
   if (grid) grid.classList.toggle('hidden', !state.panels.flow && !state.panels.system);
 }
+const CARD_ICON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><circle cx="12" cy="12" r="4"/></svg>';
+const CARD_ICONS = {
+  pv_power: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  grid_power: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 10h18M8 21h8"/></svg>',
+  load_power: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8M5 10v10h14V10"/><path d="M9 20v-6h6v6"/></svg>',
+  battery_soc: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="18" height="10" rx="2.5"/><path d="M22 10v4M6 10v4M10 10v4M14 10v4"/></svg>',
+  battery_power: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="18" height="10" rx="2.5"/><path d="M22 10v4M6 10v4M10 10v4M14 10v4"/></svg>'
+};
+const CARD_ICON_DEFAULT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>';
+const FLOW_META = {
+  pv_power: ['pv', '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'],
+  grid_power: ['grid', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 10h18M8 21h8"/></svg>'],
+  battery_soc: ['battery', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="18" height="10" rx="2.5"/><path d="M22 10v4M6 10v4M10 10v4M14 10v4"/></svg>'],
+  load_power: ['load', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8M5 10v10h14V10"/><path d="M9 20v-6h6v6"/></svg>']
+};
+function batteryRingHtml(soc) {
+  const dash = 289;
+  const off = dash * (1 - Math.max(0, Math.min(100, soc)) / 100);
+  return '<div class="batt-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="tr" cx="60" cy="60" r="46"/><circle class="fg" cx="60" cy="60" r="46" stroke-dasharray="' + dash + '" stroke-dashoffset="' + off.toFixed(1) + '"/></svg>' +
+    '<div class="mid"><strong>' + esc(Math.round(soc) + '%') + '</strong><span>' + esc(t('battery')) + '</span></div></div>';
+}
+function renderBatterySummary(values) {
+  const host = document.getElementById('battery-summary');
+  if (!host) return;
+  const socEntry = values && values.battery_soc;
+  const soc = socEntry && Number.isFinite(Number(socEntry.value)) ? Number(socEntry.value) : null;
+  if (soc === null) { host.innerHTML = '<div class="sub">' + esc(t('waiting_data')) + '</div>'; return; }
+  const val = (key) => values[key] ? formatMetric(key, values[key].value, values[key]) : '–';
+  host.innerHTML = batteryRingHtml(soc) +
+    '<div class="batt-kv"><span>' + esc(t('metric_battery_voltage')) + '</span><strong>' + esc(val('battery_voltage')) + '</strong>' +
+    '<span>' + esc(t('metric_battery_temp')) + '</span><strong>' + esc(val('battery_temperature')) + '</strong>' +
+    '<span>' + esc(t('battery_power')) + '</span><strong>' + esc(val('battery_power')) + '</strong></div>';
+}
+const QD_ICON_PLUG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0V7zM12 17v5"/></svg>';
+const QD_ICON_SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+function quickDeviceIcon(device) {
+  const text = ((device && (device.kind || '') + ' ' + (device.name || '') + ' ' + (device.role || '')) || '').toLowerCase();
+  if (text.includes('inverter') || text.includes('deye')) return QD_ICON_SUN;
+  return QD_ICON_PLUG;
+}
+function renderOverviewDevices() {
+  const host = document.getElementById('overview-devices');
+  if (!host) return;
+  const devices = (state.devices || []).filter((d) => !isDeviceHidden(d.id)).slice().sort((a, b) => Number(!!b.online) - Number(!!a.online));
+  if (!devices.length) { host.innerHTML = '<div class="empty">' + esc(t('no_devices')) + '</div>'; return; }
+  host.innerHTML = devices.slice(0, 5).map((d) => '<button type="button" class="qd-row" data-qd-open="' + esc(d.id) + '">' +
+    '<span class="qd-ico" aria-hidden="true">' + quickDeviceIcon(d) + '</span>' +
+    '<span class="qd-main"><b>' + esc(d.name || d.id) + '</b><span>' + esc((deviceRoom(d) || t('unassigned')) + ' · ' + (roleLabel(d.role) || d.kind || '')) + '</span></span>' +
+    '<span class="pill ' + (d.online ? 'ok' : 'warn') + '">' + esc(d.online ? t('online') : t('offline')) + '</span></button>').join('');
+}
 function renderCards(overview) {
   const values = (overview && overview.values) || {};
   const host = document.getElementById('cards');
@@ -16181,6 +16437,7 @@ function renderCards(overview) {
       ? '<div class="progress"><span style="width:' + Math.max(0, Math.min(100, Number(entry.value))) + '%"></span></div>'
       : '';
     return '<div class="card ' + esc(cls) + (stale ? ' stale' : '') + '" data-widget-id="' + esc(widget.id) + '" draggable="true">' +
+      '<span class="card-ico" aria-hidden="true">' + (CARD_ICONS[key] || CARD_ICON_DEFAULT) + '</span>' +
       '<div class="label">' + esc(widgetLabel(widget)) + (stale ? ' · ' + esc(t('stale')) : '') + '</div>' +
       '<div class="value">' + esc(value) + '</div>' + extra +
       '<div class="sub' + (quality ? ' quality-note' : '') + '">' + esc((source || (entry ? t('live') : t('waiting_data'))) + quality) + '</div></div>';
@@ -16195,8 +16452,10 @@ function renderCards(overview) {
   document.getElementById('flow').innerHTML = flow.map(([label, entry, key]) => {
     let value = '–';
     if (entry) value = key === 'battery_soc' ? percent(entry.value) : watts(entry.value);
-    return '<div class="flow-node"><span>' + esc(label) + '</span><strong>' + esc(value) + '</strong></div>';
+    const meta = FLOW_META[key] || ['load', QD_ICON_PLUG];
+    return '<div class="flow-node ' + meta[0] + '"><span class="flow-ico" aria-hidden="true">' + meta[1] + '</span><div><span>' + esc(label) + '</span><strong>' + esc(value) + '</strong></div></div>';
   }).join('');
+  renderBatterySummary(values);
   document.getElementById('updated').textContent = overview && overview.updated_at
     ? t('updated') + ' ' + new Date(overview.updated_at).toLocaleTimeString() : '';
   const stale = (overview && overview.stale_metrics) || [];
@@ -17048,6 +17307,7 @@ function renderDevices() {
       '<div class="device-grid">' + offline.map(deviceCardHtml).join('') + '</div></details>';
   }
   host.innerHTML = html;
+  renderOverviewDevices();
 }
 document.getElementById('device-role-filter').addEventListener('change', (event) => { state.roleFilter = event.target.value; renderDevices(); });
 document.getElementById('device-search').addEventListener('input', (event) => { state.search = event.target.value.trim(); renderDevices(); });
@@ -17208,6 +17468,11 @@ document.getElementById('devices').addEventListener('click', async (event) => {
 });
 
 const dialog = document.getElementById('device-dialog');
+const overviewDevicesEl = document.getElementById('overview-devices');
+if (overviewDevicesEl) overviewDevicesEl.addEventListener('click', (event) => {
+  const row = event.target.closest('[data-qd-open]');
+  if (row) openDeviceControls(row.dataset.qdOpen);
+});
 document.getElementById('dialog-close').addEventListener('click', () => dialog.close());
 dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
 function telemetryRows(readings) {
@@ -18218,6 +18483,7 @@ async function refreshCore() {
     state.rules = Array.isArray(rules) ? rules : [];
     renderCards(overview);
     renderDevices();
+    renderOverviewDevices();
     renderRoleFilter();
     renderSystemSummary();
     renderSources();

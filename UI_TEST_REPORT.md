@@ -1,7 +1,7 @@
-# UI Test Report — Deye & Tuya Solar Hub 1.0.1 / Cindy plugin 1.0.1
+# UI Test Report — Deye & Tuya Solar Hub 1.0.3 / Cindy plugin 1.0.3
 
 Date: 2026-12-22
-Public snapshot tested: 1.0.0 unified release (hub 1.0.1 / plugin 1.0.1)
+Public snapshot tested: 1.0.0 unified release (hub 1.0.3 / plugin 1.0.3)
 Scope: standalone Web UI (`solar-hub-rs/crates/solar-hub/src/web/index.html`), Cindy plugin panel/settings (`solar-agent-pack/cindy`), live Raspberry Pi hub read-only smoke.
 
 ## Tools and environment
@@ -24,7 +24,7 @@ Scope: standalone Web UI (`solar-hub-rs/crates/solar-hub/src/web/index.html`), C
 | Rust workspace tests | **79/79 passed** (40 core + 19 connectors + 20 hub) |
 | Plugin harness | **11/11 passed** |
 | Plugin preflight | version `1.0.0`, installed via ghost_forge_install (updated) |
-| Live Pi read-only smoke | version `1.0.1`, status ok, 15 devices, 0 horizontal overflow at 390/768/1440 px, axe 0 violations, 4 history chart cards, 12 range options, zoom 1× → 2× |
+| Live Pi read-only smoke | version `1.0.3`, status ok, 15 devices, 0 horizontal overflow at 390/768/1440 px, axe 0 violations, 4 history chart cards, 12 range options, zoom 1× → 2× |
 | Keyboard pass (live UI) | Tab traversal reaches nav links, language select, Refresh with visible `solid 2px` outline |
 | Load smoke (live Pi) | first `.card` rendered in 1367 ms |
 
@@ -39,6 +39,7 @@ Scope: standalone Web UI (`solar-hub-rs/crates/solar-hub/src/web/index.html`), C
 - Settings: language switch, credentials/AI/MQTT/safety forms, model picker, update panel
 - UI language switching (Slovak, Arabic RTL, English) and dark/light theme
 - Responsive overflow: 390 / 640 / 768 / 1280 / 1920 px and RTL; plugin panel/settings 320 / 390 px
+- 1.0.3: OpenDesign-inspired Web UI refresh applied to the real hub dashboard (new topbar/subtitle, card icons, battery ring, quick devices panel, dedicated AI advisor page, mobile menu, updated palette) with plugin visual polish; 34/34 Playwright tests including axe/overflow.
 - 1.0.0 parity: plugin panel now mirrors hub history charts (6 h / 24 h / 7 d, hover + keyboard tooltip) and Errors & logs with localized `[CODE]` messages; plugin tools `get_energy_report`, `chat_energy_agent`, `get_ai_skills` mirror `/api/v1/energy/report`, `/api/v1/ai/chat`, `/api/v1/ai/skills`.
 
 ## Visual checks

@@ -33,7 +33,7 @@ solar-agent-pack/
 
 ### 1. Cindy plugin (odporúčané)
 
-Plugin **Deye & Tuya Solar Hub** (id `solar-energy-hub`, aktuálna verzia **1.0.2**, changelog v `cindy/CHANGELOG.md`) pridá:
+Plugin **Deye & Tuya Solar Hub** (id `solar-energy-hub`, aktuálna verzia **1.0.3**, changelog v `cindy/CHANGELOG.md`) pridá:
 
 - **Panel „Energy“** v pravom bočnom paneli s live hodnotami (PV, grid, load,
   baterka), detailnými Tuya DP ovládacími prvkami (on/off, prúd EV nabíjačky, enum/číslo) a obnovovaním každých 15 s.

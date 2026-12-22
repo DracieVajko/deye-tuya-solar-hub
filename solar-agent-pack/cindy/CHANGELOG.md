@@ -1,5 +1,10 @@
 # Changelog — Deye & Tuya Solar Hub (Cindy plugin)
 
+## 1.0.3 — 2026-12-22 (unified with standalone hub 1.0.3)
+
+- Matching visual polish for panel and settings: refreshed borders/radii, typography, teal primary buttons and card styles aligned with the new standalone Web UI.
+- Standalone hub implements the OpenDesign dashboard refresh (new topbar, card icons, battery ring, quick devices panel, dedicated AI advisor page, mobile menu).
+
 ## 1.0.2 — 2026-12-22 (unified with standalone hub 1.0.2)
 
 - Added the solar + lightning brand icon as the plugin manifest icon (`assets/icon.png`, `ghost.json.icon`), plus visible header logos in panel and settings and matching favicon/theme color.

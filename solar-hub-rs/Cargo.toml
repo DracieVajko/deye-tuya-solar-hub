@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/solar-core", "crates/solar-connectors", "crates/solar-hub"]
 
 [workspace.package]
-version = "1.0.2"
+version = "1.0.3"
 edition = "2024"
 license = "MIT"
 authors = ["Solar Hub contributors"]

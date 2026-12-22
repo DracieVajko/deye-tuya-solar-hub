@@ -467,6 +467,7 @@ test.describe('Solar Hub dashboard', () => {
     await page.locator('#widget-reset-btn').click();
     await expect(page.locator('#cards .card')).toHaveCount(6);
     await page.locator('#widget-save-btn').click();
+    await page.locator('[data-nav="advisor"]').click();
     await expect(page.locator('#ai-panel')).toBeVisible();
   });
 
@@ -610,6 +611,7 @@ test.describe('Solar Hub dashboard', () => {
       await route.fulfill({ json: { answer: 'Hello from the energy advisor', actions: [], needs_confirmation: false, mode: lastBody.mode } });
     });
     await page.goto(HUB_URL);
+    await page.locator('[data-nav="advisor"]').click();
     await expect(page.locator('#ai-chat-log')).toBeVisible();
     await expect(page.locator('#ai-skills-body')).toContainText('Skills');
     await page.locator('[data-suggestion="suggest_status"]').click();
@@ -627,6 +629,7 @@ test.describe('Solar Hub dashboard', () => {
 
   test('advisor agent plans, confirms and executes device and UI actions', async ({ page }) => {
     await page.goto(HUB_URL);
+    await page.locator('[data-nav="advisor"]').click();
     await page.locator('#ai-mode-agent').click();
     await page.locator('#ai-question').fill('skry demo boiler');
     await page.locator('#ai-ask-btn').click();
@@ -637,7 +640,7 @@ test.describe('Solar Hub dashboard', () => {
     await expect(page.locator('.device-card[data-device-id="demo-boiler"]')).toBeVisible();
     await page.locator('[data-action="restore-device"][data-device="demo-boiler"]').click();
     await expect(page.locator('.device-card[data-device-id="demo-boiler"]')).toBeVisible();
-    await page.locator('[data-nav="overview"]').click();
+    await page.locator('[data-nav="advisor"]').click();
     await page.locator('#ai-question').fill('Zapni demo boiler');
     await page.locator('#ai-ask-btn').click();
     await expect(page.locator('[data-action="confirm-chat"]')).toBeVisible();
@@ -706,7 +709,7 @@ test.describe('Solar Hub dashboard', () => {
     await page.locator('[data-action="save-role"][data-device="demo-boiler"]').click();
     await expect(page.locator('#toast')).toContainText('[SAFETY-CONFIRM]');
     await expect(page.locator('#toast')).toContainText('Vyžaduje sa výslovné potvrdenie');
-    await page.locator('[data-nav="overview"]').click();
+    await page.locator('[data-nav="advisor"]').click();
     await page.locator('#ai-question').fill('Prečo je chyba?');
     await page.locator('#ai-ask-btn').click();
     await expect(page.locator('#ai-chat-log')).toContainText('ok');

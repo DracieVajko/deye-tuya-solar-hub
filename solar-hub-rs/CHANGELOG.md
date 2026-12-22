@@ -1,5 +1,16 @@
 # Changelog — Deye & Tuya Solar Hub (standalone)
 
+## 1.0.3 — 2026-12-22 (unified with Cindy plugin 1.0.3)
+
+- **Full UI refresh** applying the OpenDesign concept to the real Web UI:
+  - New teal design tokens, light/dark palettes, 18 px cards, typography scale and topbar showing the active page title + subtitle.
+  - Branded login-free dashboard with sidebar order Overview · Devices · History · Automation · AI advisor · Activity · Settings.
+  - Metric cards with icons, 2×2 energy flow cards with icons, battery ring + voltage/temperature/power summary in the System panel, and a new Quick devices panel with device dialog shortcuts.
+  - Dedicated **AI advisor** page (chat/agent, suggestions, skills) moved out of the Overview.
+  - Mobile navigation button + sidebar scrim; fixed connection status pill being overwritten by language re-application.
+  - All existing features retained: 34 languages + RTL, history charts/zoom, widget presets, device rooms/roles/DP controls, automation policies, localized errors, command audit, settings, self-update.
+- **Cindy plugin:** matching palette, radii and button polish for panel and settings; favicon/logo unchanged.
+
 ## 1.0.2 — 2026-12-22 (unified with Cindy plugin 1.0.2)
 
 - Brand icon now used everywhere: `/favicon.svg`, `/favicon.ico`, PNG icons 16–512 px (`/icons/*`), `apple-touch-icon.png`, `manifest.webmanifest` (installable PWA icons), sidebar brand mark, README logos, and Windows tray icon via `solarhub.ico`.
