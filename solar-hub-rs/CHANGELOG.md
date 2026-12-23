@@ -1,5 +1,11 @@
 # Changelog — Deye & Tuya Solar Hub (standalone)
 
+## 1.0.4 — 2026-12-23
+
+- **UI polish v2** (OpenDesign follow-up): ambient radial background, colored metric icon tiles, gradient/smoothed charts, device summary strip, sticky settings section nav, full-height advisor chat composer, compact mobile topbar, refined cards/toolbars/tables.
+- **Bugfix:** WebKit/Safari `Load failed` is localized as `[NETWORK] Cannot reach the hub`.
+- **Security/quality from audit:** required update SHA-256 checksum, constant-time bearer token comparison, async lock scope fixes, CI actions pinned and release job isolated, clippy clean, 3-browser Playwright coverage (102 tests), 89 Rust tests.
+
 ## 1.0.3 — 2026-12-22 (unified with Cindy plugin 1.0.3)
 
 - **Full UI refresh** applying the OpenDesign concept to the real Web UI:

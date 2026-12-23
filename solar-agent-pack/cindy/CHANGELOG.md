@@ -1,5 +1,10 @@
 # Changelog — Deye & Tuya Solar Hub (Cindy plugin)
 
+## 1.0.4 — 2026-12-23 (unified with standalone hub 1.0.4)
+
+- Second UI polish pass matching the standalone Web UI: ambient panel/settings backgrounds, card gradients and shadows, accent section headings, focus rings and button hover polish.
+- Paired with hub 1.0.4 UI polish v2 and security/quality audit fixes.
+
 ## 1.0.3 — 2026-12-22 (unified with standalone hub 1.0.3)
 
 - Matching visual polish for panel and settings: refreshed borders/radii, typography, teal primary buttons and card styles aligned with the new standalone Web UI.

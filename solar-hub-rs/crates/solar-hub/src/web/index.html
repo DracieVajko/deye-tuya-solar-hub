@@ -742,6 +742,142 @@
     .topbar-right .lang-select { max-width: 130px; }
     .grid-cards { grid-template-columns: 1fr; }
   }
+
+  /* ===== 2026 UI polish v2 ===== */
+  body {
+    background:
+      radial-gradient(1100px 560px at 92% -8%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 62%),
+      radial-gradient(900px 520px at -8% 105%, color-mix(in srgb, #f59e0b 6%, transparent), transparent 60%),
+      var(--bg);
+    background-attachment: fixed;
+  }
+  ::selection { background: color-mix(in srgb, var(--accent) 24%, transparent); }
+  * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--border-strong) 70%, transparent) transparent; }
+  *::-webkit-scrollbar { width: 9px; height: 9px; }
+  *::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--border-strong) 70%, transparent); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
+  .sidebar { background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 94%, var(--surface-2))); }
+  .brand-mark img { box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 26%, transparent); }
+  .nav a.active { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent); }
+  .sidebar-foot { background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; padding: 12px; line-height: 1.5; }
+  .status-pill { background: color-mix(in srgb, var(--good) 9%, var(--surface)); border-color: color-mix(in srgb, var(--good) 26%, var(--border)); color: var(--good); font-weight: 650; font-size: 11px; padding: 5px 10px; }
+  .status-pill .dot.online { box-shadow: 0 0 0 4px color-mix(in srgb, var(--good) 18%, transparent); animation: livePulse 2.4s ease-in-out infinite; }
+  @keyframes livePulse { 50% { opacity: .55; } }
+  .lang-select { border-radius: 10px; border-color: var(--border); background: var(--surface); font-size: 12px; padding: 6px 9px; }
+  .topbar-right .btn { min-height: 32px; }
+  .page-head { margin-bottom: 12px; }
+  .panel, .card { background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 95%, var(--surface-2))); }
+  .panel { transition: border-color .18s ease, box-shadow .18s ease; }
+  .card { transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+  .card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent) 34%, var(--border)); box-shadow: 0 12px 30px rgba(15,31,28,.09); }
+  .card .value { font-size: 28px; letter-spacing: -.045em; }
+  .card .label { color: var(--muted); }
+  .card.solar .card-ico { background: color-mix(in srgb, #f59e0b 16%, transparent); color: #b45309; }
+  .card.grid .card-ico { background: color-mix(in srgb, #0284c7 14%, transparent); color: #0369a1; }
+  .card.load .card-ico { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent-text); }
+  .card.battery .card-ico { background: color-mix(in srgb, var(--good) 14%, transparent); color: var(--good); }
+  .card.temp .card-ico { background: color-mix(in srgb, #7c3aed 12%, transparent); color: #6d28d9; }
+  :root[data-theme="dark"] .card.solar .card-ico { color: #fcd34d; }
+  :root[data-theme="dark"] .card.grid .card-ico { color: #7dd3fc; }
+  :root[data-theme="dark"] .card.temp .card-ico { color: #c4b5fd; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .card.solar .card-ico { color: #fcd34d; }
+    :root:not([data-theme="light"]) .card.grid .card-ico { color: #7dd3fc; }
+    :root:not([data-theme="light"]) .card.temp .card-ico { color: #c4b5fd; }
+  }
+  .section-title h3 { display: flex; align-items: center; gap: 8px; }
+  .section-title h3::before { content: ''; width: 4px; height: 15px; border-radius: 999px; background: var(--accent); flex: none; opacity: .85; }
+  .flow-node { transition: transform .16s ease, border-color .16s ease, background .16s ease; }
+  .flow-node:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--accent) 38%, var(--border)); background: color-mix(in srgb, var(--surface-2) 45%, var(--surface)); }
+  .batt-ring .fg { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--good) 35%, transparent)); }
+  .quick-devices .qd-row { transition: transform .16s ease, border-color .16s ease, background .16s ease; }
+  .quick-devices .qd-row:hover { transform: translateX(2px); }
+  .pill.online { background: color-mix(in srgb, var(--good) 12%, transparent); color: var(--good); }
+  .pill.offline { background: color-mix(in srgb, var(--danger) 10%, transparent); color: var(--danger); }
+  .pill.write { background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--accent-text); }
+  .chart-card { background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 96%, var(--surface-2))); }
+  .chart-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); box-shadow: 0 14px 30px rgba(15,31,28,.10); }
+  svg.chart .chart-path { stroke-width: 2.6; }
+  svg.chart .chart-area { opacity: 1; }
+  .chart-tooltip { border-radius: 10px; padding: 6px 9px; }
+  .device-stats { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .device-stat { display: inline-flex; align-items: center; gap: 7px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 7px 11px; box-shadow: var(--shadow); font-size: 11px; color: var(--muted); }
+  .device-stat strong { font-size: 15px; color: var(--text); letter-spacing: -.02em; line-height: 1; }
+  .device-stat .dot { width: 7px; height: 7px; }
+  .device-toolbar { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px; box-shadow: var(--shadow); margin-bottom: 14px; }
+  .device-card { background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 96%, var(--surface-2))); }
+  .device-head h4 { font-size: 15px; letter-spacing: -.02em; font-weight: 700; }
+  .device-card:hover { transform: translateY(-2px); }
+  .device-card .device-tags > summary:hover { color: var(--accent-text); }
+  .page-head .history-controls { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; box-shadow: var(--shadow); gap: 8px; }
+  .history-controls .range-buttons { display: inline-flex; background: var(--surface-2); border-radius: 10px; padding: 3px; gap: 2px; }
+  .history-controls .range-buttons .btn { border: 0; background: transparent; box-shadow: none; padding: 4px 10px; min-height: 28px; }
+  .history-controls .range-buttons .btn[aria-pressed="true"] { background: var(--surface); color: var(--accent-text); box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .totals-row .card { position: relative; overflow: hidden; padding: 14px 16px; }
+  .totals-row .card::before { content: ''; position: absolute; left: 0; top: 0; right: 0; height: 3px; background: var(--accent); opacity: .7; }
+  .totals-row .card:nth-child(1)::before { background: #f59e0b; }
+  .totals-row .card:nth-child(2)::before { background: #0f766e; }
+  .totals-row .card:nth-child(3)::before { background: #0284c7; }
+  .totals-row .card:nth-child(4)::before { background: #16a34a; }
+  .totals-row .card:nth-child(5)::before { background: #16a34a; }
+  .totals-row .card:nth-child(6)::before { background: #0284c7; }
+  .totals-row .card .label { font-size: 10px; letter-spacing: .05em; }
+  .totals-row .card .value { font-size: 22px; margin-top: 4px; }
+  .totals-row .card .sub { font-size: 10px; }
+  .table-wrap tbody tr:hover { background: color-mix(in srgb, var(--surface-2) 70%, transparent); }
+  .ai-box { display: flex; flex-direction: column; min-height: min(calc(100vh - 230px), 720px); padding: 18px; background: radial-gradient(700px 220px at 100% 0%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 70%), linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 96%, var(--surface-2))); }
+  .ai-box .section-title { padding-bottom: 10px; border-bottom: 1px solid var(--border); margin-bottom: 10px; }
+  .ai-box > .sub { margin-bottom: 10px; max-width: 82ch; }
+  .ai-chat-toolbar { padding-bottom: 10px; border-bottom: 1px solid var(--border); margin-bottom: 10px; }
+  .ai-chat-log { flex: 1; min-height: 280px; max-height: none; border-radius: 16px; padding: 14px; gap: 10px; background: color-mix(in srgb, var(--surface-2) 58%, transparent); }
+  .chat-msg { padding: 10px 13px; border-radius: 16px; box-shadow: 0 1px 2px rgba(15,31,28,.04); }
+  .chat-msg.assistant { border-bottom-left-radius: 6px; }
+  .chat-msg.user { border-bottom-right-radius: 6px; box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 24%, transparent); }
+  .ai-suggestions { margin: 10px 0; gap: 8px; }
+  .ai-suggestions .btn { border-radius: 999px; border-color: var(--border); background: var(--surface); color: var(--text); font-weight: 600; }
+  .ai-suggestions .btn:hover { border-color: var(--accent); color: var(--accent-text); background: var(--accent-soft); }
+  .ai-box textarea { min-height: 84px; border-radius: 12px; background: var(--bg); }
+  .ai-box .actions { gap: 10px; margin-top: 10px; }
+  .ai-box #ai-ask-btn { min-width: 96px; }
+  .ai-skills { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 10px; }
+  .settings-jump { position: sticky; top: 72px; z-index: 15; display: flex; gap: 6px; overflow-x: auto; padding: 6px; margin-bottom: 12px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); }
+  .settings-jump button { border: 1px solid transparent; background: transparent; border-radius: 999px; padding: 6px 12px; font-size: 11px; font-weight: 650; color: var(--muted); white-space: nowrap; min-height: 0; }
+  .settings-jump button:hover { background: var(--surface); color: var(--text); border-color: var(--border); }
+  .settings-jump button.active { background: var(--accent-soft); color: var(--accent-text); border-color: color-mix(in srgb, var(--accent) 28%, transparent); }
+  .panel[id], .stack > * { scroll-margin-top: 132px; }
+  .log-list li { border-radius: 10px; }
+  .empty { padding: 18px; text-align: center; color: var(--muted); }
+  @media (max-width: 620px) {
+    .grid-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .card { padding: 13px; }
+    .card .value { font-size: 21px; }
+    .card .label { font-size: 10px; padding-right: 30px; }
+    .card .card-ico { width: 26px; height: 26px; top: 10px; right: 10px; border-radius: 8px; }
+    .card .card-ico svg { width: 14px; height: 14px; }
+    .settings-jump { position: static; }
+    .device-stat { padding: 6px 9px; }
+    .ai-box { min-height: auto; padding: 13px; }
+    .ai-chat-log { min-height: 220px; }
+    .page-head .history-controls { padding: 8px; gap: 6px; width: 100%; }
+    .totals-row { gap: 8px; }
+    .totals-row .card { padding: 12px; }
+  }
+  @media (max-width: 400px) {
+    .grid-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .card .value { font-size: 19px; }
+  }
+
+  @media (max-width: 620px) {
+    .updated { display: none; }
+    .topbar-right { flex-wrap: nowrap; gap: 5px; }
+    .status-pill { padding: 4px 8px; font-size: 10px; gap: 5px; }
+    .lang-select { max-width: 92px; font-size: 11px; padding: 5px 6px; }
+    .topbar-right .btn { padding: 5px 8px; font-size: 11px; min-height: 30px; }
+    .topbar-left { gap: 6px; }
+  }
+  @media (max-width: 390px) {
+    .lang-select { max-width: 74px; }
+    .status-pill { padding: 4px 7px; }
+  }
 </style>
 </head>
 <body>
@@ -858,6 +994,7 @@
             <p data-i18n="devices_sub">Deye inverter, Tuya smart devices and other connectors. Assign custom type tags and manage settings or manual switching.</p>
           </div>
         </div>
+        <div class="device-stats" id="device-stats"></div>
         <div class="device-toolbar">
           <div class="toolbar-field">
             <label for="device-role-filter" data-i18n="type_filter">Type filter</label>
@@ -1030,6 +1167,15 @@
             <h2 id="set-title" data-i18n="settings_title">Settings</h2>
             <p data-i18n="settings_intro">All hub environment, credentials, polling, AI, MQTT and safety settings. Secrets are stored in the hub's git-ignored .env; leave a secret blank to keep it.</p>
           </div>
+        </div>
+        <div class="settings-jump" id="settings-jump" role="navigation" aria-label="Settings sections">
+          <button type="button" data-jump="settings-preferences" class="active" data-i18n="preferences">Dashboard preferences</button>
+          <button type="button" data-jump="settings-general" data-i18n="polling_h3">Polling, data &amp; network</button>
+          <button type="button" data-jump="settings-credentials" data-i18n="credentials_h3">API keys &amp; cloud credentials</button>
+          <button type="button" data-jump="settings-ai" data-i18n="ai_h3">AI advisor</button>
+          <button type="button" data-jump="settings-mqtt" data-i18n="mqtt_h3">MQTT &amp; Home Assistant</button>
+          <button type="button" data-jump="settings-safety" data-i18n="safety_h3">Safety &amp; control</button>
+          <button type="button" data-jump="update-panel" data-i18n="update_h3">Software update</button>
         </div>
         <div class="stack">
           <div class="panel" id="settings-preferences">
@@ -16223,6 +16369,18 @@ if (sidebarScrim) sidebarScrim.addEventListener('click', () => {
   document.querySelector('.sidebar').classList.remove('open');
   sidebarScrim.classList.remove('open');
 });
+const settingsJump = document.getElementById('settings-jump');
+if (settingsJump) {
+  settingsJump.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-jump]');
+    if (!btn) return;
+    const target = document.getElementById(btn.dataset.jump);
+    if (!target) return;
+    settingsJump.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b === btn));
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  });
+}
 
 /* ----- Widgets, charts, reports, logs ----- */
 const DEFAULT_WIDGETS = [
@@ -16491,6 +16649,7 @@ function metricLabel(metric) {
 const CHART_GEOMETRY = { w: 600, h: 170, padL: 46, padR: 12, padT: 12, padB: 24 };
 const chartRegistry = new Map();
 let chartSeq = 0;
+let chartGradSeq = 0;
 function prepareChart(points) {
   const raw = (Array.isArray(points) ? points : [])
     .map((p) => ({ ts: new Date(p.ts).getTime(), value: Number(p.value) }))
@@ -16512,13 +16671,31 @@ function formatChartTime(ts) {
   if (isNaN(d.getTime())) return '';
   return d.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
+function smoothChartPath(coords) {
+  if (!coords.length) return '';
+  if (coords.length === 1) return 'M' + coords[0][0].toFixed(1) + ' ' + coords[0][1].toFixed(1);
+  let d = 'M' + coords[0][0].toFixed(1) + ' ' + coords[0][1].toFixed(1);
+  for (let i = 0; i < coords.length - 1; i++) {
+    const p0 = coords[i - 1] || coords[i];
+    const p1 = coords[i];
+    const p2 = coords[i + 1];
+    const p3 = coords[i + 2] || p2;
+    const c1x = p1[0] + (p2[0] - p0[0]) / 6;
+    const c1y = p1[1] + (p2[1] - p0[1]) / 6;
+    const c2x = p2[0] - (p3[0] - p1[0]) / 6;
+    const c2y = p2[1] - (p3[1] - p1[1]) / 6;
+    d += ' C' + c1x.toFixed(1) + ' ' + c1y.toFixed(1) + ' ' + c2x.toFixed(1) + ' ' + c2y.toFixed(1) + ' ' + p2[0].toFixed(1) + ' ' + p2[1].toFixed(1);
+  }
+  return d;
+}
 function renderSvgChart(points, opts) {
   const geo = prepareChart(points);
   if (!geo) return '<div class="empty">' + esc(t('no_data')) + '</div>';
   const { raw, min, max, x, y, coords, w, h, padL, padR, padT, padB } = geo;
-  const line = coords.map(([px, py], i) => (i ? 'L' : 'M') + px.toFixed(1) + ' ' + py.toFixed(1)).join(' ');
+  const line = smoothChartPath(coords);
   const area = line + ' L' + x(raw.length - 1).toFixed(1) + ' ' + (h - padB) + ' L' + x(0).toFixed(1) + ' ' + (h - padB) + ' Z';
   const color = opts && opts.color ? opts.color : '#0f766e';
+  const gradId = 'chart-grad-' + (++chartGradSeq);
   const fmt = (opts && opts.format) || ((v) => String(Math.round(v * 100) / 100));
   const grid1 = y(min + (max - min) * 0.25), grid3 = y(min + (max - min) * 0.75);
   const midValue = min + (max - min) / 2;
@@ -16528,6 +16705,7 @@ function renderSvgChart(points, opts) {
   const aria = (opts && opts.aria) || (metricLabel(opts && opts.metric) + ': latest ' + fmt(latest));
   return '<svg class="chart" viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' + esc(aria) + '">' +
     '<title>' + esc(aria) + '</title>' +
+    '<defs><linearGradient id="' + gradId + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + color + '" stop-opacity=".28"/><stop offset="1" stop-color="' + color + '" stop-opacity=".02"/></linearGradient></defs>' +
     '<line class="grid-line" x1="' + padL + '" y1="' + grid1.toFixed(1) + '" x2="' + (w - padR) + '" y2="' + grid1.toFixed(1) + '"/>' +
     '<line class="grid-line" x1="' + padL + '" y1="' + grid3.toFixed(1) + '" x2="' + (w - padR) + '" y2="' + grid3.toFixed(1) + '"/>' +
     '<line class="grid-line" x1="' + padL + '" y1="' + (h - padB) + '" x2="' + (w - padR) + '" y2="' + (h - padB) + '"/>' +
@@ -16536,7 +16714,7 @@ function renderSvgChart(points, opts) {
     '<text class="axis-text" x="' + (padL - 6) + '" y="' + (y(min) + 3).toFixed(1) + '" text-anchor="end">' + esc(fmt(min)) + '</text>' +
     '<text class="axis-text" x="' + padL + '" y="' + (h - 6) + '">' + esc(start) + '</text>' +
     '<text class="axis-text" x="' + (w - padR) + '" y="' + (h - 6) + '" text-anchor="end">' + esc(end) + '</text>' +
-    '<path class="chart-area" d="' + area + '" fill="' + color + '"/>' +
+    '<path class="chart-area" d="' + area + '" fill="url(#' + gradId + ')"/>' +
     '<path class="chart-path" d="' + line + '" stroke="' + color + '"/>' +
     '<circle class="chart-dot" cx="' + coords[coords.length - 1][0].toFixed(1) + '" cy="' + coords[coords.length - 1][1].toFixed(1) + '" r="3.2" fill="' + color + '"/>' +
     '<g class="chart-cursor" style="display:none">' +
@@ -17248,7 +17426,23 @@ function deviceCardHtml(device) {
     '<button class="btn btn-sm btn-primary" type="button" data-action="open-controls" data-device="' + esc(device.id) + '">' + esc(t('controls')) + '</button></div>' +
     '</article>';
 }
+function renderDeviceStats() {
+  const host = document.getElementById('device-stats');
+  if (!host) return;
+  const devices = state.devices || [];
+  const online = devices.filter((d) => d.online).length;
+  const offline = devices.length - online;
+  const rooms = new Set(devices.map((d) => deviceRoom(d)).filter(Boolean)).size;
+  const hidden = (state.hiddenDevices || []).length;
+  host.innerHTML =
+    '<span class="device-stat"><strong>' + devices.length + '</strong><span>' + esc(t('nav_devices')) + '</span></span>' +
+    '<span class="device-stat"><span class="dot online"></span><strong>' + online + '</strong><span>' + esc(t('online')) + '</span></span>' +
+    '<span class="device-stat"><span class="dot offline" style="background:var(--danger)"></span><strong>' + offline + '</strong><span>' + esc(t('offline')) + '</span></span>' +
+    '<span class="device-stat"><strong>' + rooms + '</strong><span>' + esc(t('room')) + '</span></span>' +
+    (hidden ? '<span class="device-stat"><strong>' + hidden + '</strong><span>' + esc(t('hidden_label')) + '</span></span>' : '');
+}
 function renderDevices() {
+  renderDeviceStats();
   const host = document.getElementById('devices');
   if (!host) return;
   syncDeviceOrder();

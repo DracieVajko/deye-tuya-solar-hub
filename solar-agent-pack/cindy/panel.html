@@ -81,6 +81,12 @@
   .log-level.error, .log-level.failed, .log-level.rejected { color: var(--danger, #b42318); }
   .log-level.info, .log-level.debug { color: var(--text-secondary, #666); }
   .log-msg { overflow-wrap: anywhere; }
+
+  body { background: radial-gradient(360px 160px at 100% 0%, rgba(15,118,110,.08), transparent 70%), var(--panel-bg, transparent); }
+  .card { background: linear-gradient(180deg, var(--surface, #fff), color-mix(in srgb, var(--surface, #fff) 94%, var(--surface-2, #eef4f2))); box-shadow: 0 1px 2px rgba(15,31,28,.04), 0 6px 16px rgba(15,31,28,.05); }
+  .chart-card { background: linear-gradient(180deg, var(--surface, #fff), color-mix(in srgb, var(--surface, #fff) 94%, var(--surface-2, #eef4f2))); box-shadow: 0 1px 2px rgba(15,31,28,.04), 0 6px 16px rgba(15,31,28,.05); }
+  button:hover { border-color: var(--accent, #0f766e); }
+  th { background: var(--surface-2, #eef4f2); }
 </style>
 </head>
 <body>

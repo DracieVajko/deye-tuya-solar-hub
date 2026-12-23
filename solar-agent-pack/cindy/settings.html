@@ -48,6 +48,13 @@
   .hidden { display: none !important; }
   .inline-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px 10px; }
   @media (max-width: 420px) { .role-row { grid-template-columns: 1fr; } }
+
+  body { background: radial-gradient(420px 180px at 100% 0%, rgba(15,118,110,.07), transparent 70%), var(--panel-bg, transparent); }
+  section { background: linear-gradient(180deg, var(--surface, #fff), color-mix(in srgb, var(--surface, #fff) 95%, var(--surface-2, #eef4f2))); box-shadow: 0 1px 2px rgba(15,31,28,.04), 0 6px 16px rgba(15,31,28,.05); }
+  h2 { display: flex; align-items: center; gap: 7px; }
+  h2::before { content: ''; width: 3px; height: 13px; border-radius: 999px; background: var(--accent, #0f766e); opacity: .85; }
+  button:hover { border-color: var(--accent, #0f766e); }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent, #0f766e); outline-offset: 1px; }
 </style>
 </head>
 <body>

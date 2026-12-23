@@ -1,7 +1,7 @@
-# UI Test Report — Deye & Tuya Solar Hub 1.0.3 / Cindy plugin 1.0.3
+# UI Test Report — Deye & Tuya Solar Hub 1.0.4 / Cindy plugin 1.0.4
 
 Date: 2026-12-22 (audit update 2026-12-23)
-Snapshot tested: local audit commit on top of 1.0.3 (hub 1.0.3 / plugin 1.0.3), PUSH=no
+Snapshot tested: local audit commit on top of 1.0.4 (hub 1.0.4 / plugin 1.0.4), PUSH=no
 Scope: standalone Web UI (`solar-hub-rs/crates/solar-hub/src/web/index.html`), Cindy plugin panel/settings (`solar-agent-pack/cindy`), live Raspberry Pi hub read-only smoke.
 
 ## Tools and environment
@@ -40,6 +40,7 @@ Scope: standalone Web UI (`solar-hub-rs/crates/solar-hub/src/web/index.html`), C
 - UI language switching (Slovak, Arabic RTL, English) and dark/light theme
 - Responsive overflow: 375 / 390 / 640 / 768 / 1280 / 1920 px and RTL; plugin panel/settings 320 / 390 px
 - 1.0.3: OpenDesign-inspired Web UI refresh applied to the real hub dashboard (new topbar/subtitle, card icons, battery ring, quick devices panel, dedicated AI advisor page, mobile menu, updated palette) with plugin visual polish; **102/102 Playwright runs (34 tests × Chromium/Firefox/WebKit)** including axe/overflow.
+- 1.0.4 (OpenDesign follow-up v2): ambient gradients, colored metric icons, smoothed gradient charts, device summary strip, sticky settings section nav, full-height advisor composer, compact mobile header, refined cards/toolbars/tables and plugin polish; 102/102 across 3 browsers.
 - Cross-browser fix (audit): WebKit/Safari "Load failed" network errors are now localized as `[NETWORK] Cannot reach the hub`; regression covered by the unreachable-API test in all 3 browsers.
 - 1.0.0 parity: plugin panel now mirrors hub history charts (6 h / 24 h / 7 d, hover + keyboard tooltip) and Errors & logs with localized `[CODE]` messages; plugin tools `get_energy_report`, `chat_energy_agent`, `get_ai_skills` mirror `/api/v1/energy/report`, `/api/v1/ai/chat`, `/api/v1/ai/skills`.
 
