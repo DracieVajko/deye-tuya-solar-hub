@@ -78,6 +78,7 @@ pub fn router(runtime: AppState) -> Router {
         .route("/api/v1/devices/{id}/settings", get(device_settings))
         .route("/api/v1/devices/{id}/role", axum::routing::put(set_device_role))
         .route("/api/v1/devices/{id}/room", axum::routing::put(set_device_room))
+        .route("/api/v1/devices/{id}/icon", axum::routing::put(set_device_icon))
         .route("/api/v1/energy/overview", get(overview))
         .route("/api/v1/energy/history", get(history))
         .route("/api/v1/energy/report", get(energy_report))
@@ -278,27 +279,27 @@ async fn healthz(State(runtime): State<AppState>) -> Json<Value> {
 async fn meta(State(runtime): State<AppState>) -> Json<Value> {
     let config = runtime.config_snapshot().await;
     let mut roles = vec![
-        json!({"id": "inverter", "label": "Inverter / hybrid", "category": "source"}),
-        json!({"id": "battery", "label": "Battery / storage", "category": "source"}),
-        json!({"id": "meter", "label": "Energy meter", "category": "sensor"}),
-        json!({"id": "sensor", "label": "Sensor", "category": "sensor"}),
-        json!({"id": "ev_charger", "label": "EV charger", "category": "load"}),
-        json!({"id": "smart_plug", "label": "Smart plug", "category": "load"}),
-        json!({"id": "boiler", "label": "Boiler / water heater", "category": "load"}),
-        json!({"id": "heat_pump", "label": "Heat pump", "category": "load"}),
-        json!({"id": "pool_pump", "label": "Pool pump", "category": "load"}),
-        json!({"id": "irrigation", "label": "Irrigation / pump", "category": "load"}),
-        json!({"id": "lighting", "label": "Lighting", "category": "load"}),
-        json!({"id": "air_conditioner", "label": "Air conditioner", "category": "load"}),
-        json!({"id": "appliance", "label": "Appliance", "category": "load"}),
-        json!({"id": "water_heater", "label": "Water heater", "category": "load"}),
-        json!({"id": "washing_machine", "label": "Washing machine", "category": "load"}),
-        json!({"id": "dishwasher", "label": "Dishwasher", "category": "load"}),
-        json!({"id": "refrigerator", "label": "Refrigerator / freezer", "category": "load"}),
-        json!({"id": "dehumidifier", "label": "Dehumidifier", "category": "load"}),
-        json!({"id": "camera", "label": "Camera", "category": "sensor"}),
-        json!({"id": "gateway", "label": "Gateway / network", "category": "other"}),
-        json!({"id": "other", "label": "Other", "category": "other"}),
+        json!({"id": "inverter", "label": "Inverter / hybrid", "category": "source", "icon": "inverter"}),
+        json!({"id": "battery", "label": "Battery / storage", "category": "source", "icon": "battery"}),
+        json!({"id": "meter", "label": "Energy meter", "category": "sensor", "icon": "meter"}),
+        json!({"id": "sensor", "label": "Sensor", "category": "sensor", "icon": "sensor"}),
+        json!({"id": "ev_charger", "label": "EV charger", "category": "load", "icon": "ev_charger"}),
+        json!({"id": "smart_plug", "label": "Smart plug", "category": "load", "icon": "smart_plug"}),
+        json!({"id": "boiler", "label": "Boiler / water heater", "category": "load", "icon": "boiler"}),
+        json!({"id": "heat_pump", "label": "Heat pump", "category": "load", "icon": "heat_pump"}),
+        json!({"id": "pool_pump", "label": "Pool pump", "category": "load", "icon": "pool_pump"}),
+        json!({"id": "irrigation", "label": "Irrigation / pump", "category": "load", "icon": "irrigation"}),
+        json!({"id": "lighting", "label": "Lighting", "category": "load", "icon": "lighting"}),
+        json!({"id": "air_conditioner", "label": "Air conditioner", "category": "load", "icon": "air_conditioner"}),
+        json!({"id": "appliance", "label": "Appliance", "category": "load", "icon": "appliance"}),
+        json!({"id": "water_heater", "label": "Water heater", "category": "load", "icon": "water_heater"}),
+        json!({"id": "washing_machine", "label": "Washing machine", "category": "load", "icon": "washing_machine"}),
+        json!({"id": "dishwasher", "label": "Dishwasher", "category": "load", "icon": "dishwasher"}),
+        json!({"id": "refrigerator", "label": "Refrigerator / freezer", "category": "load", "icon": "refrigerator"}),
+        json!({"id": "dehumidifier", "label": "Dehumidifier", "category": "load", "icon": "dehumidifier"}),
+        json!({"id": "camera", "label": "Camera", "category": "sensor", "icon": "camera"}),
+        json!({"id": "gateway", "label": "Gateway / network", "category": "other", "icon": "gateway"}),
+        json!({"id": "other", "label": "Other", "category": "other", "icon": "other"}),
     ];
     let mut seen: std::collections::BTreeSet<String> = roles
         .iter()
@@ -378,6 +379,24 @@ async fn set_device_room(
         .await
         .map_err(ApiError::bad_request)?;
     Ok(Json(json!({"device": device, "room": device.room})))
+}
+
+#[derive(Debug, Deserialize)]
+struct DeviceIconBody {
+    #[serde(default)]
+    icon: Option<String>,
+}
+
+async fn set_device_icon(
+    State(runtime): State<AppState>,
+    Path(id): Path<String>,
+    Json(body): Json<DeviceIconBody>,
+) -> Result<Json<Value>, ApiError> {
+    let device = runtime
+        .set_device_icon(&id, body.icon)
+        .await
+        .map_err(ApiError::bad_request)?;
+    Ok(Json(json!({"device": device, "icon": device.icon})))
 }
 
 async fn get_device(

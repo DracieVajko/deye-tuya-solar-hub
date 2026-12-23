@@ -91,3 +91,10 @@ CREATE TABLE IF NOT EXISTS device_rooms (
     room       TEXT NOT NULL,
     updated_at INTEGER NOT NULL
 );
+
+-- Per-device icon override (built-in icon key or short custom emoji/glyph).
+CREATE TABLE IF NOT EXISTS device_icons (
+    device_id  TEXT PRIMARY KEY,
+    icon       TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+);

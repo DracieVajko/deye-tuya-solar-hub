@@ -1,5 +1,13 @@
 # Changelog — Deye & Tuya Solar Hub (standalone)
 
+## 1.0.5 — 2026-12-23
+
+- **Per-device icons & custom icons:** every device category (inverter, battery, meter, sensor, EV charger, smart plug, switch, boiler, heat pump, pool pump, irrigation, lighting, AC, appliances, washing machine, dishwasher, refrigerator, dehumidifier, camera, gateway, thermostat, curtain, fan, lock, TV, speaker, vacuum, leak/motion/smoke/door sensors, other) now has a distinct inline SVG icon. Icons are inferred from device role/name/kind, with 35 built-in choices plus any short custom emoji/glyph (max 8 chars).
+- **Persistent per-device override:** `Device.icon` + `PUT /api/v1/devices/{id}/icon`; stored in SQLite `device_icons` so icons survive rediscovery and are returned by REST/MCP. `/api/v1/meta` roles include default `icon` keys.
+- **Web UI:** icon avatar button on every device card opens the icon picker dialog (keyboard accessible, auto-focused grid, custom emoji input, reset to automatic); quick-device panel and custom glyphs use the same icon set. Localized picker strings in all 34 languages.
+- Matching Cindy plugin 1.0.5: plugin panel shows the selected device's icon badge (including custom glyphs) using shared `icons.js`; plugin APIs already expose `icon`.
+- Rust tests: 91 (44 connectors + 21 core + 26 hub), clippy clean; UI test for built-in/custom/reset icon flow.
+
 ## 1.0.4 — 2026-12-23
 
 - **UI polish v2** (OpenDesign follow-up): ambient radial background, colored metric icon tiles, gradient/smoothed charts, device summary strip, sticky settings section nav, full-height advisor chat composer, compact mobile topbar, refined cards/toolbars/tables.

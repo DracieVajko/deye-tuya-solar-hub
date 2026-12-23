@@ -1,5 +1,11 @@
 # Changelog — Deye & Tuya Solar Hub (Cindy plugin)
 
+## 1.0.5 — 2026-12-23 (unified with standalone hub 1.0.5)
+
+- Adds shared **device category icons** (`icons.js`): the plugin panel shows a category icon badge next to the device picker, covering all Tuya/Deye roles and custom emoji/glyph overrides set in the standalone UI or via `PUT /api/v1/devices/{id}/icon`.
+- Pairs with hub 1.0.5 persistent per-device icon overrides (`Device.icon`, SQLite `device_icons`, icon picker in Web UI, localized in 34 languages).
+- Public manifest remains localhost-only.
+
 ## 1.0.4 — 2026-12-23 (unified with standalone hub 1.0.4)
 
 - Second UI polish pass matching the standalone Web UI: ambient panel/settings backgrounds, card gradients and shadows, accent section headings, focus rings and button hover polish.

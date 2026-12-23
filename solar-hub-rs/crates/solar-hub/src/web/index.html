@@ -878,6 +878,37 @@
     .lang-select { max-width: 74px; }
     .status-pill { padding: 4px 7px; }
   }
+
+  /* ===== Device icons & custom icon picker ===== */
+  .device-head { align-items: flex-start; gap: 10px; }
+  .device-avatar {
+    width: 42px; height: 42px; flex: none; padding: 0; min-height: 0; cursor: pointer;
+    border: 1px solid var(--border); border-radius: 12px;
+    background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 10%, var(--surface)), var(--surface));
+    color: var(--accent-text); display: grid; place-items: center;
+    transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
+  }
+  .device-avatar svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .device-avatar:hover { border-color: var(--accent); transform: translateY(-1px); box-shadow: 0 6px 14px color-mix(in srgb, var(--accent) 18%, transparent); }
+  .device-avatar:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .device-avatar.custom-icon { font-size: 21px; line-height: 1; }
+  .device-head > div:not(.device-avatar) { flex: 1; min-width: 0; }
+  .qd-ico svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .qd-ico.custom-icon { font-size: 20px; line-height: 1; }
+  .icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 8px; max-height: min(48vh, 360px); overflow-y: auto; padding: 2px; }
+  .icon-option { display: flex; flex-direction: column; align-items: center; gap: 5px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); padding: 8px 4px; font-size: 10px; color: var(--muted); min-height: 0; line-height: 1.2; }
+  .icon-option svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; color: var(--accent); }
+  .icon-option:hover { border-color: var(--accent); color: var(--text); background: var(--surface-2); transform: translateY(-1px); }
+  .icon-option.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent); }
+  .icon-option span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .icon-custom-row { display: flex; gap: 8px; align-items: flex-end; margin-top: 12px; flex-wrap: wrap; }
+  .icon-custom-row .field { flex: 1; min-width: 160px; margin: 0; }
+  .icon-actions { display: flex; gap: 8px; margin-top: 10px; justify-content: space-between; flex-wrap: wrap; }
+  @media (max-width: 620px) {
+    .device-avatar { width: 36px; height: 36px; border-radius: 10px; }
+    .device-avatar svg { width: 19px; height: 19px; }
+    .icon-grid { grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); }
+  }
 </style>
 </head>
 <body>
@@ -1388,6 +1419,27 @@
 </dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<dialog class="modal" id="icon-dialog" aria-labelledby="icon-dialog-title">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 id="icon-dialog-title" data-i18n="icon_picker_title">Choose device icon</h2>
+      <button class="btn btn-sm" id="icon-dialog-close" type="button" aria-label="Close" data-i18n="close">Close</button>
+    </div>
+    <div class="modal-body">
+      <div class="sub" id="icon-dialog-device" style="margin-bottom:10px"></div>
+      <div class="icon-grid" id="icon-grid" role="group"></div>
+      <div class="icon-custom-row">
+        <div class="field">
+          <label for="icon-custom-input" data-i18n="icon_custom_label">Custom emoji or character</label>
+          <input id="icon-custom-input" type="text" maxlength="8" placeholder="🔥 / ⚡ / 🚗" spellcheck="false">
+        </div>
+        <button class="btn btn-sm btn-primary" id="icon-custom-save" type="button" data-i18n="save">Save</button>
+        <button class="btn btn-sm" id="icon-reset" type="button" data-i18n="zoom_reset">Reset</button>
+      </div>
+      <div class="sub" id="icon-dialog-status" role="status" style="margin-top:8px"></div>
+    </div>
+  </div>
+</dialog>
 <script>
 const TOKEN_KEY = 'solarhub_token';
 const token = () => localStorage.getItem(TOKEN_KEY) || '';
@@ -16011,6 +16063,43 @@ function currentLang() {
   return 'en';
 }
 state.lang = currentLang();
+const ICON_I18N = {
+  sk: { icon_picker_title: "Vyberte ikonu zariadenia", icon_custom_label: "Vlastné emoji alebo znak", icon_saved: "Ikona bola uložená", icon_change: "Zmeniť ikonu" },
+  en: { icon_picker_title: "Choose device icon", icon_custom_label: "Custom emoji or character", icon_saved: "Icon saved", icon_change: "Change icon" },
+  cs: { icon_picker_title: "Vyberte ikonu zařízení", icon_custom_label: "Vlastní emoji nebo znak", icon_saved: "Ikona byla uložena", icon_change: "Změnit ikonu" },
+  pl: { icon_picker_title: "Wybierz ikonę urządzenia", icon_custom_label: "Niestandardowy emoji lub znak", icon_saved: "Ikona zapisana", icon_change: "Zmień ikonę" },
+  hu: { icon_picker_title: "Válassza ki az eszköz ikonját", icon_custom_label: "Egyedi hangulatjel vagy karakter", icon_saved: "Ikon mentve", icon_change: "Ikon módosítása" },
+  de: { icon_picker_title: "Wählen Sie das Gerätesymbol", icon_custom_label: "Benutzerdefiniertes Emoji oder Zeichen", icon_saved: "Symbol gespeichert", icon_change: "Symbol ändern" },
+  fr: { icon_picker_title: "Choisir l'icône de l'appareil", icon_custom_label: "Emoji ou personnage personnalisé", icon_saved: "Icône enregistrée", icon_change: "Changer d'icône" },
+  es: { icon_picker_title: "Elija el icono del dispositivo", icon_custom_label: "Emoji o personaje personalizado", icon_saved: "Icono guardado", icon_change: "Cambiar icono" },
+  it: { icon_picker_title: "Scegli l'icona del dispositivo", icon_custom_label: "Emoji o personaggi personalizzati", icon_saved: "Icona salvata", icon_change: "Cambia icona" },
+  pt: { icon_picker_title: "Escolha o ícone do dispositivo", icon_custom_label: "Emoji ou personagem personalizado", icon_saved: "Ícone salvo", icon_change: "Alterar ícone" },
+  nl: { icon_picker_title: "Kies apparaatpictogram", icon_custom_label: "Aangepaste emoji of karakter", icon_saved: "Pictogram opgeslagen", icon_change: "Pictogram wijzigen" },
+  ro: { icon_picker_title: "Alegeți pictograma dispozitivului", icon_custom_label: "Emoji personalizat sau caracter", icon_saved: "Pictograma salvată", icon_change: "Schimbați pictograma" },
+  uk: { icon_picker_title: "Виберіть значок пристрою", icon_custom_label: "Власний емодзі або персонаж", icon_saved: "Значок збережено", icon_change: "Змінити значок" },
+  ru: { icon_picker_title: "Выберите значок устройства", icon_custom_label: "Пользовательский смайлик или персонаж", icon_saved: "Значок сохранен.", icon_change: "Изменить значок" },
+  tr: { icon_picker_title: "Cihaz simgesini seçin", icon_custom_label: "Özel emoji veya karakter", icon_saved: "Simge kaydedildi", icon_change: "Simgeyi değiştir" },
+  zh: { icon_picker_title: "选择设备图标", icon_custom_label: "自定义表情符号或字符", icon_saved: "图标已保存", icon_change: "更改图标" },
+  ja: { icon_picker_title: "デバイスアイコンを選択してください", icon_custom_label: "カスタム絵文字または文字", icon_saved: "アイコンが保存されました", icon_change: "アイコンの変更" },
+  ko: { icon_picker_title: "장치 아이콘 선택", icon_custom_label: "맞춤 이모티콘 또는 캐릭터", icon_saved: "아이콘이 저장되었습니다", icon_change: "아이콘 변경" },
+  ar: { icon_picker_title: "اختر أيقونة الجهاز", icon_custom_label: "رمز تعبيري أو حرف مخصص", icon_saved: "تم حفظ الرمز", icon_change: "تغيير الرمز" },
+  he: { icon_picker_title: "בחר סמל מכשיר", icon_custom_label: "אימוג'י או דמות מותאמים אישית", icon_saved: "הסמל נשמר", icon_change: "שנה סמל" },
+  hi: { icon_picker_title: "डिवाइस आइकन चुनें", icon_custom_label: "कस्टम इमोजी या चरित्र", icon_saved: "चिह्न सहेजा गया", icon_change: "आइकन बदलें" },
+  id: { icon_picker_title: "Pilih ikon perangkat", icon_custom_label: "Emoji atau karakter khusus", icon_saved: "Ikon disimpan", icon_change: "Ubah ikon" },
+  vi: { icon_picker_title: "Chọn biểu tượng thiết bị", icon_custom_label: "Biểu tượng cảm xúc hoặc ký tự tùy chỉnh", icon_saved: "Đã lưu biểu tượng", icon_change: "Thay đổi biểu tượng" },
+  th: { icon_picker_title: "เลือกไอคอนอุปกรณ์", icon_custom_label: "อีโมจิหรือตัวละครที่กำหนดเอง", icon_saved: "บันทึกไอคอนแล้ว", icon_change: "เปลี่ยนไอคอน" },
+  el: { icon_picker_title: "Επιλέξτε το εικονίδιο της συσκευής", icon_custom_label: "Προσαρμοσμένο emoji ή χαρακτήρας", icon_saved: "Το εικονίδιο αποθηκεύτηκε", icon_change: "Αλλαγή εικονιδίου" },
+  sv: { icon_picker_title: "Välj enhetsikon", icon_custom_label: "Anpassad emoji eller karaktär", icon_saved: "Ikonen har sparats", icon_change: "Ändra ikon" },
+  no: { icon_picker_title: "Velg enhetsikon", icon_custom_label: "Egendefinert emoji eller karakter", icon_saved: "Ikonet er lagret", icon_change: "Endre ikon" },
+  da: { icon_picker_title: "Vælg enhedsikon", icon_custom_label: "Brugerdefineret emoji eller karakter", icon_saved: "Ikonet er gemt", icon_change: "Skift ikon" },
+  fi: { icon_picker_title: "Valitse laitekuvake", icon_custom_label: "Mukautettu emoji tai hahmo", icon_saved: "Kuvake tallennettu", icon_change: "Vaihda kuvake" },
+  hr: { icon_picker_title: "Odaberite ikonu uređaja", icon_custom_label: "Prilagođeni emoji ili lik", icon_saved: "Ikona spremljena", icon_change: "Promjena ikone" },
+  sr: { icon_picker_title: "Изаберите икону уређаја", icon_custom_label: "Прилагођени емоџи или карактер", icon_saved: "Икона је сачувана", icon_change: "Промени икону" },
+  bg: { icon_picker_title: "Изберете икона на устройство", icon_custom_label: "Персонализирани емотикони или герои", icon_saved: "Иконата е запазена", icon_change: "Промяна на иконата" },
+  fa: { icon_picker_title: "نماد دستگاه را انتخاب کنید", icon_custom_label: "ایموجی یا شخصیت سفارشی", icon_saved: "نماد ذخیره شد", icon_change: "تغییر نماد" },
+  ur: { icon_picker_title: "ڈیوائس آئیکن کا انتخاب کریں۔", icon_custom_label: "حسب ضرورت ایموجی یا کردار", icon_saved: "آئیکن محفوظ ہو گیا۔", icon_change: "آئیکن تبدیل کریں۔" }
+};
+Object.entries(ICON_I18N).forEach(([lang, table]) => { I18N[lang] = Object.assign(I18N[lang] || {}, table); });
 function t(key) {
   const table = I18N[state.lang] || {};
   return table[key] || I18N.en[key] || key;
@@ -16560,20 +16649,118 @@ function renderBatterySummary(values) {
     '<span>' + esc(t('metric_battery_temp')) + '</span><strong>' + esc(val('battery_temperature')) + '</strong>' +
     '<span>' + esc(t('battery_power')) + '</span><strong>' + esc(val('battery_power')) + '</strong></div>';
 }
-const QD_ICON_PLUG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0V7zM12 17v5"/></svg>';
-const QD_ICON_SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
-function quickDeviceIcon(device) {
-  const text = ((device && (device.kind || '') + ' ' + (device.name || '') + ' ' + (device.role || '')) || '').toLowerCase();
-  if (text.includes('inverter') || text.includes('deye')) return QD_ICON_SUN;
-  return QD_ICON_PLUG;
+const DEVICE_ICONS = {
+  inverter: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  solar: '<path d="m4 14 2-8h12l2 8H4zM12 6v8M7 10h10M2 18h20M5 14v4M19 14v4"/>',
+  battery: '<rect x="2" y="7" width="18" height="10" rx="2.5"/><path d="M22 10v4M6 10v4M10 10v4"/><path d="m14 8-2 4h4l-2 4"/>',
+  meter: '<path d="M4 14a8 8 0 1 1 16 0"/><path d="m12 14 4-4M4 19h16"/>',
+  sensor: '<path d="M4 12a8 8 0 0 1 8-8M4 16a12 12 0 0 1 12-12"/><circle cx="7" cy="19" r="1"/><path d="M12 20h.01M17 20h.01"/>',
+  ev_charger: '<path d="M5 16h14M4 16v-4l2-5h12l2 5v4M7 16v2M17 16v2"/><circle cx="8" cy="13" r="1"/><circle cx="16" cy="13" r="1"/>',
+  smart_plug: '<path d="M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0V7zM12 17v5"/>',
+  switch: '<rect x="2" y="7" width="20" height="10" rx="5"/><circle cx="8" cy="12" r="2.5"/><path d="M15 10h3"/>',
+  boiler: '<path d="M7 3h10v13a5 5 0 0 1-10 0V3zM9 21h6"/><path d="M12 8c1.6 1.6 1.6 3.2 0 4.4-1.6-1.2-1.6-2.8 0-4.4z"/>',
+  water_heater: '<path d="M7 4h10v12a5 5 0 0 1-10 0V4zM9 21h6"/><path d="M12 8c2 2 2 4 0 5-2-1-2-3 0-5z"/>',
+  heat_pump: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="12" cy="12" r="2"/><path d="M12 7v2M12 15v2M7 12h2M15 12h2M8.5 8.5l1.4 1.4M14.1 14.1l1.4 1.4M15.5 8.5l-1.4 1.4M9.9 14.1l-1.4 1.4"/>',
+  pool_pump: '<path d="M2 15c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0M2 19c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0"/><circle cx="12" cy="8" r="4"/><path d="M12 4V2"/>',
+  irrigation: '<path d="M12 21V9M12 9c0-3 2-5 5-5M12 9c0-3-2-5-5-5M8 12l-3-2M16 12l3-2M9 16l-3 2M15 16l3 2"/><circle cx="12" cy="18" r="2"/>',
+  lighting: '<path d="M9 18h6M10 21h4M8.5 14a6 6 0 1 1 7 0c-.8.7-1.5 1.5-1.5 2.5h-4c0-1-.7-1.8-1.5-2.5z"/>',
+  air_conditioner: '<rect x="3" y="5" width="18" height="8" rx="2"/><path d="M7 9h10M7 17c1.5 1 3 1 4.5 0s3-1 4.5 0M7 21c1.5 1 3 1 4.5 0s3-1 4.5 0"/>',
+  appliance: '<rect x="5" y="4" width="14" height="16" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+  washing_machine: '<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="14" r="4"/><path d="M7 7h2M12 7h.01M15 7h2"/>',
+  dishwasher: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M8 13h8M8 17h8M8 6h.01M11 6h.01"/>',
+  refrigerator: '<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M6 10h12M9 6v2M9 14v3"/>',
+  dehumidifier: '<rect x="4" y="6" width="16" height="15" rx="3"/><path d="M8 10h8M12 6V3M8 18h8"/><path d="M12 12c1.5 1.5 1.5 3 0 4-1.5-1-1.5-2.5 0-4z"/>',
+  humidifier: '<path d="M12 3c3 4 5 6 5 9a5 5 0 0 1-10 0c0-3 2-5 5-9z"/><path d="M9 17c1 1 2 1.5 3 1.5s2-.5 3-1.5"/>',
+  camera: '<path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  gateway: '<rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 17h.01M11 17h.01"/><path d="M8 10a6 6 0 0 1 8 0M5.5 7.5a10 10 0 0 1 13 0"/>',
+  thermostat: '<path d="M10 14V5a2 2 0 1 1 4 0v9a4 4 0 1 1-4 0z"/><path d="M12 9v6"/>',
+  curtain: '<path d="M3 4h18M5 4v16c3 0 5-3 5-7V4M19 4v16c-3 0-5-3-5-7V4"/>',
+  fan: '<circle cx="12" cy="12" r="2"/><path d="M12 10c0-4 2-6 4-6s2 4-2 6M14 12c4 0 6 2 6 4s-4 2-6-2M12 14c0 4-2 6-4 6s-2-4 2-6M10 12c-4 0-6-2-6-4s4-2 6 2"/>',
+  lock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>',
+  tv: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
+  speaker: '<rect x="6" y="2" width="12" height="20" rx="3"/><circle cx="12" cy="14" r="3"/><circle cx="12" cy="7" r="1"/>',
+  vacuum: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M4 9c2-1 4-1 6 0M14 15c2 1 4 1 6 0"/>',
+  water_leak: '<path d="M12 3c3 4 5 6 5 9a5 5 0 0 1-10 0c0-3 2-5 5-9z"/><path d="M9 17c1 1 2 1.5 3 1.5s2-.5 3-1.5"/>',
+  motion: '<path d="M4 12a8 8 0 0 1 8-8M7 12a5 5 0 0 1 5-5"/><circle cx="15" cy="12" r="2"/><path d="M17 12h4"/>',
+  smoke: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/>',
+  door: '<path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17M3 21h18"/><circle cx="15" cy="12" r="1"/>',
+  other: '<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3zM4 7.5l8 4.5 8-4.5M12 12v9"/>'
+};
+const DEVICE_ICON_KEYS = ['inverter','solar','battery','meter','sensor','ev_charger','smart_plug','switch','boiler','water_heater','heat_pump','pool_pump','irrigation','lighting','air_conditioner','appliance','washing_machine','dishwasher','refrigerator','dehumidifier','humidifier','camera','gateway','thermostat','curtain','fan','lock','tv','speaker','vacuum','water_leak','motion','smoke','door','other'];
+const ROLE_ICON_MAP = {
+  inverter: 'inverter', battery: 'battery', meter: 'meter', sensor: 'sensor', ev_charger: 'ev_charger', smart_plug: 'smart_plug',
+  boiler: 'boiler', heat_pump: 'heat_pump', pool_pump: 'pool_pump', irrigation: 'irrigation', lighting: 'lighting',
+  air_conditioner: 'air_conditioner', appliance: 'appliance', water_heater: 'water_heater', washing_machine: 'washing_machine',
+  dishwasher: 'dishwasher', refrigerator: 'refrigerator', dehumidifier: 'dehumidifier', camera: 'camera', gateway: 'gateway', other: 'other'
+};
+const ICON_LABEL_KEYS = {
+  inverter: 'role_inverter', battery: 'role_battery', meter: 'role_meter', sensor: 'role_sensor', ev_charger: 'role_ev_charger',
+  smart_plug: 'role_smart_plug', boiler: 'role_boiler', heat_pump: 'role_heat_pump', pool_pump: 'role_pool_pump',
+  irrigation: 'role_irrigation', lighting: 'role_lighting', air_conditioner: 'role_air_conditioner', appliance: 'role_appliance',
+  water_heater: 'role_water_heater', washing_machine: 'role_washing_machine', dishwasher: 'role_dishwasher',
+  refrigerator: 'role_refrigerator', dehumidifier: 'role_dehumidifier', camera: 'role_camera', gateway: 'role_gateway', other: 'role_other'
+};
+function inferDeviceIconKey(device) {
+  const role = String(device && device.role || '').toLowerCase();
+  if (role && ROLE_ICON_MAP[role]) return ROLE_ICON_MAP[role];
+  if (role && DEVICE_ICONS[role]) return role;
+  const text = ((device && (device.kind || '') + ' ' + (device.name || '') + ' ' + (device.model || '')) || '').toLowerCase();
+  if (/inverter|deye|menic|menič/.test(text)) return 'inverter';
+  if (/battery|akumul|bat[ée]ri|bateri/.test(text)) return 'battery';
+  if (/ev|charger|nabij|auto|citroen|car/.test(text)) return 'ev_charger';
+  if (/boiler|bojler|kotol|ohrievac/.test(text)) return 'boiler';
+  if (/water heater|tepl[áa] voda/.test(text)) return 'water_heater';
+  if (/heat pump|tepelne|tepelné/.test(text)) return 'heat_pump';
+  if (/pool|baz[eé]n/.test(text)) return 'pool_pump';
+  if (/pump|čerpadl|cerpadl|irrig|z[áa]vlah/.test(text)) return 'irrigation';
+  if (/light|svetl|žiarov|ziarov|lamp|led/.test(text)) return 'lighting';
+  if (/air|klima|ac |condition|hvac/.test(text)) return 'air_conditioner';
+  if (/wash|pr[aá]čk|pracka/.test(text)) return 'washing_machine';
+  if (/dish|um[yý]vačk|umyvacka/.test(text)) return 'dishwasher';
+  if (/fridge|refriger|chladni|mrazni/.test(text)) return 'refrigerator';
+  if (/dehumid|odvlh/.test(text)) return 'dehumidifier';
+  if (/humid|zvlh/.test(text)) return 'humidifier';
+  if (/camera|kamera|kamer/.test(text)) return 'camera';
+  if (/gateway|router|wifi|network|br[áa]na/.test(text)) return 'gateway';
+  if (/meter|merač|merac|energy meter/.test(text)) return 'meter';
+  if (/thermostat|termostat/.test(text)) return 'thermostat';
+  if (/curtain|blind|rol[ei]t|roleta|žalúz|zaluz/.test(text)) return 'curtain';
+  if (/fan|ventil|f[áa]n/.test(text)) return 'fan';
+  if (/lock|z[áa]mok|zamok/.test(text)) return 'lock';
+  if (/tv|telev|screen|monitor/.test(text)) return 'tv';
+  if (/speaker|audio|sound|repro/.test(text)) return 'speaker';
+  if (/vacuum|vys[áa]vač|vysavac|robot/.test(text)) return 'vacuum';
+  if (/leak|water sensor|z[áa]plav/.test(text)) return 'water_leak';
+  if (/motion|pohyb/.test(text)) return 'motion';
+  if (/smoke|dym/.test(text)) return 'smoke';
+  if (/door|okno|window|dvere/.test(text)) return 'door';
+  if (/plug|z[áa]suvk|zasuvk|socket/.test(text)) return 'smart_plug';
+  if (/switch|relay|vyp[íi]nač|vypinac/.test(text)) return 'switch';
+  if (/sensor|senzor/.test(text)) return 'sensor';
+  return 'other';
 }
+function deviceIconInfo(device) {
+  const raw = device && device.icon ? String(device.icon).trim() : '';
+  if (raw && DEVICE_ICONS[raw]) return { key: raw, custom: false };
+  if (raw) return { key: raw, custom: true };
+  return { key: inferDeviceIconKey(device), custom: false };
+}
+function deviceIconInner(device) {
+  const info = deviceIconInfo(device);
+  if (info.custom) return esc(info.key);
+  const body = DEVICE_ICONS[info.key] || DEVICE_ICONS.other;
+  return '<svg viewBox="0 0 24 24" aria-hidden="true">' + body + '</svg>';
+}
+function deviceIconCustomClass(device) { return deviceIconInfo(device).custom ? ' custom-icon' : ''; }
+function quickDeviceIcon(device) { return deviceIconInner(device); }
+
 function renderOverviewDevices() {
   const host = document.getElementById('overview-devices');
   if (!host) return;
   const devices = (state.devices || []).filter((d) => !isDeviceHidden(d.id)).slice().sort((a, b) => Number(!!b.online) - Number(!!a.online));
   if (!devices.length) { host.innerHTML = '<div class="empty">' + esc(t('no_devices')) + '</div>'; return; }
   host.innerHTML = devices.slice(0, 5).map((d) => '<button type="button" class="qd-row" data-qd-open="' + esc(d.id) + '">' +
-    '<span class="qd-ico" aria-hidden="true">' + quickDeviceIcon(d) + '</span>' +
+    '<span class="qd-ico' + deviceIconCustomClass(d) + '" aria-hidden="true">' + quickDeviceIcon(d) + '</span>' +
     '<span class="qd-main"><b>' + esc(d.name || d.id) + '</b><span>' + esc((deviceRoom(d) || t('unassigned')) + ' · ' + (roleLabel(d.role) || d.kind || '')) + '</span></span>' +
     '<span class="pill ' + (d.online ? 'ok' : 'warn') + '">' + esc(d.online ? t('online') : t('offline')) + '</span></button>').join('');
 }
@@ -17296,6 +17483,83 @@ function bindCardDragAndDrop() {
   }
 }
 
+/* ----- Device icon picker ----- */
+const iconDialog = document.getElementById('icon-dialog');
+function iconLabel(key) {
+  const labelKey = ICON_LABEL_KEYS[key];
+  return labelKey ? t(labelKey) : String(key).replace(/_/g, ' ');
+}
+function openIconDialog(deviceId) {
+  if (!iconDialog) return;
+  const device = (state.devices || []).find((d) => d.id === deviceId);
+  if (!device) return;
+  iconDialog.dataset.deviceId = deviceId;
+  const sub = document.getElementById('icon-dialog-device');
+  if (sub) sub.textContent = device.name + ' · ' + (device.room || roleLabel(device.role) || device.kind || '');
+  const title = document.getElementById('icon-dialog-title');
+  if (title) title.textContent = t('icon_picker_title');
+  const grid = document.getElementById('icon-grid');
+  const info = deviceIconInfo(device);
+  if (grid) {
+    grid.innerHTML = DEVICE_ICON_KEYS.map((key) => {
+      const active = !info.custom && info.key === key;
+      return '<button type="button" class="icon-option' + (active ? ' active' : '') + '" data-icon-pick="' + esc(key) + '" aria-pressed="' + active + '" title="' + esc(iconLabel(key)) + '">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true">' + DEVICE_ICONS[key] + '</svg><span>' + esc(iconLabel(key)) + '</span></button>';
+    }).join('');
+  }
+  const customInput = document.getElementById('icon-custom-input');
+  if (customInput) customInput.value = info.custom ? info.key : '';
+  const status = document.getElementById('icon-dialog-status');
+  if (status) status.textContent = '';
+  if (iconDialog.showModal) iconDialog.showModal(); else iconDialog.setAttribute('open', '');
+}
+async function saveDeviceIcon(deviceId, icon) {
+  const status = document.getElementById('icon-dialog-status');
+  const device = (state.devices || []).find((d) => d.id === deviceId);
+  try {
+    const data = await api('/api/v1/devices/' + encodeURIComponent(deviceId) + '/icon', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ icon })
+    });
+    const clean = data && data.icon ? data.icon : null;
+    if (device) device.icon = clean;
+    renderDevices();
+    renderOverviewDevices();
+    if (iconDialog.open) iconDialog.close();
+    toast(t('icon_saved'));
+  } catch (error) {
+    recordClientError(error);
+    if (status) status.textContent = localizeError(error).message;
+    else toastError(error);
+  }
+}
+if (iconDialog) {
+  document.getElementById('icon-dialog-close').addEventListener('click', () => iconDialog.close());
+  iconDialog.addEventListener('click', (event) => { if (event.target === iconDialog) iconDialog.close(); });
+  document.getElementById('icon-grid').addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-icon-pick]');
+    if (!btn) return;
+    const id = iconDialog.dataset.deviceId;
+    if (id) saveDeviceIcon(id, btn.dataset.iconPick);
+  });
+  document.getElementById('icon-custom-save').addEventListener('click', () => {
+    const id = iconDialog.dataset.deviceId;
+    const input = document.getElementById('icon-custom-input');
+    const value = input ? input.value.trim() : '';
+    const status = document.getElementById('icon-dialog-status');
+    if (!value) { if (status) status.textContent = t('icon_custom_label'); return; }
+    if (id) saveDeviceIcon(id, value);
+  });
+  document.getElementById('icon-custom-input').addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') { event.preventDefault(); document.getElementById('icon-custom-save').click(); }
+  });
+  document.getElementById('icon-reset').addEventListener('click', () => {
+    const id = iconDialog.dataset.deviceId;
+    if (id) saveDeviceIcon(id, null);
+  });
+}
+
 /* ----- Devices ----- */
 function deviceValues(id) {
   const values = (state.overview && state.overview.values) || {};
@@ -17411,7 +17675,7 @@ function deviceCardHtml(device) {
   const tagCount = (device.role ? 1 : 0) + (vals.length ? Math.min(vals.length, 2) : 1) + (writableControls.length > 3 ? 3 + 1 : writableControls.length);
   const chipsHtml = (hidden ? '<span class="pill">' + esc(t('hidden_label')) + '</span>' : '') + (device.role ? '<span class="pill write">' + esc(roleLabel(device.role)) + '</span>' : '') + metrics + controlChips;
   return '<article class="device-card' + (hidden ? ' hidden-device' : '') + '" data-device-id="' + esc(device.id) + '" draggable="true">' +
-    '<div class="device-head"><div><h4>' + esc(device.name) + '</h4>' +
+    '<div class="device-head"><button class="device-avatar' + deviceIconCustomClass(device) + '" type="button" data-action="pick-icon" data-device="' + esc(device.id) + '" aria-label="' + esc(t('icon_change') + ' — ' + device.name) + '" title="' + esc(t('icon_change')) + '">' + deviceIconInner(device) + '</button><div><h4>' + esc(device.name) + '</h4>' +
     '<div class="device-meta">' + esc(meta) + '</div></div>' +
     '<span class="pill ' + (device.online ? 'online' : 'offline') + '">' + esc(device.online ? t('online') : t('offline')) + '</span></div>' +
     '<details class="device-tags"><summary>' + esc(t('tags_commands')) + ' <span class="pill">' + tagCount + '</span></summary><div class="chips">' + chipsHtml + '</div></details>' +
@@ -17573,6 +17837,10 @@ document.getElementById('devices').addEventListener('click', async (event) => {
   const btn = event.target.closest('[data-action]');
   if (!btn) return;
   const deviceId = btn.dataset.device;
+  if (btn.dataset.action === 'pick-icon') {
+    openIconDialog(deviceId);
+    return;
+  }
   if (btn.dataset.action === 'save-role') {
     const select = document.querySelector('[data-role-select="' + CSS.escape(deviceId) + '"]');
     let role = select ? select.value || null : null;

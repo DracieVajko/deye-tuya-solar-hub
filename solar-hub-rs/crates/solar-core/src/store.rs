@@ -159,6 +159,7 @@ impl Store {
                 online: row.get::<_, i64>(7)? != 0,
                 last_seen: row.get::<_, Option<i64>>(8)?.map(from_millis),
                 role: None,
+                icon: None,
                 controls: Vec::new(),
             })
         })?;
@@ -533,6 +534,35 @@ impl Store {
         Ok(())
     }
 
+    pub fn set_device_icon(&self, device_id: &str, icon: Option<&str>) -> Result<()> {
+        let conn = self.conn()?;
+        match icon.map(str::trim).filter(|i| !i.is_empty()) {
+            Some(icon) => {
+                conn.execute(
+                    "INSERT INTO device_icons (device_id, icon, updated_at) VALUES (?1, ?2, ?3)
+                     ON CONFLICT(device_id) DO UPDATE SET icon = excluded.icon, updated_at = excluded.updated_at",
+                    params![device_id, icon, to_millis(Utc::now())],
+                )?;
+            }
+            None => {
+                conn.execute("DELETE FROM device_icons WHERE device_id = ?1", params![device_id])?;
+            }
+        }
+        Ok(())
+    }
+
+    pub fn list_device_icons(&self) -> Result<HashMap<String, String>> {
+        let conn = self.conn()?;
+        let mut stmt = conn.prepare("SELECT device_id, icon FROM device_icons")?;
+        let rows = stmt.query_map([], |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)))?;
+        let mut out = HashMap::new();
+        for row in rows {
+            let (id, icon) = row?;
+            out.insert(id, icon);
+        }
+        Ok(out)
+    }
+
     pub fn list_device_rooms(&self) -> Result<HashMap<String, String>> {
         let conn = self.conn()?;
         let mut stmt = conn.prepare("SELECT device_id, room FROM device_rooms")?;
@@ -787,6 +817,17 @@ mod tests {
             .unwrap();
         assert_eq!(points.len(), 1);
         assert!((points[0].value - 1067.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn device_icon_override_roundtrip_and_clear() {
+        let store = Store::open_memory().unwrap();
+        store.set_device_icon("dev-1", Some("boiler")).unwrap();
+        assert_eq!(store.list_device_icons().unwrap().get("dev-1").map(String::as_str), Some("boiler"));
+        store.set_device_icon("dev-1", Some("🔥")).unwrap();
+        assert_eq!(store.list_device_icons().unwrap().get("dev-1").map(String::as_str), Some("🔥"));
+        store.set_device_icon("dev-1", None).unwrap();
+        assert!(store.list_device_icons().unwrap().is_empty());
     }
 
 }

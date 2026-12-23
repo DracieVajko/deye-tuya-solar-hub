@@ -724,6 +724,42 @@ test.describe('Solar Hub dashboard', () => {
   });
 });
 
+  test('assigns a built-in and custom device icon through the picker', async ({ page }) => {
+    const bodies = [];
+    await page.route('**/api/v1/devices/demo-boiler/icon', async (route) => {
+      const body = route.request().postDataJSON();
+      bodies.push(body);
+      await route.fulfill({ json: { icon: body.icon || null } });
+    });
+    await page.goto(HUB_URL);
+    await page.locator('[data-nav="devices"]').click();
+    const card = page.locator('.device-card[data-device-id="demo-boiler"]');
+    const avatar = card.locator('.device-avatar');
+    await expect(avatar).toBeVisible();
+    await avatar.click();
+    await expect(page.locator('#icon-dialog')).toBeVisible();
+    expect(await page.locator('[data-icon-pick]').count()).toBeGreaterThanOrEqual(30);
+    await page.locator('[data-icon-pick="ev_charger"]').click();
+    await expect(page.locator('#icon-dialog')).not.toBeVisible();
+    await expect.poll(() => bodies.length).toBe(1);
+    expect(bodies[0].icon).toBe('ev_charger');
+    // custom emoji through the picker input
+    await avatar.click();
+    await page.locator('#icon-custom-input').fill('🔥');
+    await page.locator('#icon-custom-save').click();
+    await expect(page.locator('#icon-dialog')).not.toBeVisible();
+    await expect.poll(() => bodies.length).toBe(2);
+    expect(bodies[1].icon).toBe('🔥');
+    await expect(avatar).toHaveClass(/custom-icon/);
+    await expect(avatar).toHaveText('🔥');
+    // reset back to automatic
+    await avatar.click();
+    await page.locator('#icon-reset').click();
+    await expect.poll(() => bodies.length).toBe(3);
+    expect(bodies[2].icon).toBeNull();
+    await expect(avatar).not.toHaveClass(/custom-icon/);
+  });
+
 test.describe('Cindy plugin panel', () => {
   test('renders the energy cards from the brain bridge', async ({ page }) => {
     await pluginPage(page, 'panel.html');

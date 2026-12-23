@@ -106,6 +106,35 @@ impl SocGuard {
     }
 }
 
+/// Validate an icon override: either a built-in key (`[a-z0-9_-]{1,32}`)
+/// or a short custom emoji/glyph (1–8 chars, no control/markup characters).
+pub fn normalize_device_icon(icon: Option<String>) -> Result<Option<String>, String> {
+    let Some(raw) = icon else { return Ok(None) };
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    let key_like = trimmed.len() <= 32
+        && trimmed
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+        && !trimmed.chars().all(|c| c.is_ascii_digit());
+    if key_like {
+        return Ok(Some(trimmed.to_ascii_lowercase()));
+    }
+    let chars: Vec<char> = trimmed.chars().collect();
+    if chars.len() > 8 {
+        return Err("icon must be at most 8 characters".into());
+    }
+    if chars.iter().any(|c| c.is_control()) {
+        return Err("icon contains control characters".into());
+    }
+    if chars.iter().any(|c| matches!(c, '<' | '>' | '&' | '"' | '\'')) {
+        return Err("icon contains unsupported markup characters".into());
+    }
+    Ok(Some(trimmed.to_string()))
+}
+
 pub struct HubRuntime {
     /// Hot-reloadable configuration (watcher replaces this Arc).
     pub config: RwLock<Arc<Config>>,
@@ -218,6 +247,7 @@ impl HubRuntime {
                     let connector_online = matches!(connector_health.state, HealthState::Online);
                     let roles = self.store.list_device_roles().unwrap_or_default();
                     let manual_rooms = self.store.list_device_rooms().unwrap_or_default();
+                    let icons = self.store.list_device_icons().unwrap_or_default();
                     let mut refreshed = Vec::new();
                     {
                         let mut device_map = self.devices.write().await;
@@ -232,6 +262,7 @@ impl HubRuntime {
                             if let Some(room) = manual_rooms.get(&device.id) {
                                 device.room = Some(room.clone());
                             }
+                            device.icon = icons.get(&device.id).cloned();
                             let _ = self.store.upsert_device(&device);
                             owner_map.insert(device.id.clone(), connector.id().to_string());
                             device_map.insert(device.id.clone(), device.clone());
@@ -714,6 +745,35 @@ impl HubRuntime {
         Ok(updated)
     }
 
+    /// Assign or clear a per-device icon (built-in icon key or short custom
+    /// emoji/glyph). Rejects control characters and markup characters.
+    pub async fn set_device_icon(
+        &self,
+        device_id: &str,
+        icon: Option<String>,
+    ) -> Result<Device, String> {
+        let clean = normalize_device_icon(icon)?;
+        let mut devices = self.devices.write().await;
+        let Some(device) = devices.get_mut(device_id) else {
+            return Err(format!("device '{device_id}' not found"));
+        };
+        self.store
+            .set_device_icon(device_id, clean.as_deref())
+            .map_err(|e| e.to_string())?;
+        device.icon = clean.clone();
+        let updated = device.clone();
+        drop(devices);
+        self.emit(
+            "device_icon_changed",
+            match &clean {
+                Some(icon) => format!("device '{device_id}' icon set to {icon}"),
+                None => format!("device '{device_id}' icon reset to automatic"),
+            },
+            Some(json!({"device_id": device_id, "icon": clean})),
+        );
+        Ok(updated)
+    }
+
     /// Assign or clear a room for a known device (manual override over
     /// connector/Tuya room names).
     pub async fn set_device_room(
@@ -926,4 +986,15 @@ mod soc_guard_tests {
         assert_eq!(bad.quality, Quality::Bad);
         assert_eq!(bad.value, 0.0);
     }
+    #[test]
+    fn normalize_device_icon_accepts_keys_and_glyphs() {
+        assert_eq!(super::normalize_device_icon(None).unwrap(), None);
+        assert_eq!(super::normalize_device_icon(Some("  ".into())).unwrap(), None);
+        assert_eq!(super::normalize_device_icon(Some(" EV_Charger ".into())).unwrap().as_deref(), Some("ev_charger"));
+        assert_eq!(super::normalize_device_icon(Some("🔥".into())).unwrap().as_deref(), Some("🔥"));
+        assert!(super::normalize_device_icon(Some("123456789".into())).is_err());
+        assert!(super::normalize_device_icon(Some("<svg>".into())).is_err());
+        assert!(super::normalize_device_icon(Some("a\nb".into())).is_err());
+    }
+
 }

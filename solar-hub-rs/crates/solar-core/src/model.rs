@@ -188,6 +188,11 @@ pub struct Device {
     /// `boiler`). Stored in SQLite so it survives device rediscovery.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub role: Option<String>,
+    /// Optional per-device icon override: a built-in icon key (e.g. `boiler`,
+    /// `ev_charger`) or a short custom emoji/glyph (max 8 characters). Stored in
+    /// SQLite so it survives device rediscovery.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
     /// Detailed vendor controls (Tuya DP codes with type/range/writability).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub controls: Vec<DeviceControl>,
@@ -207,6 +212,7 @@ impl Device {
             online: false,
             last_seen: None,
             role: None,
+            icon: None,
             controls: Vec::new(),
         }
     }

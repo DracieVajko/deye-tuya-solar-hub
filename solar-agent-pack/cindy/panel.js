@@ -163,6 +163,15 @@ function renderSettingsPanel(data) {
   }
 }
 
+let panelDevices = [];
+function renderSelectedDeviceIcon(device) {
+  const host = document.getElementById('selected-device-icon');
+  if (!host || !window.SolarHubIcons) return;
+  host.classList.toggle('custom-icon', !!(device && window.SolarHubIcons.customClass(device)));
+  host.innerHTML = device ? window.SolarHubIcons.inner(device) : '';
+  host.title = device ? (device.role || device.kind || device.name || '') : '';
+  host.hidden = !device;
+}
 async function refreshSettings() {
   const section = document.getElementById('schedule-section');
   const select = document.getElementById('device-select');
@@ -179,6 +188,8 @@ async function refreshSettings() {
       select.value = (deye || devices[0]).id;
     }
     section.hidden = false;
+    panelDevices = devices;
+    renderSelectedDeviceIcon(devices.find((d) => d.id === select.value));
     const reply = await ask('panel-settings', { deviceId: select.value });
     if (reply && reply.ok) renderSettingsPanel(reply.data);
     else document.getElementById('settings-body').innerHTML = '<div class="hint">Settings unavailable.</div>';
@@ -377,6 +388,7 @@ document.getElementById('refresh').addEventListener('click', refresh);
 const deviceSelect = document.getElementById('device-select');
 if (deviceSelect) {
   deviceSelect.addEventListener('change', async () => {
+    renderSelectedDeviceIcon(panelDevices.find((d) => d.id === deviceSelect.value));
     try {
       const reply = await ask('panel-settings', { deviceId: deviceSelect.value });
       if (reply && reply.ok) renderSettingsPanel(reply.data);

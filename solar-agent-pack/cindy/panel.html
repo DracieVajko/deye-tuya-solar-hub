@@ -87,6 +87,12 @@
   .chart-card { background: linear-gradient(180deg, var(--surface, #fff), color-mix(in srgb, var(--surface, #fff) 94%, var(--surface-2, #eef4f2))); box-shadow: 0 1px 2px rgba(15,31,28,.04), 0 6px 16px rgba(15,31,28,.05); }
   button:hover { border-color: var(--accent, #0f766e); }
   th { background: var(--surface-2, #eef4f2); }
+
+  .device-pick { display: flex; align-items: center; gap: 6px; max-width: 62%; min-width: 0; }
+  .device-pick select { max-width: 100%; flex: 1; min-width: 0; }
+  .device-icon { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: var(--surface-2, #eef4f2); color: var(--accent, #0f766e); flex: none; }
+  .device-icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .device-icon.custom-icon { font-size: 16px; line-height: 1; }
 </style>
 </head>
 <body>
@@ -127,10 +133,14 @@
   <div class="section" id="schedule-section" hidden>
     <div class="section-head">
       <h2 id="settings-title">Settings &amp; schedule</h2>
-      <select id="device-select" aria-label="Device"></select>
+      <span class="device-pick">
+        <span id="selected-device-icon" class="device-icon" aria-hidden="true"></span>
+        <select id="device-select" aria-label="Device"></select>
+      </span>
     </div>
     <div id="settings-body"></div>
   </div>
+  <script src="/icons.js"></script>
   <script src="/errors.js"></script>
   <script src="/panel.js"></script>
 </body>
