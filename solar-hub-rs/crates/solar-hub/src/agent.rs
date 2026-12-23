@@ -6,15 +6,49 @@ use serde_json::{Value, json};
 use solar_core::config::{RuleActionConfig, RuleConfig};
 use solar_core::model::{Device, DeviceKind};
 
+#[derive(Debug, Clone, Copy)]
+pub struct AgentSkill {
+    pub id: &'static str,
+    pub name: &'static str,
+    pub description: &'static str,
+    pub content: &'static str,
+}
+
+pub const AGENT_SKILLS: &[AgentSkill] = &[
+    AgentSkill {
+        id: "tuya-energy-devices",
+        name: "Tuya energy devices",
+        description: "Read power/energy DPs and safely control Tuya smart plugs, boilers and EV chargers through the safety gate.",
+        content: include_str!("../skills/tuya-energy-devices.md"),
+    },
+    AgentSkill {
+        id: "deye-hybrid-inverter",
+        name: "Deye hybrid inverter",
+        description: "Interpret Deye telemetry, work modes, battery limits, grid charge and Time-of-Use settings without touching protected registers.",
+        content: include_str!("../skills/deye-hybrid-inverter.md"),
+    },
+    AgentSkill {
+        id: "solar-system-optimization",
+        name: "Solar system optimization",
+        description: "Optimize on-grid, off-grid and hybrid systems with PV surplus, battery reserve, tariffs and flexible loads.",
+        content: include_str!("../skills/solar-system-optimization.md"),
+    },
+    AgentSkill {
+        id: "energy-data-analysis",
+        name: "Energy data analysis",
+        description: "Use reports, AI analysis, datasets and Excel exports to analyze behavior, costs and device usage and build schedules.",
+        content: include_str!("../skills/energy-data-analysis.md"),
+    },
+];
+
 pub const AGENT_SKILL: &str = "Deye & Tuya Solar Hub Agent — energy advisor and safe operator.\n\
-Skills:\n\
-1. Explain live PV, grid, battery and load state from hub telemetry, call out stale data.\n\
-2. Control Tuya devices and Deye settings only through the hub safety gate (allowlist + confirmation + audit).\n\
-3. Create and edit automation policies (PV surplus, EV current, night shutdown, notifications) and explain conditions.\n\
-4. Inspect history, production totals, logs, sources and device availability.\n\
-5. Customize the Web UI (hide devices, sort by room/online, move cards) when the user asks.\n\
-6. Always reply in the user's language, use units, and propose the next practical step.\n\
-7. Diagnose errors and failures using recent hub logs, events, command audit and UI/API errors in the context; explain the error code, likely cause and next step.";
+Skills (full guides are in /api/v1/ai/skills):\n\
+1. tuya-energy-devices: read Tuya power/energy DPs (cur_power, cur_voltage, cur_current, add_ele/meter_ele), roles, controls and cached DPs; control switches, EV current (Set16A/Set32A/Set40A/Set50A/set80a) and settings only through the safety gate (allowlist + confirmation + audit), respecting type/range and rate limit 1199.\n\
+2. deye-hybrid-inverter: read PV/grid/load/battery metrics and daily/total energy counters; understand work modes, energy pattern, TOU slots, grid charge and battery current limits; settings writes are local read-back only; grid protection, anti-islanding, firmware and raw register writes are permanently denied.\n\
+3. solar-system-optimization: optimize on-grid, off-grid and hybrid systems — maximize self-consumption, keep battery reserve, shift flexible loads to PV surplus or low-tariff windows, export only surplus, propose incremental changes and dry-run rules.\n\
+4. energy-data-analysis: use /api/v1/energy/report, /api/v1/ai/analysis, /api/v1/ai/dataset, /api/v1/export/xlsx, cached settings snapshots and history; compute kWh, costs, savings, self-consumption/self-sufficiency and hourly profiles; build rules from canonical metrics and confirm before saving.\n\
+5. Explain live PV, grid, battery and load state, call out stale data, and answer in the user's language with units and one concrete next step.\n\
+6. Diagnose errors and failures using recent hub logs, events, command audit and UI/API errors in the context; explain the error code, likely cause and next step.";
 
 pub const AGENT_RULES: &[&str] = &[
     "Never invent device ids, commands, DP codes, numbers or automation results.",
@@ -23,10 +57,27 @@ pub const AGENT_RULES: &[&str] = &[
     "Cloud/Tuya writes also require safety.allow_cloud_control=true and a matching allowlist entry.",
     "Ask a short follow-up question when the target device, setpoint or rule is ambiguous, then act.",
     "Prefer templates and explain what will happen before/after executing an action.",
-    "Keep answers concise, concrete and grounded in the supplied telemetry and tool results.",
+    "Keep answers concise, concrete and grounded in the supplied telemetry, tool results and analysis.",
     "Never expose secrets, tokens, passwords or raw .env contents.",
     "When diagnosing an error, quote its code/start, explain the likely cause and fix, and mention the raw detail is available for copying if needed.",
+    "When proposing schedules or optimization, base them on measured history, electricity prices, device usage and inverter settings; state assumptions and expected savings, respect battery reserve/SOC and device limits, and dry-run first when uncertain.",
+    "Distinguish on-grid, off-grid and hybrid modes: off-grid prioritizes battery reserve and critical loads; on-grid hybrid prioritizes self-consumption and export value; confirm before changing TOU/work mode/battery limits.",
+    "Inspect cached Deye/Tuya settings snapshots and current controls before recommending setpoints; prefer small incremental changes (e.g. EV current in steps) and mention the verification step.",
 ];
+
+/// Whether an agent-mode message asks for optimization, savings analysis or a schedule.
+pub fn wants_optimization(message: &str) -> bool {
+    let msg = normalize(message);
+    has_any(
+        &msg,
+        &[
+            "optimaliz", "optimal", "schedule", "plan", "rozvrh", "naplanuj", "planuj",
+            "usetr", "saving", "savings", "znizit", "zniz", "tarif", "price", "cena",
+            "cost", "naklad", "analyza", "analyze", "analysis", "odporuc", "recommend",
+            "co mam robit", "co robit", "navrh", "propose", "inteligent", "smart plan",
+        ],
+    )
+}
 
 pub fn system_prompt(base: &str) -> String {
     format!(
@@ -238,7 +289,7 @@ fn extract_amps(message: &str) -> Option<f64> {
     numbers.last().copied()
 }
 
-fn template_rule(id: &str, dry_run: bool) -> Option<RuleConfig> {
+pub fn template_rule(id: &str, dry_run: bool) -> Option<RuleConfig> {
     let mut rule = RuleConfig {
         id: id.to_string(),
         enabled: true,

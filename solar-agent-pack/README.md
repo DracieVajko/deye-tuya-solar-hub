@@ -2,7 +2,7 @@
 
 # Deye & Tuya Solar Agent Pack
 
-AI/agent vrstva k projektu **Deye & Tuya Solar Hub** (verzia **1.0.5**). Je to tenký klient: **nikdy nekomunikuje so zariadeniami priamo**. Volá REST API lokálneho hubu (`solar-hub-rs`), ktorý vlastní normalizáciu, výber zdroja, bezpečnosť a audit. Deye hybridné meniče a Tuya smart zariadenia sú primárne zdroje; architektúra je pripravená na ďalšie zdroje (Shelly, MQTT, HTTP/JSON, budúce konektory).
+AI/agent vrstva k projektu **Deye & Tuya Solar Hub** (verzia **1.0.6**). Je to tenký klient: **nikdy nekomunikuje so zariadeniami priamo**. Volá REST API lokálneho hubu (`solar-hub-rs`), ktorý vlastní normalizáciu, výber zdroja, bezpečnosť a audit. Deye hybridné meniče a Tuya smart zariadenia sú primárne zdroje; architektúra je pripravená na ďalšie zdroje (Shelly, MQTT, HTTP/JSON, budúce konektory).
 
 ## Obsah
 
@@ -12,7 +12,7 @@ solar-agent-pack/
 ├── assets/                     # branding pre dokumentáciu
 ├── screenshots/                # ukážky pluginu a dashboardu
 ├── cindy/                      # Cindy plugin (ghost.json + main.js + panel + settings)
-│   ├── ghost.json              # manifest: 18 toolov, icon assets/icon.png, localhost-only network hosts
+│   ├── ghost.json              # manifest: 19 toolov, icon assets/icon.png, localhost-only network hosts
 │   ├── main.js                 # bridge na hub REST API (panel, settings, tooly)
 │   ├── panel.html / panel.js   # Energy panel: karty, grafy, logy/chyby, Tuya DP controls
 │   ├── settings.html / settings.js
@@ -32,7 +32,7 @@ solar-agent-pack/
 
 ### 1. Cindy plugin (odporúčané)
 
-Plugin **Deye & Tuya Solar Hub** (id `solar-energy-hub`, aktuálna verzia **1.0.5**, changelog v `cindy/CHANGELOG.md`) pridá:
+Plugin **Deye & Tuya Solar Hub** (vrátane `get_ai_analysis` pre optimalizáciu nákladov/plánu a `solar-agent-pack/skills/` s odbornými skillemi pre Tuya, Deye menič, solárnu optimalizáciu a analýzu dát) (id `solar-energy-hub`, aktuálna verzia **1.0.6**, changelog v `cindy/CHANGELOG.md`) pridá:
 
 - **UI v2 panel „Energy“** v pravom bočnom paneli: live karty (PV, grid, load, batéria), detailné Tuya DP ovládacie prvky (on/off, EV prúd, enum/číslo), Deye nastavenia/TOU, **grafy histórie 6 h / 24 h / 7 d** s tooltipom, **Errors & logs** panel s lokalizovanými kódmi a obnovovaním každých 15 s.
 - **Settings stránku**: adresa hubu (uložená v host `/kv`) a po pripojení na hub API kľúče a cloudové prihlasovanie (Tuya `sk-` kľúč, voliteľný Tuya IoT, Deye Cloud App ID/Secret/e-mail/heslo/región), AI poradca (URL, **model picker**, kľúč, reasoning effort), bezpečnosť (control/dry-run/cloud/allowlist/rate limit), polling/MQTT/roles/policies a aktualizácia. Tajomstvá sa ukladajú na stroj s hubom do git-ignored `.env` a `config.toml`, plugin ich nikdy neukladá k sebe a API ich späť nevracia.

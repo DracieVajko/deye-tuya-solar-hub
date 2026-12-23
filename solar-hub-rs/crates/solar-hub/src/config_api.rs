@@ -295,6 +295,7 @@ pub async fn get_settings(runtime: &HubRuntime) -> Value {
             "tuya_discovery": config.network.tuya_discovery,
         },
         "mqtt": mqtt,
+        "energy": config.energy,
         "safety": config.safety,
         "ai": {
             "enabled": config.ai.enabled,
@@ -481,6 +482,84 @@ pub async fn update_mqtt(runtime: &HubRuntime, body: &Value) -> Result<Value, St
     let reloaded = save_and_load(runtime, &config, &env)?;
     runtime.apply_config(reloaded).await.map_err(|e| e.to_string())?;
     Ok(get_settings(runtime).await)
+}
+
+pub async fn update_energy(runtime: &HubRuntime, body: &Value) -> Result<Value, String> {
+    let mut config = (*runtime.config_snapshot().await).clone();
+    let energy = &mut config.energy;
+    if let Some(value) = body.get("currency").and_then(Value::as_str) {
+        let trimmed = value.trim();
+        if !trimmed.is_empty() && trimmed.len() <= 8 {
+            energy.currency = trimmed.to_string();
+        }
+    }
+    if let Some(value) = body.get("import_price_per_kwh").and_then(Value::as_f64) {
+        if !(0.0..=100.0).contains(&value) {
+            return Err("import_price_per_kwh must be between 0 and 100".into());
+        }
+        energy.import_price_per_kwh = value;
+    }
+    if let Some(value) = body.get("export_price_per_kwh").and_then(Value::as_f64) {
+        if !(0.0..=100.0).contains(&value) {
+            return Err("export_price_per_kwh must be between 0 and 100".into());
+        }
+        energy.export_price_per_kwh = value;
+    }
+    if let Some(value) = body.get("low_tariff_enabled").and_then(Value::as_bool) {
+        energy.low_tariff_enabled = value;
+    }
+    if let Some(value) = body.get("low_tariff_import_price_per_kwh").and_then(Value::as_f64) {
+        if !(0.0..=100.0).contains(&value) {
+            return Err("low_tariff_import_price_per_kwh must be between 0 and 100".into());
+        }
+        energy.low_tariff_import_price_per_kwh = value;
+    }
+    if let Some(value) = body.get("low_tariff_export_price_per_kwh").and_then(Value::as_f64) {
+        if !(0.0..=100.0).contains(&value) {
+            return Err("low_tariff_export_price_per_kwh must be between 0 and 100".into());
+        }
+        energy.low_tariff_export_price_per_kwh = value;
+    }
+    if let Some(value) = body.get("low_tariff_start").and_then(Value::as_str) {
+        if valid_hhmm(value.trim()) {
+            energy.low_tariff_start = value.trim().to_string();
+        } else {
+            return Err("low_tariff_start must be HH:MM".into());
+        }
+    }
+    if let Some(value) = body.get("low_tariff_end").and_then(Value::as_str) {
+        if valid_hhmm(value.trim()) {
+            energy.low_tariff_end = value.trim().to_string();
+        } else {
+            return Err("low_tariff_end must be HH:MM".into());
+        }
+    }
+    if let Some(value) = body.get("grid_fee_per_day").and_then(Value::as_f64) {
+        if !(0.0..=1000.0).contains(&value) {
+            return Err("grid_fee_per_day must be between 0 and 1000".into());
+        }
+        energy.grid_fee_per_day = value;
+    }
+    if let Some(value) = body.get("timezone_offset_minutes").and_then(Value::as_i64) {
+        energy.timezone_offset_minutes = value.clamp(-840, 840) as i32;
+    }
+    if let Some(value) = body.get("co2_kg_per_kwh").and_then(Value::as_f64) {
+        if !(0.0..=10.0).contains(&value) {
+            return Err("co2_kg_per_kwh must be between 0 and 10".into());
+        }
+        energy.co2_kg_per_kwh = value;
+    }
+    let reloaded = save_and_load(runtime, &config, &HashMap::new())?;
+    runtime.apply_config(reloaded).await.map_err(|e| e.to_string())?;
+    Ok(get_settings(runtime).await)
+}
+
+fn valid_hhmm(value: &str) -> bool {
+    let mut parts = value.split(':');
+    let (Some(h), Some(m), None) = (parts.next(), parts.next(), parts.next()) else {
+        return false;
+    };
+    matches!((h.parse::<u32>(), m.parse::<u32>()), (Ok(0..=23), Ok(0..=59)))
 }
 
 pub async fn update_safety(runtime: &HubRuntime, body: &Value) -> Result<Value, String> {

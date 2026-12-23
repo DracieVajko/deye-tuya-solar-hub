@@ -3,9 +3,11 @@
 
 mod agent;
 mod ai;
+mod analysis;
 mod api;
 mod config_api;
 mod engine;
+mod export;
 mod integrate;
 mod logs;
 mod mcp;

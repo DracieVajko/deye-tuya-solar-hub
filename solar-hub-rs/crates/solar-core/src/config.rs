@@ -15,6 +15,7 @@ pub struct Config {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mqtt: Option<MqttConfig>,
     pub ai: AiConfig,
+    pub energy: EnergyConfig,
     pub devices: Vec<DeviceConfig>,
     pub rules: Vec<RuleConfig>,
 }
@@ -88,6 +89,49 @@ impl Default for AiConfig {
             reasoning_effort: String::new(),
             system_prompt: "You are an energy advisor for a home solar system. Use only the telemetry supplied in the user message; never invent readings. If a value is missing or stale, say so. You are read-only: suggest actions for the user to confirm, never claim you changed a device."
                 .into(),
+        }
+    }
+}
+
+/// Electricity prices and tariff assumptions used for cost/savings analysis,
+/// AI optimisation context and Excel exports.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct EnergyConfig {
+    pub currency: String,
+    /// Default (high-tariff) import price per kWh.
+    pub import_price_per_kwh: f64,
+    /// Feed-in / export price per kWh.
+    pub export_price_per_kwh: f64,
+    /// Optional cheaper night/low-tariff window (e.g. 22:00-06:00).
+    pub low_tariff_enabled: bool,
+    pub low_tariff_import_price_per_kwh: f64,
+    pub low_tariff_export_price_per_kwh: f64,
+    /// Local time "HH:MM"; the window may cross midnight.
+    pub low_tariff_start: String,
+    pub low_tariff_end: String,
+    /// Fixed grid fee per day (added to the period cost summary).
+    pub grid_fee_per_day: f64,
+    /// Local timezone offset from UTC in minutes (e.g. 60 for CET).
+    pub timezone_offset_minutes: i32,
+    /// CO2 intensity of grid import in kg/kWh (optional reporting).
+    pub co2_kg_per_kwh: f64,
+}
+
+impl Default for EnergyConfig {
+    fn default() -> Self {
+        Self {
+            currency: "EUR".into(),
+            import_price_per_kwh: 0.20,
+            export_price_per_kwh: 0.08,
+            low_tariff_enabled: false,
+            low_tariff_import_price_per_kwh: 0.12,
+            low_tariff_export_price_per_kwh: 0.05,
+            low_tariff_start: "22:00".into(),
+            low_tariff_end: "06:00".into(),
+            grid_fee_per_day: 0.0,
+            timezone_offset_minutes: 60,
+            co2_kg_per_kwh: 0.15,
         }
     }
 }

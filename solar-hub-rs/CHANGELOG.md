@@ -1,5 +1,16 @@
 # Changelog — Deye & Tuya Solar Hub (standalone)
 
+## 1.0.6 — 2026-12-23
+
+- **Energy prices & tariff settings:** new `[energy]` config (currency, import/export price per kWh, low-tariff window + prices, grid fee/day, timezone offset, CO2 intensity), Settings UI panel and `PUT /api/v1/config/energy`.
+- **Cost & savings analysis:** `/api/v1/ai/analysis?hours=` computes PV/load/grid/battery kWh, import cost, export revenue, net cost, savings, self-consumption/self-sufficiency, daily rows, hourly profile, peak PV/load hours, per-device usage/cost and deterministic schedule/rule recommendations; peak/utilization and tariff windows are timezone-aware.
+- **AI context for optimization:** `/api/v1/ai/dataset?hours=` returns structured data (overview, prices, totals, daily, hourly profile, devices with telemetry/controls/settings snapshots, usage, rules, recommendations, analysis text); chat/agent/OpenAI endpoints include analysis summary + cached Deye/TOU/Tuya settings snapshots; agent accepts optimization/schedule requests, shows schedule proposals and proposes/executes rule templates with confirmation.
+- **Excel (.xlsx) export:** `GET /api/v1/export/xlsx?hours=` downloads a multi-sheet workbook (Summary, Daily energy, Hourly profile, Device usage, Devices, Latest telemetry, History, Settings snapshot, AI recommendations, AI summary) using a dependency-free stored-XLSX writer; History page adds Analyze, Export Excel and "Propose schedule in Agent" actions.
+- **Cached settings snapshots:** `device_settings_cache` persists the last Deye/TOU/Tuya DP snapshot when device settings are read, so exports/AI do not trigger extra cloud calls.
+- **Expert skills for the agent:** built-in skill guides for Tuya energy devices, Deye hybrid inverter, solar system optimization (on-grid/off-grid/hybrid) and energy data analysis, exposed by `/api/v1/ai/skills` (also copied to `solar-agent-pack/skills/`).
+- **Cindy plugin 1.0.6:** new `get_ai_analysis` tool and panel "AI optimization" section; docs/tool schema updated.
+- Rust tests: 96 (44 connectors + 22 core + 30 hub), clippy clean; UI tests cover AI analysis, Excel download and energy prices.
+
 ## 1.0.5 — 2026-12-23
 
 - **Per-device icons & custom icons:** every device category (inverter, battery, meter, sensor, EV charger, smart plug, switch, boiler, heat pump, pool pump, irrigation, lighting, AC, appliances, washing machine, dishwasher, refrigerator, dehumidifier, camera, gateway, thermostat, curtain, fan, lock, TV, speaker, vacuum, leak/motion/smoke/door sensors, other) now has a distinct inline SVG icon. Icons are inferred from device role/name/kind, with 35 built-in choices plus any short custom emoji/glyph (max 8 chars).

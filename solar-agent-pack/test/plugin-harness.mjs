@@ -84,7 +84,8 @@ for (const [tool, args] of [
   ['get_source_health', {}],
   ['get_energy_report', { hours: 1, metrics: 'pv_power' }],
   ['get_recent_logs', { limit: 5 }],
-  ['get_ai_skills', {}]
+  ['get_ai_skills', {}],
+  ['get_ai_analysis', { hours: 1 }]
 ]) {
   const reply = await call(tool, args);
   report(tool, reply && reply.ok === true, reply && reply.result ? (reply.result.summary || '').split('\n')[0] : JSON.stringify(reply));

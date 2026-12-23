@@ -4,8 +4,8 @@
   "name": "Deye & Tuya Solar Hub",
   "description": "Deye hybrid inverter + Tuya smart devices through a local Solar Hub: live PV/grid/battery data, Tuya devices, Deye settings and TOU schedule, automation policies, AI model picker and validated, audited commands. Extensible to more data sources via hub connectors.",
   "whenToUse": "When the user asks about their Deye hybrid inverter, solar production, battery state, grid import/export, home consumption, Tuya smart devices, Deye settings/TOU schedule, energy automation policies, or wants to switch/configure an energy device safely.",
-  "version": "1.0.5",
-  "releaseNotes": "Deye & Tuya Solar Hub 1.0.5 (matches standalone hub 1.0.5): per-device category icons for all Tuya/Deye device roles plus custom emoji or character overrides, stored in the hub so they survive rediscovery; icon picker in the standalone Web UI and selected-device icon badge in the plugin panel.",
+  "version": "1.0.6",
+  "releaseNotes": "Deye & Tuya Solar Hub 1.0.6 (matches standalone hub 1.0.6): energy price/tariff settings, cost/savings and hourly-pattern AI analysis, schedule proposals with rule suggestions, multi-sheet Excel export (history, device usage, settings snapshots, prices, recommendations, AI summary), built-in expert skills for Tuya, Deye, solar optimization and data analysis, new get_ai_analysis tool and panel analysis section.",
   "minCindyVersion": "0.1.180",
   "entry": "main.js",
   "launch": "on-demand",
@@ -398,6 +398,16 @@
         "required": [
           "message"
         ]
+      }
+    },
+    {
+      "name": "get_ai_analysis",
+      "description": "Run a deterministic optimization analysis for a lookback period: PV/load/grid/battery energy, import/export costs and savings from configured prices, daily rows, hourly profile, device usage, peak PV hours and schedule/rule recommendations. Read-only; proposals require confirmation.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "hours": { "type": "number", "description": "Lookback window in hours (1..8760, default 72)" }
+        }
       }
     },
     {

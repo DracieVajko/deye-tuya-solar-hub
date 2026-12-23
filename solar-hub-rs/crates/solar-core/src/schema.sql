@@ -98,3 +98,12 @@ CREATE TABLE IF NOT EXISTS device_icons (
     icon       TEXT NOT NULL,
     updated_at INTEGER NOT NULL
 );
+
+-- Last known device settings/DP snapshot (JSON), refreshed when the UI/API
+-- reads device settings. Used by AI analysis and Excel exports without making
+-- extra cloud calls.
+CREATE TABLE IF NOT EXISTS device_settings_cache (
+    device_id  TEXT PRIMARY KEY,
+    data       TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+);

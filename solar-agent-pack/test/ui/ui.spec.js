@@ -192,6 +192,14 @@ async function pluginPage(page, file) {
           deliver({ type: 'panel-data', reqId: data.reqId, ok: true, data: window.__panelReport });
         } else if (data && data.type === 'panel-logs') {
           deliver({ type: 'panel-data', reqId: data.reqId, ok: true, data: window.__panelLogs });
+        } else if (data && data.type === 'panel-analysis') {
+          deliver({ type: 'panel-data', reqId: data.reqId, ok: true, data: {
+            hours: 24,
+            prices: { currency: 'EUR' },
+            totals: { pv_kwh: 12.5, load_kwh: 9.2, grid_import_kwh: 1.1, grid_export_kwh: 4.4, net_cost: -0.15, savings_vs_grid: 2.6 },
+            recommendations: [{ id: 'boiler-solar-window', title: 'Shift boiler to PV surplus', detail: 'Best window 12:00', window: '12:00–15:00', template: 'pv-surplus-boiler' }]
+          } });
+        } else if (data && data.type === 'panel-commands') {
         } else if (data && data.type === 'panel-devices') {
           deliver({ type: 'panel-data', reqId: data.reqId, ok: true, data: window.__devices });
         } else if (data && data.type === 'panel-settings') {
@@ -760,6 +768,56 @@ test.describe('Solar Hub dashboard', () => {
     await expect(avatar).not.toHaveClass(/custom-icon/);
   });
 
+  test('runs AI optimization analysis, exports Excel and saves energy prices', async ({ page }) => {
+    let energyBody = null;
+    const analysis = {
+      hours: 24,
+      prices: { currency: 'EUR', import_price_per_kwh: 0.22, export_price_per_kwh: 0.09 },
+      totals: { pv_kwh: 18.5, load_kwh: 12.2, grid_import_kwh: 2.1, grid_export_kwh: 8.4, net_cost: 0.12, savings_vs_grid: 2.45, self_sufficiency_rate: 82.8 },
+      peak_pv_window: '11:00, 12:00, 13:00',
+      recommendations: [
+        { id: 'boiler-solar-window', priority: 'high', title: 'Shift boiler heating into the PV surplus window', detail: 'PV surplus was 8.4 kWh; run boiler at noon.', window: '12:00–15:00', template: 'pv-surplus-boiler' },
+        { id: 'low-tariff-shift', priority: 'medium', title: 'Use the low-tariff window', detail: 'Low tariff 22:00–06:00.', window: '22:00–06:00' }
+      ]
+    };
+    await page.route('**/api/v1/ai/analysis*', (route) => route.fulfill({ json: analysis }));
+    await page.route('**/api/v1/config/energy', async (route) => {
+      energyBody = route.request().postDataJSON();
+      await route.fulfill({ json: { energy: energyBody, hub: {} } });
+    });
+    await page.route('**/api/v1/export/xlsx*', (route) => route.fulfill({
+      status: 200,
+      headers: { 'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
+      body: 'PK\x03\x04mock-xlsx'
+    }));
+    await page.goto(HUB_URL);
+    await page.locator('[data-nav="history"]').click();
+    await page.locator('#ai-analysis-btn').click();
+    const result = page.locator('#ai-analysis-result');
+    await expect(result).toContainText('18.50 kWh');
+    await expect(result).toContainText('Shift boiler heating into the PV surplus window');
+    await expect(result).toContainText('2.45 EUR');
+    const downloadPromise = page.waitForEvent('download');
+    await page.locator('#analysis-xlsx-btn').click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toMatch(/solarhub-energy-24h\.xlsx$/);
+    await page.locator('[data-nav="settings"]').click();
+    await expect(page.locator('#settings-energy')).toBeVisible();
+    await page.locator('#cfg-energy-currency').fill('EUR');
+    await page.locator('#cfg-energy-import').fill('0.25');
+    await page.locator('#cfg-energy-export').fill('0.1');
+    await page.locator('#cfg-energy-low-enabled').check();
+    await page.locator('#cfg-energy-low-import').fill('0.13');
+    await page.locator('#cfg-energy-low-start').fill('22:00');
+    await page.locator('#cfg-energy-low-end').fill('06:00');
+    await page.locator('#save-energy').click();
+    await expect(page.locator('#energy-status')).toContainText('Saved');
+    expect(energyBody.import_price_per_kwh).toBe(0.25);
+    expect(energyBody.export_price_per_kwh).toBe(0.1);
+    expect(energyBody.low_tariff_enabled).toBe(true);
+    expect(energyBody.low_tariff_start).toBe('22:00');
+  });
+
 test.describe('Cindy plugin panel', () => {
   test('renders the energy cards from the brain bridge', async ({ page }) => {
     await pluginPage(page, 'panel.html');
@@ -789,6 +847,14 @@ test.describe('Cindy plugin panel', () => {
     await expect(card.locator('.chart-tooltip')).toBeVisible();
     await expect(page.locator('#panel-logs')).toContainText('[TUYA-1199]');
     await expect(page.locator('#panel-logs')).toContainText('Tuya rate limit reached');
+  });
+
+  test('shows AI optimization analysis in the plugin panel', async ({ page }) => {
+    await pluginPage(page, 'panel.html');
+    await page.locator('#analysis-btn').click();
+    await expect(page.locator('#analysis-body')).toContainText('12.50 kWh');
+    await expect(page.locator('#analysis-body')).toContainText('Shift boiler to PV surplus');
+    await expect(page.locator('#analysis-body')).toContainText('12:00–15:00');
   });
 
   test('renders Tuya DP controls and sends a current setpoint through the panel', async ({ page }) => {

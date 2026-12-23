@@ -575,6 +575,56 @@ impl Store {
         Ok(out)
     }
 
+    /// Persist the latest settings/DP snapshot for a device so AI analysis
+    /// and exports do not need extra cloud requests.
+    pub fn cache_device_settings(&self, device_id: &str, data: &serde_json::Value) -> Result<()> {
+        let conn = self.conn()?;
+        conn.execute(
+            "INSERT INTO device_settings_cache (device_id, data, updated_at) VALUES (?1, ?2, ?3)
+             ON CONFLICT(device_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at",
+            params![device_id, serde_json::to_string(data)?, to_millis(Utc::now())],
+        )?;
+        Ok(())
+    }
+
+    pub fn list_cached_settings(&self) -> Result<HashMap<String, serde_json::Value>> {
+        let conn = self.conn()?;
+        let mut stmt = conn.prepare("SELECT device_id, data FROM device_settings_cache")?;
+        let rows = stmt.query_map([], |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)))?;
+        let mut out = HashMap::new();
+        for row in rows {
+            let (id, raw) = row?;
+            if let Ok(value) = serde_json::from_str(&raw) {
+                out.insert(id, value);
+            }
+        }
+        Ok(out)
+    }
+
+    pub fn list_measurements_between(
+        &self,
+        from: Option<DateTime<Utc>>,
+        to: Option<DateTime<Utc>>,
+        limit: u32,
+    ) -> Result<Vec<Measurement>> {
+        let conn = self.conn()?;
+        let mut stmt = conn.prepare(
+            "SELECT device_id, metric, value, unit, ts, source, quality, source_metric
+             FROM measurements
+             WHERE (?1 IS NULL OR ts >= ?1) AND (?2 IS NULL OR ts <= ?2)
+             ORDER BY ts ASC, id ASC LIMIT ?3",
+        )?;
+        let rows = stmt.query_map(
+            params![from.map(to_millis), to.map(to_millis), limit],
+            row_to_measurement,
+        )?;
+        let mut out = Vec::new();
+        for row in rows {
+            out.push(row?);
+        }
+        Ok(out)
+    }
+
     pub fn prune(&self, retention_days: u32) -> Result<usize> {
         let conn = self.conn()?;
         let cutoff = to_millis(Utc::now() - chrono::Duration::days(retention_days as i64));
@@ -828,6 +878,17 @@ mod tests {
         assert_eq!(store.list_device_icons().unwrap().get("dev-1").map(String::as_str), Some("🔥"));
         store.set_device_icon("dev-1", None).unwrap();
         assert!(store.list_device_icons().unwrap().is_empty());
+    }
+
+    #[test]
+    fn caches_device_settings_snapshot() {
+        let store = Store::open_memory().unwrap();
+        let snapshot = serde_json::json!({"kind": "tuya_device", "dps": [{"code": "switch_1", "value": true}]});
+        store.cache_device_settings("dev-1", &snapshot).unwrap();
+        let cached = store.list_cached_settings().unwrap();
+        assert_eq!(cached.get("dev-1").unwrap()["kind"], "tuya_device");
+        store.cache_device_settings("dev-1", &serde_json::json!({"kind": "tuya_device"})).unwrap();
+        assert_eq!(store.list_cached_settings().unwrap().len(), 1);
     }
 
 }

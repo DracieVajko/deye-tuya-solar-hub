@@ -361,6 +361,22 @@ async function toolChatEnergyAgent(args, callId) {
   };
 }
 
+async function toolGetAiAnalysis(args, callId) {
+  const hours = Math.min(8760, Math.max(1, Number(args.hours || 72)));
+  const data = await api('/api/v1/ai/analysis?hours=' + hours, null, callId);
+  const totals = (data && data.totals) || {};
+  const currency = (data && data.prices && data.prices.currency) || 'EUR';
+  const recs = (data && Array.isArray(data.recommendations)) ? data.recommendations : [];
+  const fmt = (v, d) => (Number.isFinite(Number(v)) ? Number(v).toFixed(d == null ? 2 : d) : '0');
+  const summary = 'Analysis ' + hours + ' h: PV ' + fmt(totals.pv_kwh) + ' kWh, load ' + fmt(totals.load_kwh) +
+    ' kWh, import ' + fmt(totals.grid_import_kwh) + ' kWh, export ' + fmt(totals.grid_export_kwh) +
+    ' kWh, net cost ' + fmt(totals.net_cost) + ' ' + currency +
+    ', savings ' + fmt(totals.savings_vs_grid) + ' ' + currency +
+    ', self-sufficiency ' + fmt(totals.self_sufficiency_rate, 1) + '% — ' + recs.length + ' recommendation(s)' +
+    (recs.length ? ': ' + recs.slice(0, 3).map((r) => r.title).join(' | ') : '');
+  return { ok: true, summary, analysis: data };
+}
+
 async function toolGetAiSkills(args, callId) {
   const data = await api('/api/v1/ai/skills', null, callId);
   return { ok: true, summary: 'Agent skill + ' + ((data.rules || []).length) + ' rules, ' + ((data.templates || []).length) + ' templates', skill: data.skill, rules: data.rules, templates: data.templates };
@@ -376,6 +392,7 @@ const TOOLS = {
   get_energy_report: { handler: toolGetEnergyReport },
   chat_energy_agent: { handler: toolChatEnergyAgent },
   get_ai_skills: { handler: toolGetAiSkills },
+  get_ai_analysis: { handler: toolGetAiAnalysis },
   get_device_statistics: { handler: toolDeviceStatistics },
   get_device_settings: { handler: toolGetDeviceSettings },
   set_device_setting: { handler: toolSetDeviceSetting },
@@ -431,6 +448,10 @@ channel.onmessage = async function (event) {
       const metrics = msg.metrics || 'pv_power,battery_soc,grid_power,load_power';
       const report = await api('/api/v1/energy/report?hours=' + encodeURIComponent(hours) + '&metrics=' + encodeURIComponent(metrics));
       channel.postMessage({ type: 'panel-data', reqId: msg.reqId, ok: true, data: report });
+    } else if (msg.type === 'panel-analysis') {
+      const hours = Math.min(8760, Math.max(1, Number(msg.hours || 24)));
+      const analysis = await api('/api/v1/ai/analysis?hours=' + encodeURIComponent(hours));
+      channel.postMessage({ type: 'panel-data', reqId: msg.reqId, ok: true, data: analysis });
     } else if (msg.type === 'panel-logs') {
       const limit = Math.min(100, Math.max(1, Number(msg.limit || 12)));
       const logs = await api('/api/v1/logs?limit=' + limit + '&level=' + encodeURIComponent(msg.level || ''));

@@ -384,6 +384,42 @@ async function refresh() {
   }
 }
 
+function renderPanelAnalysis(data) {
+  const body = document.getElementById('analysis-body');
+  if (!body) return;
+  const totals = (data && data.totals) || {};
+  const cur = (data && data.prices && data.prices.currency) || 'EUR';
+  const recs = (data && Array.isArray(data.recommendations)) ? data.recommendations : [];
+  const fmt = (v, d) => (Number.isFinite(Number(v)) ? Number(v).toFixed(d == null ? 2 : d) : '–');
+  const stat = (label, value) => '<div class="analysis-stat"><span>' + esc(label) + '</span><strong>' + esc(value) + '</strong></div>';
+  let html = '<div class="analysis-stats">' +
+    stat('PV', fmt(totals.pv_kwh) + ' kWh') +
+    stat('Load', fmt(totals.load_kwh) + ' kWh') +
+    stat('Import', fmt(totals.grid_import_kwh) + ' kWh') +
+    stat('Export', fmt(totals.grid_export_kwh) + ' kWh') +
+    stat('Net cost', fmt(totals.net_cost) + ' ' + cur) +
+    stat('Savings', fmt(totals.savings_vs_grid) + ' ' + cur) +
+    '</div>';
+  if (recs.length) {
+    html += '<ul class="rec-list">' + recs.slice(0, 5).map((r) => '<li><strong>' + esc(r.title || r.id || '') + '</strong>' +
+      esc(r.detail || '') + (r.window ? '<div class="rec-meta">Window: ' + esc(r.window) + (r.template ? ' · ' + esc(r.template) : '') + '</div>' : (r.template ? '<div class="rec-meta">' + esc(r.template) + '</div>' : '')) + '</li>').join('') + '</ul>';
+  }
+  body.innerHTML = html;
+}
+async function runPanelAnalysis() {
+  const body = document.getElementById('analysis-body');
+  if (body) body.textContent = 'Analyzing…';
+  try {
+    const reply = await ask('panel-analysis', { hours: 24 });
+    if (reply && reply.ok) renderPanelAnalysis(reply.data);
+    else if (body) body.textContent = errText(reply && reply.error ? reply.error : 'Analysis unavailable.');
+  } catch (error) {
+    if (body) body.textContent = errText(error);
+  }
+}
+const analysisBtn = document.getElementById('analysis-btn');
+if (analysisBtn) analysisBtn.addEventListener('click', runPanelAnalysis);
+
 document.getElementById('refresh').addEventListener('click', refresh);
 const deviceSelect = document.getElementById('device-select');
 if (deviceSelect) {

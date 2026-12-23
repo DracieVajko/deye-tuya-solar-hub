@@ -93,6 +93,15 @@
   .device-icon { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: var(--surface-2, #eef4f2); color: var(--accent, #0f766e); flex: none; }
   .device-icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
   .device-icon.custom-icon { font-size: 16px; line-height: 1; }
+
+  .analysis-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
+  .analysis-stat { border: 1px solid var(--border, #dbe5e2); border-radius: 10px; padding: 6px 8px; min-width: 0; }
+  .analysis-stat span { display: block; font-size: 10px; color: var(--muted, #64748b); }
+  .analysis-stat strong { font-size: 13px; font-variant-numeric: tabular-nums; }
+  .rec-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+  .rec-list li { border: 1px solid var(--border, #dbe5e2); border-radius: 10px; padding: 7px 9px; }
+  .rec-list strong { display: block; font-size: 12px; margin-bottom: 2px; }
+  .rec-list .rec-meta { margin-top: 4px; font-size: 10px; color: #0f766e; }
 </style>
 </head>
 <body>
@@ -122,6 +131,13 @@
       </div>
     </div>
     <div class="chart-grid" id="panel-charts"><div class="hint">Loading history…</div></div>
+  </div>
+  <div class="section" id="analysis-section">
+    <div class="section-head">
+      <h2>AI optimization</h2>
+      <button id="analysis-btn" type="button">Analyze</button>
+    </div>
+    <div class="hint" id="analysis-body">Costs, usage and schedule proposals from measured history, prices and inverter settings.</div>
   </div>
   <div class="section" id="logs-section">
     <div class="section-head">

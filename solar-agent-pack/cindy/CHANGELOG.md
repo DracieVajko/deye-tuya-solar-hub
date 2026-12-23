@@ -1,5 +1,12 @@
 # Changelog — Deye & Tuya Solar Hub (Cindy plugin)
 
+## 1.0.6 — 2026-12-23 (unified with standalone hub 1.0.6)
+
+- New **`get_ai_analysis`** tool: returns 1h–8760h cost/savings analysis, hourly usage profile, device energy breakdown and schedule/rule recommendations without writes.
+- Panel **AI optimization** section: one-click analysis showing PV/load/import/export, net cost, savings and top recommendations with windows/templates.
+- Paired with hub 1.0.6: energy prices/tariff settings, multi-sheet Excel export, AI dataset endpoint, cached device settings snapshots and four built-in expert skills (Tuya, Deye, solar optimization, data analysis) in `solar-agent-pack/skills/`.
+- Public manifest remains localhost-only.
+
 ## 1.0.5 — 2026-12-23 (unified with standalone hub 1.0.5)
 
 - Adds shared **device category icons** (`icons.js`): the plugin panel shows a category icon badge next to the device picker, covering all Tuya/Deye roles and custom emoji/glyph overrides set in the standalone UI or via `PUT /api/v1/devices/{id}/icon`.

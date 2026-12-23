@@ -205,3 +205,27 @@ the hub binding to `127.0.0.1`.
 - `PUT /api/v1/config/mqtt` — `{enabled, host, port, client_id, username, password?, topic_prefix, home_assistant_discovery}`; password goes to `.env` as `MQTT_PASSWORD` (use `-` to clear). MQTT connects on hub start/restart.
 - `PUT /api/v1/config/credentials` — extended with Deye local Modbus host/port, Solarman port, logger URL/user/password, Tuya UID/region (plus previous cloud keys).
 - Rule action `{"type":"command_role","role":"smart_plug","command":"switch_1","value":false}` — runs the command for every device marked with that role, still through the safety gate.
+
+## `[energy]` — electricity prices, tariff and cost model
+
+Used by `/api/v1/ai/analysis`, `/api/v1/ai/dataset`, `/api/v1/export/xlsx`, the AI advisor context and the Settings → Energy prices panel (`PUT /api/v1/config/energy`).
+
+```toml
+[energy]
+currency = "EUR"
+import_price_per_kwh = 0.20
+export_price_per_kwh = 0.08
+low_tariff_enabled = true
+low_tariff_import_price_per_kwh = 0.12
+low_tariff_export_price_per_kwh = 0.05
+low_tariff_start = "22:00"
+low_tariff_end = "06:00"
+grid_fee_per_day = 0.0
+timezone_offset_minutes = 60
+co2_kg_per_kwh = 0.15
+```
+
+- `low_tariff_start`/`low_tariff_end` are local times (applied with `timezone_offset_minutes` from UTC); windows may cross midnight.
+- Prices are per kWh; `net_cost = import_cost - export_revenue + grid_fee_per_day * days`.
+- `savings_vs_grid` compares actual grid cost with buying all consumed load at the average import price; `self_consumption_rate` and `self_sufficiency_rate` are percentages.
+- Energy values are integrated from `pv_power`, `load_power`, `grid_power`, `battery_power` history (positive grid = import, negative = export; positive battery = charge); gaps > 6 h are skipped.
