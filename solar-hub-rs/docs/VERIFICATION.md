@@ -44,3 +44,18 @@ cargo test --workspace
 The `cargo test` suite is hardware-free (simulated connectors, unit tests for
 register decoding from live-captured raw values, safety gate, AI response
 parsing, Tuya DP spec parsing, config round-trip).
+
+
+## 2026-12-23 — UI v2, tests, security audit and Raspberry Pi live deploy
+
+| Test | How | Result |
+|---|---|---|
+| Rust workspace tests | `cargo test --workspace` | 89/89 passed (44 connectors, 20 core, 25 hub) |
+| Clippy | `cargo clippy --workspace --all-targets -- -D warnings` | 0 warnings |
+| Playwright UI | 34 tests × Chromium/Firefox/WebKit | 102/102 passed; axe WCAG 2.2 AA 0 violations; overflow 375–1920 px + RTL |
+| Plugin harness | `node solar-agent-pack/test/plugin-harness.mjs` | 11/11 passed |
+| Release workflow | tag `solarhub-v1.0.4` (pinned Actions, isolated release job) | 5/5 build jobs + release job success; Windows, Linux x86_64/aarch64, macOS x86_64/aarch64 assets + `.sha256` |
+| Live Raspberry Pi 5 | `scp` aarch64 binary, systemd restart, `curl healthz` | `solarhub 1.0.4` active; Web UI contains v2 marker; 15 devices |
+| Security scans | Gitleaks tracked, Semgrep, Trivy, cargo-audit/OSV | tracked 0 secrets; 7 Semgrep INFO; Trivy 0 HIGH/CRITICAL; only `chrono` unmaintained advisory |
+| Plugin review | `ghost_contribution_prepare` → `submit` → `status` | `solar-energy-hub 1.0.4` submitted_for_review (`pending`) |
+| Showcase media | demo hub screenshots + Playwright 22 s recording + FFmpeg | `docs/media/showcase.gif` (4.6 MB), `.mp4` (698 KB), screenshots in `docs/screenshots/` |

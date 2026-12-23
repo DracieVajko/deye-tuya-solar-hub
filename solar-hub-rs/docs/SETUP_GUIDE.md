@@ -2,7 +2,9 @@
 
 A step-by-step guide for a new user (or a future maintainer) who wants to run
 **Deye & Tuya Solar Hub** on a PC, Raspberry Pi or mini PC and connect it to a
-Deye hybrid inverter, Tuya smart devices and AI agents. Other sources (Shelly,
+Deye hybrid inverter, Tuya smart devices and AI agents. For the UI tour,
+screenshots and showcase video see [`../../docs/UI.md`](../../docs/UI.md); for
+the Cindy plugin see [`../../solar-agent-pack/README.md`](../../solar-agent-pack/README.md). Other sources (Shelly,
 MQTT, HTTP/JSON, future connectors) can be added through the same config.
 
 ## 1. Get the binary

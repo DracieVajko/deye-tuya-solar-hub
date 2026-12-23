@@ -3,6 +3,12 @@
 One local Rust binary for **Deye hybrid inverters and Tuya smart devices** + service + CLI + MCP/OpenAI server. After install,
 `solarhub` works from any terminal — no folder hunting, no `--config` or `--hub`.
 
+## Install from release asset or source
+
+Release archives (Windows zip, Linux/macOS tar.gz, all with `.sha256`): [latest release](https://github.com/DracieVajko/deye-tuya-solar-hub/releases/latest). The zip/tar includes the installer script next to the binary; run it from the extracted folder. From a git checkout use `solar-hub-rs/`.
+
+Web UI screenshots, plugin UI and the showcase video are documented in [`../docs/UI.md`](../docs/UI.md). The Cindy plugin is installed from [`../solar-agent-pack/cindy/`](../solar-agent-pack/cindy/) via Cindy Forge (`ghost_forge_install` / `.cindy` package); see [`../solar-agent-pack/README.md`](../solar-agent-pack/README.md).
+
 ## Windows
 
 ```powershell
@@ -57,7 +63,7 @@ cd solar-hub-rs
 - installs from `target/release/solarhub`, builds with `cargo` if needed, or
   downloads from `SOLARHUB_DOWNLOAD_URL` / `SOLARHUB_REPO` if set
 
-Raspberry Pi (ARM64 / ARMv7):
+Raspberry Pi (ARM64; ARMv7 builds from source):
 
 ```bash
 # on the Pi (or copy a cross-compiled binary / release archive first)
@@ -113,8 +119,8 @@ solarhub update --force     # reinstall current latest release
   `sudo solarhub update` when the service user cannot write the binary.
 - macOS: replaces `~/.local/bin/solarhub` and restarts the LaunchAgent.
 - Release assets are `solarhub-<os>-<arch>.tar.gz` / `.zip` plus `.sha256`
-  checksum files (built by `.github/workflows/solarhub-release.yml`); the
-  updater refuses a missing or mismatched checksum.
+  checksum files (built by `.github/workflows/solarhub-release.yml` for Linux x86_64/aarch64, Windows x86_64, macOS x86_64/aarch64); the
+  updater refuses a missing or mismatched checksum. The workflow pins all GitHub Actions to commit SHAs and keeps `contents: write` only on the isolated release job.
 
 ## Build / download options
 
@@ -156,7 +162,7 @@ uses it automatically.
 | **OpenCode** | MCP stdio (`opencode mcp add`) | `solarhub integrate opencode --write` |
 | **Cursor** | MCP stdio | `solarhub integrate cursor --write` |
 | **Windsurf** | MCP stdio | `solarhub integrate windsurf --write` |
-| **Cindy** | bundled plugin `solar-energy-hub` (Energy panel + settings + tools) | install `solar-agent-pack/cindy` via Cindy Forge |
+| **Cindy** | plugin `solar-energy-hub` (Energy panel with charts/logs/DP controls + settings + 18 tools) | install `solar-agent-pack/cindy` via Cindy Forge |
 | **Hermes** | OpenAI endpoint + MCP | `solarhub integrate hermes` |
 | **Claw / OpenClaw** | OpenAI endpoint + MCP | `solarhub integrate claw` |
 | **ChatGPT (web/desktop)** | OpenAPI Actions or remote MCP over HTTPS tunnel | `solarhub integrate chatgpt` |
@@ -177,7 +183,7 @@ publicly; don't expose command endpoints without a token.
 
 | OS | Binary | Config | Service / auto-start |
 |---|---|---|---|
-| Windows | `%LOCALAPPDATA%\solarhub\solarhub.exe` | `%APPDATA%\solarhub\config.toml` + `.env` | Startup folder `SolarHub.cmd` |
+| Windows | `%LOCALAPPDATA%\solarhub\solarhub.exe` | `%APPDATA%\solarhub\config.toml` + `.env` | Hidden tray supervisor + Startup `SolarHub.vbs` |
 | Linux / Pi | `/usr/local/bin/solarhub` | `/home/solarhub/.config/solarhub/config.toml` + `.env` | systemd `solarhub` |
 | macOS | `~/.local/bin/solarhub` | `~/.config/solarhub/config.toml` + `.env` | LaunchAgent `com.solarhub` |
 

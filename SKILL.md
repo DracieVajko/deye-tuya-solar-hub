@@ -27,6 +27,10 @@ The connector layer is extensible to additional device families later.
 | `get_energy_history` | Stored history for one canonical metric (`pv_power`, `battery_soc`, …). |
 | `get_source_health` | Every connector in the hub and whether it is online. Use when data is missing. |
 | `get_device_statistics` | Hourly statistics for a Tuya data point (max 24 h), or which points have them. |
+| `get_device_settings` | Deye settings/TOU or Tuya DP values, ranges and writability. |
+| `get_energy_report` | Aggregated history report (downsampled series, min/max/avg/latest stats, totals). |
+| `get_recent_logs` | Recent hub logs, warnings/errors, events and command audit for troubleshooting. |
+| `get_ai_skills` | Advisor/agent skill, rules and automation templates. |
 | `scan_network` | Scan the local network for energy/IoT devices on common ports. |
 
 **Acting**
@@ -35,6 +39,7 @@ The connector layer is extensible to additional device families later.
 |---|---|
 | `set_device_property` | Send a command through the hub. The hub enforces its allowlist, confirmation and rate limit. |
 | `ask_energy_ai` | Ask the hub's own configured advisor about the current energy state. |
+| `chat_energy_agent` | Chat/agent mode with the hub advisor; Agent actions require `confirm=true` and go through the safety gate. |
 
 ## Workflow
 

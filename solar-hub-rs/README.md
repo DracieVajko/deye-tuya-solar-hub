@@ -6,14 +6,11 @@ Local-first energy hub in one static binary, built for **Deye hybrid inverters**
 (Modbus TCP, Modbus RTU, Solarman V5, Deye Cloud) and **Tuya smart devices**
 (cloud and LAN). **Shelly**, generic HTTP/JSON sensors and MQTT connectors are
 included too; the connector interface is designed so other data sources can be
-added later. Stores history in SQLite and exposes REST/WebSocket, a polished responsive **Web UI** (light/dark,
-device roles, manual controls, automation builder, full settings, audit), an
-OpenAI-compatible `/v1` endpoint, an OpenAPI spec and an **MCP** server for AI
-agents.
+added later. Stores history in SQLite and exposes REST/WebSocket, a polished responsive **Web UI 2.0** (light/dark, 34 languages + RTL, metric cards, energy flow, battery ring, charts with hover/keyboard inspection, devices/rooms/tags, Tuya DP controls, automation builder, AI advisor chat/agent page, activity/logs, sticky settings navigation), an OpenAI-compatible `/v1` endpoint, an OpenAPI spec and an **MCP** server for AI agents.
 
-Runs on Windows (hidden background + system tray icon, no console window),
-macOS, Linux and Raspberry Pi (ARM64/ARMv7). Read-only and dry-run by default;
-writes need an explicit allowlist, confirmation and are audited.
+Runs on Windows (hidden background + custom system tray icon, no console window), macOS, Linux and Raspberry Pi (ARM64). Read-only and dry-run by default; writes need an explicit allowlist, confirmation and are audited.
+
+**UI gallery and walkthrough:** [`../docs/UI.md`](../docs/UI.md) · [screenshots](../docs/screenshots/) · [showcase video](../docs/media/showcase.mp4) · [OpenDesign concept](../design/solar-hub-ui.html)
 
 ```
 devices ──► connectors ──► canonical metrics ──► SQLite
@@ -45,8 +42,10 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 
 See **`INSTALL.md`** for one-command harness setup (`solarhub integrate` for
 Claude, Codex, OpenCode, Cursor, Windsurf, Cindy, Hermes, Claw/OpenClaw and
-ChatGPT), service toggle (`solarhub service toggle`), OpenAI endpoint
+ChatGPT), service toggle (`solarhub service toggle`), self-update, OpenAI endpoint
 (`http://127.0.0.1:8787/v1`) and OpenAPI spec (`/openapi.json`).
+
+Release downloads (GitHub Actions builds Linux x86_64/aarch64, Windows x86_64 and macOS x86_64/aarch64 + `.sha256`): [latest release](https://github.com/DracieVajko/deye-tuya-solar-hub/releases/latest).
 
 ## Build
 
@@ -99,7 +98,11 @@ Guides:
 - `INSTALL.md` — easy install on Windows/macOS/Linux/Raspberry Pi + harness configs
 - `deploy/install.sh` (Linux/Pi systemd), `deploy/windows/install-autostart.ps1`
   (boot task), `deploy/macos/com.solarhub.plist` (LaunchAgent)
+- `../docs/UI.md` — all UI surfaces, screenshots and showcase video
+- `../docs/RELEASING.md` — release workflow, Pi deploy and plugin review
+- `../design/README.md` — OpenDesign UI v2 concept
 - `../SECURITY_AUDIT_REPORT.md`, `../UI_TEST_REPORT.md` — test/audit results
+- `../solar-agent-pack/README.md` — Cindy plugin, 18 agent tools and harness configs
 
 Run it in the background on a Pi:
 
@@ -220,24 +223,35 @@ All under `http://127.0.0.1:8787`:
 
 ```
 GET  /api/v1/healthz
+GET  /api/v1/meta
+GET  /api/v1/config                  # sanitized config; PUT /config/{hub,mqtt,ai,safety,credentials}
 GET  /api/v1/devices
 GET  /api/v1/devices/{id}
 GET  /api/v1/devices/{id}/telemetry
 POST /api/v1/devices/{id}/command
 POST /api/v1/devices/{id}/query      # vendor read queries (Tuya hourly statistics)
 GET  /api/v1/devices/{id}/settings   # Deye settings + TOU schedule / Tuya DPs
+PUT  /api/v1/devices/{id}/role|room
 GET  /api/v1/rules                   # automation policies (also POST/DELETE)
+POST /api/v1/rules/{id}/enable
 GET  /api/v1/energy/overview
 GET  /api/v1/energy/history?metric=pv_power&hours=24
+GET  /api/v1/energy/report?hours=24&metrics=pv_power,battery_soc
 GET  /api/v1/sources/health
-GET  /api/v1/rules
-POST /api/v1/rules/{id}/enable
-GET  /api/v1/audit/commands
+GET  /api/v1/logs?limit=100&level=warn&q=tuya
 GET  /api/v1/events
+GET  /api/v1/audit/commands
 POST /api/v1/scan
 GET  /api/v1/tuya/discover
+GET  /api/v1/update/check            # POST /api/v1/update/apply
+GET  /api/v1/ai/status|models|skills # POST /api/v1/ai/ask|chat
+GET  /v1/models                      # OpenAI-compatible POST /v1/chat/completions
+POST /mcp                            # JSON-RPC MCP HTTP
+GET  /openapi.json
 WS   /api/v1/ws/telemetry
 ```
+
+Security headers (CSP, nosniff, X-Frame-Options DENY, Referrer-Policy, Permissions-Policy) are applied to every response; requests are authenticated with a constant-time bearer-token check when `hub.api_token` is set. Public dashboard assets (`/`, `/favicon.svg`, `/favicon.ico`, icons, manifest, OpenAPI) stay readable.
 
 Set `hub.api_token` (or `SOLARHUB_API_TOKEN`) to require
 `Authorization: Bearer <token>`. The API binds to localhost by default.
@@ -249,9 +263,13 @@ solarhub mcp --hub http://127.0.0.1:8787
 ```
 
 Read tools: `energy_status`, `list_devices`, `get_device`, `get_live_energy`,
-`get_energy_history`, `get_source_health`, `scan_network`.
-`set_device_property` appears only with `SOLARHUB_MCP_CONTROL_ENABLED=true` and
-still goes through the hub's allowlist, confirmation and audit.
+`get_energy_history`, `get_device_statistics`, `get_device_settings`,
+`get_source_health`, `scan_network`, `list_rules`.
+`set_device_property` / `set_device_setting` appear only with
+`SOLARHUB_MCP_CONTROL_ENABLED=true` and still go through the hub's allowlist,
+confirmation and audit. The Cindy plugin adds `get_energy_report`,
+`get_recent_logs`, `chat_energy_agent`, `get_ai_skills`, `ask_energy_ai`,
+`save_rule` and `delete_rule`.
 
 Harness configs live in the sibling `solar-agent-pack/mcp-configs/`.
 
@@ -296,5 +314,8 @@ parentheses); no code is evaluated. Actions: `command`, `notify`,
 ## Tests
 
 ```bash
-cargo test --workspace
+cargo test --workspace          # 89 tests: connectors, core, hub
+cargo clippy --workspace --all-targets -- -D warnings
 ```
+
+UI + plugin suite: `solar-agent-pack/test/ui` (34 Playwright tests × Chromium/Firefox/WebKit = 102 runs, axe WCAG 2.2 AA, responsive overflow) and `solar-agent-pack/test/plugin-harness.mjs` (11 checks). See [`../UI_TEST_REPORT.md`](../UI_TEST_REPORT.md) and [`../SECURITY_AUDIT_REPORT.md`](../SECURITY_AUDIT_REPORT.md).

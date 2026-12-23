@@ -36,6 +36,10 @@ Read-only:
 - `get_device_settings` – Deye settings + Time-of-Use schedule; Tuya DP codes, values, ranges and writability.
 - `list_rules` / `save_rule` / `delete_rule` – persistent optimisation / automation policies.
 - `ask_energy_ai` – ask the hub's configured AI advisor (local LLM/API); advisory text only.
+- `chat_energy_agent` – chat/agent mode conversation with the hub advisor; Agent mode can plan/execute actions only with `confirm=true` through the safety gate, and receives recent logs/events/audit as context.
+- `get_energy_report` – downsampled history series + min/max/avg/latest stats and energy totals.
+- `get_recent_logs` – recent hub logs, warnings/errors, events and command audit for diagnostics.
+- `get_ai_skills` – advisor/agent built-in skill, rules and automation templates.
 - `scan_network` – TCP sweep + Tuya UDP discovery on the user's LAN.
 
 Control (only when the hub exposes it):
