@@ -1,14 +1,14 @@
-# UI Test Report — Deye & Tuya Solar Hub 1.0.4 / Cindy plugin 1.0.4
+# UI Test Report — Deye & Tuya Solar Hub 1.0.5 / Cindy plugin 1.0.5
 
 Date: 2026-12-22 (audit update 2026-12-23)
-Snapshot tested: local audit commit on top of 1.0.4 (hub 1.0.4 / plugin 1.0.4), PUSH=no
+Snapshot tested: 1.0.5 icon feature (hub 1.0.5 / plugin 1.0.5), 2026-12-23
 Scope: standalone Web UI (`solar-hub-rs/crates/solar-hub/src/web/index.html`), Cindy plugin panel/settings (`solar-agent-pack/cindy`), live Raspberry Pi hub read-only smoke.
 
 ## Tools and environment
 
 - Playwright 1.66.1 (Chromium, Firefox, WebKit installed locally)
 - `@axe-core/playwright` — WCAG 2.2 AA tags (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`)
-- Rust `cargo test --workspace` (89 tests: 44 connectors + 20 core + 25 hub)
+- Rust `cargo test --workspace` (91 tests: 44 connectors + 21 core + 26 hub)
 - Cindy plugin harness `solar-agent-pack/test/plugin-harness.mjs` (11 checks)
 - Cindy plugin pack preflight `ghost_forge_pack --intent check` (1.0.0)
 - Targets: demo hub `http://127.0.0.1:18787`; live Pi `http://<pi-tailnet>:8787` read-only smoke (address intentionally not recorded in this public-facing report).
@@ -17,11 +17,11 @@ Scope: standalone Web UI (`solar-hub-rs/crates/solar-hub/src/web/index.html`), C
 
 | Suite | Result |
 |---|---|
-| Playwright UI suite — Chromium | **34/34 passed** |
-| Playwright UI suite — Firefox | **34/34 passed** |
-| Playwright UI suite — WebKit | **34/34 passed** |
+| Playwright UI suite — Chromium | **35/35 passed** |
+| Playwright UI suite — Firefox | **35/35 passed** |
+| Playwright UI suite — WebKit | **35/35 passed** |
 | Axe WCAG 2.2 AA — dashboard, history, activity, widget dialog, plugin panel, plugin settings | **0 violations** |
-| Rust workspace tests | **89/89 passed** (44 connectors + 20 core + 25 hub) |
+| Rust workspace tests | **91/91 passed** (44 connectors + 21 core + 26 hub) |
 | Plugin harness | **11/11 passed** |
 | Plugin preflight | version `1.0.3`, manifest checks passed locally (ghost_forge_install used in earlier release step) |
 | Live Pi read-only smoke | version `1.0.3`, status ok, 15 devices, 0 horizontal overflow at 390/768/1440 px, axe 0 violations, 4 history chart cards, 12 range options, zoom 1× → 2× |
@@ -31,7 +31,7 @@ Scope: standalone Web UI (`solar-hub-rs/crates/solar-hub/src/web/index.html`), C
 ### Covered behaviour
 
 - Overview cards, energy flow, system summary, configurable widgets, drag/drop ordering
-- Devices tab: 3-column grid, labeled toolbar, room edit, custom type tags, sorting, hide/restore, collapsible offline section, quick switch, full filterable Tuya DP dialog
+- Devices tab: 3-column grid, labeled toolbar, room edit, custom type tags, sorting, hide/restore, collapsible offline section, quick switch, full filterable Tuya DP dialog, per-device category icon picker with built-in SVG icons plus custom emoji/glyph and reset
 - Automation: policy CRUD, templates, custom roles
 - History: charts, totals, 1 h–365 d range + custom hours, zoom 1×–16×, scrollable log, CSV button
 - Activity: sources, events, system logs with level filter

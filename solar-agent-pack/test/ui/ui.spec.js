@@ -772,6 +772,8 @@ test.describe('Cindy plugin panel', () => {
   test('shows settings and TOU schedule', async ({ page }) => {
     await pluginPage(page, 'panel.html');
     await expect(page.locator('#schedule-section')).toBeVisible();
+    await expect(page.locator('#selected-device-icon svg')).toBeVisible();
+    await expect(page.locator('#selected-device-icon')).toHaveAttribute('title', /deye_modbus/);
     await expect(page.locator('#settings-body')).toContainText('zero_export_to_ct');
     await expect(page.locator('#settings-body')).toContainText('15:00');
     await expect(page.locator('#settings-body')).toContainText('10000 W');
