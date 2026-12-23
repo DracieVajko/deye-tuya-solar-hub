@@ -17767,7 +17767,7 @@ function deviceCardHtml(device) {
     '<details class="device-tags"><summary>' + esc(t('tags_commands')) + ' <span class="pill">' + tagCount + '</span></summary><div class="chips">' + chipsHtml + '</div></details>' +
     '<div class="role-inline"><label class="muted" for="role-' + esc(device.id) + '" style="font-size: var(--fs-xs)">' + esc(t('type_label')) + '</label>' +
     '<select id="role-' + esc(device.id) + '" data-role-select="' + esc(device.id) + '">' + options + '</select>' +
-    '<input class="role-custom hidden" data-custom-role="' + esc(device.id) + '" type="text" maxlength="40" placeholder="custom_tag" aria-label="Custom type tag for ' + esc(device.name) + '">' +
+    '<input class="role-custom hidden" id="custom-role-' + esc(device.id) + '" data-custom-role="' + esc(device.id) + '" type="text" maxlength="40" placeholder="custom_tag" aria-label="Custom type tag for ' + esc(device.name) + '">' +
     '<button class="btn btn-sm" type="button" data-action="save-role" data-device="' + esc(device.id) + '">' + esc(t('save')) + '</button></div>' +
     '<div class="room-row"><label class="muted" for="room-' + esc(device.id) + '" style="font-size: var(--fs-xs)">' + esc(t('room')) + '</label>' +
     '<input id="room-' + esc(device.id) + '" data-room-input="' + esc(device.id) + '" type="text" maxlength="60" value="' + esc(device.room || '') + '" placeholder="' + esc(t('room')) + '" aria-label="' + esc(t('room') + ' for ' + device.name) + '">' +
@@ -17791,13 +17791,77 @@ function renderDeviceStats() {
     '<span class="device-stat"><strong>' + rooms + '</strong><span>' + esc(t('room')) + '</span></span>' +
     (hidden ? '<span class="device-stat"><strong>' + hidden + '</strong><span>' + esc(t('hidden_label')) + '</span></span>' : '');
 }
-function renderDevices() {
-  renderDeviceStats();
+let lastDevicesRenderKey = '';
+const deviceRenderState = { offlineOpen: false, openTags: new Set() };
+const deviceDraftClear = new Set();
+function devicesRenderSignature() {
+  const roles = ((state.meta && state.meta.roles) || []).map((r) => r.id + ':' + (r.icon || ''));
+  const switchReading = state.overview && state.overview.values ? state.overview.values.switch : null;
+  return JSON.stringify({
+    devices: state.devices || [],
+    roles,
+    lang: state.lang || '',
+    sort: state.deviceSort || 'online',
+    order: state.deviceOrder || [],
+    hidden: state.hiddenDevices || [],
+    showHidden: !!state.showHidden,
+    roleFilter: state.roleFilter || 'all',
+    search: state.search || '',
+    switchState: switchReading ? [switchReading.device_id, switchReading.value, switchReading.ts] : null,
+  });
+}
+function renderDevices(force) {
   const host = document.getElementById('devices');
   if (!host) return;
+  renderDeviceStats();
   syncDeviceOrder();
   populateDeviceSortSelect();
   updateShowHiddenButton();
+  const signature = devicesRenderSignature();
+  if (!force && signature === lastDevicesRenderKey && host.children.length) return;
+  lastDevicesRenderKey = signature;
+  // Capture transient UI state before replacing the DOM so the 5 s poll does
+  // not close <details>, wipe unsaved room/type drafts or steal focus.
+  const offlineNodeBefore = host.querySelector('#offline-devices');
+  if (offlineNodeBefore) deviceRenderState.offlineOpen = offlineNodeBefore.open;
+  host.querySelectorAll('.device-card').forEach((card) => {
+    const id = card.dataset.deviceId;
+    const tags = card.querySelector('.device-tags');
+    if (id && tags) {
+      if (tags.open) deviceRenderState.openTags.add(id);
+      else deviceRenderState.openTags.delete(id);
+    }
+  });
+  const roomDrafts = {};
+  host.querySelectorAll('[data-room-input]').forEach((input) => {
+    const id = input.dataset.roomInput;
+    if (!id || deviceDraftClear.has(id)) return;
+    const device = (state.devices || []).find((d) => d.id === id);
+    const saved = String((device && device.room) || '');
+    if (input.value.trim() !== saved.trim()) roomDrafts[id] = input.value;
+  });
+  const roleDrafts = {};
+  host.querySelectorAll('[data-role-select]').forEach((select) => {
+    const id = select.dataset.roleSelect;
+    if (!id || deviceDraftClear.has(id)) return;
+    const device = (state.devices || []).find((d) => d.id === id);
+    const saved = (device && device.role) || '';
+    if (select.value !== saved) {
+      const custom = host.querySelector('[data-custom-role="' + CSS.escape(id) + '"]');
+      roleDrafts[id] = { value: select.value, customValue: custom ? custom.value : '' };
+    }
+  });
+  deviceDraftClear.clear();
+  const active = document.activeElement;
+  const focusedInHost = active && host.contains(active);
+  const focusId = focusedInHost && active.id ? active.id : '';
+  let selectionStart = null;
+  let selectionEnd = null;
+  if (focusedInHost && typeof active.selectionStart === 'number') {
+    selectionStart = active.selectionStart;
+    selectionEnd = active.selectionEnd;
+  }
+  const scrollY = window.scrollY;
   const search = (state.search || '').toLowerCase();
   const roles = allRoles();
   const allFiltered = state.devices.filter((device) => {
@@ -17851,6 +17915,50 @@ function renderDevices() {
       '<div class="device-grid">' + offline.map(deviceCardHtml).join('') + '</div></details>';
   }
   host.innerHTML = html;
+  const offlineEl = host.querySelector('#offline-devices');
+  if (offlineEl) {
+    offlineEl.open = !!deviceRenderState.offlineOpen;
+    offlineEl.addEventListener('toggle', () => { deviceRenderState.offlineOpen = offlineEl.open; });
+  }
+  host.querySelectorAll('.device-card').forEach((card) => {
+    const id = card.dataset.deviceId;
+    const tags = card.querySelector('.device-tags');
+    if (!id || !tags) return;
+    if (deviceRenderState.openTags.has(id)) tags.open = true;
+    tags.addEventListener('toggle', () => {
+      if (tags.open) deviceRenderState.openTags.add(id);
+      else deviceRenderState.openTags.delete(id);
+    });
+  });
+  for (const [id, value] of Object.entries(roomDrafts)) {
+    const input = host.querySelector('[data-room-input="' + CSS.escape(id) + '"]');
+    if (input) input.value = value;
+  }
+  for (const [id, draft] of Object.entries(roleDrafts)) {
+    const select = host.querySelector('[data-role-select="' + CSS.escape(id) + '"]');
+    if (!select) continue;
+    select.value = draft.value;
+    if (draft.value === '__custom') {
+      const custom = host.querySelector('[data-custom-role="' + CSS.escape(id) + '"]');
+      if (custom) {
+        custom.classList.remove('hidden');
+        custom.value = draft.customValue;
+      }
+    }
+  }
+  if (focusId) {
+    const el = document.getElementById(focusId);
+    if (el && host.contains(el)) {
+      el.focus({ preventScroll: true });
+      if (selectionStart != null && typeof el.setSelectionRange === 'function') {
+        try { el.setSelectionRange(selectionStart, selectionEnd); } catch (_) {}
+      }
+    }
+  }
+  const pageDevices = document.getElementById('page-devices');
+  if (pageDevices && pageDevices.classList.contains('active') && window.scrollY !== scrollY) {
+    window.scrollTo(0, scrollY);
+  }
   renderOverviewDevices();
 }
 document.getElementById('device-role-filter').addEventListener('change', (event) => { state.roleFilter = event.target.value; renderDevices(); });
@@ -17941,6 +18049,7 @@ document.getElementById('devices').addEventListener('click', async (event) => {
       });
       const device = state.devices.find((d) => d.id === deviceId);
       if (device) device.role = data.role || null;
+      deviceDraftClear.add(deviceId);
       await loadMeta();
       toast(t('save_role') + ' ' + (data.role ? roleLabel(data.role) : t('untyped_word')));
       renderDevices();
@@ -17956,6 +18065,7 @@ document.getElementById('devices').addEventListener('click', async (event) => {
       });
       const device = state.devices.find((d) => d.id === deviceId);
       if (device) device.room = data.room || null;
+      deviceDraftClear.add(deviceId);
       toast(room ? 'Saved room: ' + room : 'Room cleared');
       renderDevices();
     } catch (error) { toastError(error); }

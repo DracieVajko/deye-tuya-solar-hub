@@ -1,5 +1,11 @@
 # Changelog — Deye & Tuya Solar Hub (standalone)
 
+## 1.0.7 — 2026-12-23
+
+- **Web UI devices page refresh fix:** the 5-second background poll no longer rebuilds the device DOM when nothing changed. Open **Offline devices** section, open per-device **Tags & commands** (`<details>`), unsaved **room** and **custom type** drafts, focused input/caret and scroll position are preserved across refreshes; typing/saving no longer feels like the page reloads. Saving a role/room still refreshes only that device data.
+- Paired Cindy plugin 1.0.7 (no plugin behavior changes; version unified).
+- Tests: UI suite now 38 tests (x3 browsers = 114), including a periodic-refresh persistence check; Rust 96.
+
 ## 1.0.6 — 2026-12-23
 
 - **Energy prices & tariff settings:** new `[energy]` config (currency, import/export price per kWh, low-tariff window + prices, grid fee/day, timezone offset, CO2 intensity), Settings UI panel and `PUT /api/v1/config/energy`.

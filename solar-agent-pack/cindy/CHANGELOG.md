@@ -1,5 +1,10 @@
 # Changelog — Deye & Tuya Solar Hub (Cindy plugin)
 
+## 1.0.7 — 2026-12-23 (unified with standalone hub 1.0.7)
+
+- Version unified with hub 1.0.7. No plugin behavior changes; the fix is in the standalone Web UI devices page (periodic refresh no longer closes offline/tags sections or wipes unsaved room/type drafts).
+- Public manifest remains localhost-only.
+
 ## 1.0.6 — 2026-12-23 (unified with standalone hub 1.0.6)
 
 - New **`get_ai_analysis`** tool: returns 1h–8760h cost/savings analysis, hourly usage profile, device energy breakdown and schedule/rule recommendations without writes.

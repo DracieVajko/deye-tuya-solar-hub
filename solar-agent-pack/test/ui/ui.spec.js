@@ -696,6 +696,36 @@ test.describe('Solar Hub dashboard', () => {
     await expect(page.locator('#offline-devices .device-card[data-device-id="demo-boiler"]')).toBeVisible();
   });
 
+  test('keeps offline section, unsaved device drafts and open tags across periodic refresh', async ({ page }) => {
+    await page.route('**/api/v1/devices', async (route) => {
+      const response = await route.fetch();
+      const devices = await response.json();
+      const boiler = devices.find((d) => d.id === 'demo-boiler');
+      if (boiler) boiler.online = false;
+      await route.fulfill({ response, json: devices });
+    });
+    await page.goto(HUB_URL);
+    await page.locator('[data-nav="devices"]').click();
+    await expect(page.locator('#offline-devices')).toBeVisible();
+    await page.locator('#offline-devices > summary').click();
+    await expect(page.locator('#offline-devices')).toHaveAttribute('open', '');
+    const boilerCard = page.locator('.device-card[data-device-id="demo-boiler"]');
+    await boilerCard.locator('#room-demo-boiler').fill('Draft room');
+    await boilerCard.locator('[data-role-select="demo-boiler"]').selectOption('__custom');
+    await boilerCard.locator('[data-custom-role="demo-boiler"]').fill('my_custom_tag');
+    const inverterCard = page.locator('.device-card[data-device-id="demo-inverter"]');
+    await inverterCard.locator('.device-tags summary').click();
+    await expect(inverterCard.locator('.device-tags')).toHaveAttribute('open', '');
+    // Let at least one 5 s poll cycle run; open details and drafts must survive.
+    await page.waitForTimeout(5600);
+    await expect(page.locator('#offline-devices')).toHaveAttribute('open', '');
+    await expect(boilerCard.locator('#room-demo-boiler')).toHaveValue('Draft room');
+    await expect(boilerCard.locator('[data-role-select="demo-boiler"]')).toHaveValue('__custom');
+    await expect(boilerCard.locator('[data-custom-role="demo-boiler"]')).toBeVisible();
+    await expect(boilerCard.locator('[data-custom-role="demo-boiler"]')).toHaveValue('my_custom_tag');
+    await expect(inverterCard.locator('.device-tags')).toHaveAttribute('open', '');
+  });
+
   test('localizes errors, keeps copyable raw detail and sends recent errors to the agent', async ({ page }) => {
     await page.route('**/api/v1/devices/demo-boiler/role', async (route) => {
       await route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: 'explicit confirmation is required (set "confirm": true)' }) });

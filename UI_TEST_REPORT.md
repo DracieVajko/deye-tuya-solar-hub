@@ -1,7 +1,7 @@
-# UI Test Report — Deye & Tuya Solar Hub 1.0.6 / Cindy plugin 1.0.6
+# UI Test Report — Deye & Tuya Solar Hub 1.0.7 / Cindy plugin 1.0.7
 
 Date: 2026-12-22 (audit update 2026-12-23)
-Snapshot tested: 1.0.6 AI analysis + Excel export + energy prices (hub 1.0.6 / plugin 1.0.6), 2026-12-23
+Snapshot tested: 1.0.7 devices refresh persistence fix (hub 1.0.7 / plugin 1.0.7), 2026-12-23
 Scope: standalone Web UI (`solar-hub-rs/crates/solar-hub/src/web/index.html`), Cindy plugin panel/settings (`solar-agent-pack/cindy`), live Raspberry Pi hub read-only smoke.
 
 ## Tools and environment
@@ -17,9 +17,9 @@ Scope: standalone Web UI (`solar-hub-rs/crates/solar-hub/src/web/index.html`), C
 
 | Suite | Result |
 |---|---|
-| Playwright UI suite — Chromium | **37/37 passed** |
-| Playwright UI suite — Firefox | **37/37 passed** |
-| Playwright UI suite — WebKit | **37/37 passed** |
+| Playwright UI suite — Chromium | **38/38 passed** |
+| Playwright UI suite — Firefox | **38/38 passed** |
+| Playwright UI suite — WebKit | **38/38 passed** |
 | Axe WCAG 2.2 AA — dashboard, history, activity, widget dialog, plugin panel, plugin settings | **0 violations** |
 | Rust workspace tests | **96/96 passed** (44 connectors + 22 core + 30 hub) |
 | Plugin harness | **12/12 passed** |
@@ -31,6 +31,7 @@ Scope: standalone Web UI (`solar-hub-rs/crates/solar-hub/src/web/index.html`), C
 ### Covered behaviour
 
 - Overview cards, energy flow, system summary, configurable widgets, drag/drop ordering
+- Devices refresh persistence: offline section, open tags/details, unsaved room/custom-type drafts, focus and scroll survive the 5 s poll
 - AI optimization analysis panel, Excel workbook download, energy prices & tariff settings, Agent schedule proposals with rule confirmation
 - Devices tab: 3-column grid, labeled toolbar, room edit, custom type tags, sorting, hide/restore, collapsible offline section, quick switch, full filterable Tuya DP dialog, per-device category icon picker with built-in SVG icons plus custom emoji/glyph and reset
 - Automation: policy CRUD, templates, custom roles
