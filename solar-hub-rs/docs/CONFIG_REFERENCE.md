@@ -2,7 +2,8 @@
 
 Solar Hub reads two files:
 
-- `config.toml` — devices, rules, safety, hub, MQTT. Safe to share (no secrets).
+- `config.toml` — devices, rules, safety, hub, MQTT. Safe to share only when every
+  secret is a `${NAME}` reference.
 - `.env` — credentials and tokens. Never commit it. `${NAME}` inside
   `config.toml` is replaced from the environment at load time, so secrets can
   also come from the OS environment / service manager.
@@ -192,8 +193,12 @@ place where untrusted agents can read the process environment.
   `deye_password`, `deye_region`, `tuya_region`; values go to `.env` (git-ignored,
   `-` clears), blanks keep the current value.
 
-Updates rewrite `config.toml` with `${ENV_VAR}` references (never expanded
-secrets) and hot-reload the hub. Endpoints obey the normal API bearer-token
+Updates rewrite `config.toml` and hot-reload the hub. Existing `${NAME}`
+references are kept. A secret typed directly into `config.toml` moves to `.env`:
+to the usual variable when it is free, otherwise to
+`SOLARHUB_SECRET_<DEVICE>_<FIELD>`. Hosts and regions are not rewritten. The
+credentials form edits the first Deye/Tuya account and the first Deye LAN
+connection; other devices keep their own values. Endpoints obey the normal API bearer-token
 middleware when `SOLARHUB_API_TOKEN` is set; on localhost the plugin relies on
 the hub binding to `127.0.0.1`.
 

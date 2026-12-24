@@ -471,8 +471,7 @@ impl Config {
             CoreError::Config(format!("cannot read {}: {e}", path.display()))
         })?;
         let vars = env_map(env_file);
-        let expanded = expand_env_with(&text, Some(&vars));
-        let mut config: Config = toml::from_str(&expanded)?;
+        let mut config = Self::parse_with_vars(&text, &vars)?;
         if let Some(token) = vars.get("SOLARHUB_API_TOKEN")
             && !token.is_empty()
         {
@@ -481,6 +480,20 @@ impl Config {
         config.resolve_paths(path);
         config.validate()?;
         Ok(config)
+    }
+
+    /// Parse TOML and expand `${VAR}` from `vars`. References inside strings
+    /// are expanded after parsing, so a secret may contain quotes or
+    /// backslashes. Files that only parse once expanded (`port = ${PORT}`)
+    /// fall back to plain text expansion.
+    pub fn parse_with_vars(text: &str, vars: &HashMap<String, String>) -> Result<Self> {
+        if let Ok(mut table) = toml::from_str::<toml::Table>(text) {
+            table.iter_mut().for_each(|(_, value)| expand_value(value, vars));
+            if let Ok(config) = table.try_into() {
+                return Ok(config);
+            }
+        }
+        Ok(toml::from_str(&expand_env_with(text, Some(vars)))?)
     }
 
     pub fn load_default() -> Result<Self> {
@@ -645,34 +658,104 @@ retention_days = 365
     }
 }
 
-fn env_map(env_file: Option<&Path>) -> HashMap<String, String> {
+/// Process environment overlaid with an optional `.env` file.
+pub fn env_map(env_file: Option<&Path>) -> HashMap<String, String> {
     let mut vars: HashMap<String, String> = std::env::vars().collect();
     if let Some(path) = env_file
         && let Ok(text) = std::fs::read_to_string(path)
     {
-        for line in text.lines() {
-            let line = line.trim();
-            if line.is_empty() || line.starts_with('#') {
-                continue;
-            }
-            let Some((key, value)) = line.split_once('=') else {
-                continue;
-            };
-            let key = key.trim();
-            if key.is_empty() || !key.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
-                continue;
-            }
-            let mut value = value.trim().to_string();
-            if value.len() >= 2
-                && ((value.starts_with('"') && value.ends_with('"'))
-                    || (value.starts_with('\'') && value.ends_with('\'')))
-            {
-                value = value[1..value.len() - 1].replace("\\\"", "\"");
-            }
-            vars.insert(key.to_string(), value);
-        }
+        vars.extend(parse_env_text(&text));
     }
     vars
+}
+
+/// Parse `.env` text: `KEY=value`, `KEY='literal'` or `KEY="escaped"`.
+pub fn parse_env_text(text: &str) -> HashMap<String, String> {
+    let mut vars = HashMap::new();
+    for line in text.lines() {
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let Some((key, value)) = line.split_once('=') else {
+            continue;
+        };
+        let key = key.trim();
+        if key.is_empty() || !key.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
+            continue;
+        }
+        vars.insert(key.to_string(), unquote_env_value(value.trim()));
+    }
+    vars
+}
+
+fn unquote_env_value(value: &str) -> String {
+    let inner = |quote: char| {
+        value
+            .strip_prefix(quote)
+            .and_then(|rest| rest.strip_suffix(quote))
+    };
+    if let Some(literal) = inner('\'') {
+        return literal.to_string();
+    }
+    let Some(escaped) = inner('"') else {
+        return value.to_string();
+    };
+    let mut out = String::with_capacity(escaped.len());
+    let mut chars = escaped.chars().peekable();
+    while let Some(c) = chars.next() {
+        match chars.peek() {
+            Some(next @ ('\\' | '"' | '$')) if c == '\\' => {
+                out.push(*next);
+                chars.next();
+            }
+            _ => out.push(c),
+        }
+    }
+    out
+}
+
+/// Quote a value for `.env` so that both this parser and `dotenvy` (used at
+/// startup) read it back unchanged. Control characters are rejected: a line
+/// break would add another variable to the file.
+pub fn quote_env_value(value: &str) -> Result<String> {
+    if value.chars().any(char::is_control) {
+        return Err(CoreError::Config(
+            "a stored value must not contain line breaks or control characters".into(),
+        ));
+    }
+    let plain = |c: char| c.is_ascii_alphanumeric() || "_-./:@+=,%~".contains(c);
+    if value.chars().all(plain) {
+        return Ok(value.to_string());
+    }
+    if !value.contains('\'') {
+        return Ok(format!("'{value}'"));
+    }
+    let mut out = String::from("\"");
+    for c in value.chars() {
+        if matches!(c, '\\' | '"' | '$') {
+            out.push('\\');
+        }
+        out.push(c);
+    }
+    out.push('"');
+    Ok(out)
+}
+
+/// Replace `${VAR}` references; unknown variables become empty.
+pub fn expand_vars(text: &str, vars: &HashMap<String, String>) -> String {
+    expand_env_with(text, Some(vars))
+}
+
+fn expand_value(value: &mut toml::Value, vars: &HashMap<String, String>) {
+    match value {
+        toml::Value::String(text) if text.contains("${") => *text = expand_vars(text, vars),
+        toml::Value::Array(items) => items.iter_mut().for_each(|item| expand_value(item, vars)),
+        toml::Value::Table(table) => {
+            table.iter_mut().for_each(|(_, item)| expand_value(item, vars));
+        }
+        _ => {}
+    }
 }
 
 #[cfg(test)]
@@ -862,6 +945,22 @@ mod tests {
         let config = Config::load_from_files(&cfg_path, Some(&env_path)).unwrap();
         assert_eq!(config.devices[0].name, "v=from-file");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn env_values_survive_quoting() {
+        for value in ["", "plain-1.2", "with space", "a#b", "$HOME", "it's", r"C:\new", r#"\"'$ "#, "ľš"] {
+            let line = format!("KEY={}", quote_env_value(value).unwrap());
+            assert_eq!(parse_env_text(&line)["KEY"], value, "{line}");
+        }
+        assert!(quote_env_value("a\nB=1").is_err());
+    }
+
+    #[test]
+    fn unquoted_references_still_expand() {
+        let vars = HashMap::from([("PORT".to_string(), "9000".to_string())]);
+        let config = Config::parse_with_vars("[hub]\nport = ${PORT}\n", &vars).unwrap();
+        assert_eq!(config.hub.port, 9000);
     }
 
     #[test]

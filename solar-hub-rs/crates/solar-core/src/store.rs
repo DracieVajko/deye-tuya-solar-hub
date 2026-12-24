@@ -27,7 +27,14 @@ pub struct MetricReading {
 /// Latest known energy state, one entry per canonical metric.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct EnergyOverview {
+    /// Canonical (best) reading per metric, kept for single-value widgets and
+    /// the legacy `values["<metric>"]` API.
     pub values: BTreeMap<String, MetricReading>,
+    /// Latest readings per device and metric, keyed `device_id -> metric ->
+    /// reading`. Multiple devices reporting the same canonical metric (for
+    /// example two inverters both publishing `power`) no longer overwrite each
+    /// other here (H4).
+    pub per_device: BTreeMap<String, BTreeMap<String, MetricReading>>,
     pub updated_at: Option<DateTime<Utc>>,
     pub stale_metrics: Vec<String>,
 }
@@ -245,6 +252,7 @@ impl Store {
         let device_roles = self.list_device_roles()?;
         let now = Utc::now();
         let mut values: BTreeMap<String, MetricReading> = BTreeMap::new();
+        let mut per_device: BTreeMap<String, BTreeMap<String, MetricReading>> = BTreeMap::new();
         for m in latest {
             // Small Tuya devices (battery testers, cameras, toys) also report a
             // battery percentage; it must not overwrite the home battery SOC.
@@ -260,11 +268,17 @@ impl Store {
                 value: m.value,
                 unit: m.unit.as_str().to_string(),
                 ts: m.ts,
-                device_id: m.device_id,
+                device_id: m.device_id.clone(),
                 source: m.source.as_str().to_string(),
                 quality: format!("{:?}", m.quality).to_lowercase(),
                 stale,
             };
+            // Per-device copy: readings from different devices never collide (H4).
+            per_device
+                .entry(m.device_id.clone())
+                .or_default()
+                .insert(key.clone(), reading.clone());
+            // Canonical copy: best reading across devices for single-value widgets.
             match values.get(&key) {
                 Some(existing) if !better_reading(existing, &reading) => {}
                 _ => {
@@ -280,6 +294,7 @@ impl Store {
         let updated_at = values.values().map(|r| r.ts).max();
         Ok(EnergyOverview {
             values,
+            per_device,
             updated_at,
             stale_metrics,
         })
@@ -839,6 +854,28 @@ mod tests {
         let overview = store.overview(300).unwrap();
         assert_eq!(overview.values["battery_soc"].value, 49.0);
         assert_eq!(overview.values["battery_soc"].device_id, "inv-1");
+    }
+
+    #[test]
+    fn overview_keeps_per_device_readings_for_same_metric() {
+        // H4: dva meniče hlásia rovnakú kanonickú metriku `power`; nesmú sa
+        // prepísať navzájom, per_device musí obsahovať hodnoty oboch.
+        let store = Store::open_memory().unwrap();
+        let inv_a = Measurement::new("deye-a", CanonicalMetric::Power, 3000.0, SourceKind::Local);
+        let inv_b = Measurement::new("deye-b", CanonicalMetric::Power, 2000.0, SourceKind::Local);
+        store.insert_measurements(&[inv_a, inv_b]).unwrap();
+        let overview = store.overview(300).unwrap();
+        assert_eq!(
+            overview.per_device.get("deye-a").and_then(|m| m.get("power")).map(|r| r.value),
+            Some(3000.0)
+        );
+        assert_eq!(
+            overview.per_device.get("deye-b").and_then(|m| m.get("power")).map(|r| r.value),
+            Some(2000.0)
+        );
+        // Kanónne `values` obsahuje pre túto metriku jednu najlepšiu hodnotu.
+        assert!(overview.values["power"].value == 3000.0 || overview.values["power"].value == 2000.0);
+        assert_eq!(overview.per_device.len(), 2);
     }
 
     #[test]

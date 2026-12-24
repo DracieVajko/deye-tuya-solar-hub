@@ -86,7 +86,7 @@ Read docs/EXPERIMENTAL-INTEGRATIONS.md §2.3 and the Hard rules first.
 Goal: remove the hub limitations H1–H6 that make multi-vendor setups unsafe or wrong.
 Do not add any new vendor connector in this task.
 
-Work in this order, one commit per item on a feature branch:
+Work in this order, one commit per item on a feature branch. Skip items marked done in §9:
 H2+H3  Secrets and hosts on settings save (solar-hub/src/config_api.rs, sanitize_transport).
        First write failing tests: tuya_local.local_key, shelly.auth and http_json.headers must
        not appear in the saved config.toml; two deye_modbus devices must keep their own hosts;
@@ -243,7 +243,7 @@ Deliverables:
 1. Config: new variant(s) in TransportConfig (solar-hub-rs/crates/solar-core/src/config.rs)
    with sensible serde defaults, snake_case kind name, and a short doc comment.
    Secrets are strings filled from config/env (never hardcoded defaults). Add every secret
-   field to sanitize_transport() in solar-hub/src/config_api.rs, plus a test that saves the
+   field to fields() in solar-hub/src/config_save.rs, plus a test that saves the
    config and asserts the secret is not in config.toml.
 2. Connector: new module solar-hub-rs/crates/solar-connectors/src/<vendor>/
    implementing DeviceConnector:
@@ -320,7 +320,7 @@ Tasks:
 3. Sanitized fixtures + unit tests for the extraction profile: happy path, missing field,
    unit scaling, sign inversion, stale timestamp, 401/expired session, rate-limit (429).
 4. Health + error messages must be actionable and never leak tokens/cookies.
-5. Add the secret fields to sanitize_transport() with a save test.
+5. Add the secret fields to fields() in config_save.rs with a save test.
 6. Update CONFIG_REFERENCE.md and EXPERIMENTAL-INTEGRATIONS.md §9. Do not bump version.
 
 Verify in solar-hub-rs/: cargo test --workspace;

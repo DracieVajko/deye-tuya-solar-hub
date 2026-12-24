@@ -963,4 +963,33 @@ mod tests {
             .iter()
             .any(|r| r.id.starts_with("winter-") || r.id.starts_with("summer-")));
     }
+
+    #[test]
+    fn analysis_derives_grid_import_and_export_from_signed_grid_power() {
+        // H5: celkový odber a dodávka do siete sa odvodia zo znamienka grid_power
+        // (kladné = import, záporné = export), takže P1/Eastron merače hlásiace
+        // import a export zvlášť nie sú v prehľade ako `other`.
+        let store = Store::open_memory().unwrap();
+        let config = Config::default();
+        let base = Utc::now() - Duration::hours(2);
+        let mut measurements = Vec::new();
+        // hodina importu 2000 W a hodina exportu 1500 W (každý vzorka 5 min).
+        for i in 0..=12 {
+            let ts = base + Duration::minutes(i * 5);
+            let mut grid = solar_core::model::Measurement::new(
+                "meter-1",
+                solar_core::metric::CanonicalMetric::GridPower,
+                if i < 6 { 2000.0 } else { -1500.0 },
+                solar_core::model::SourceKind::Simulated,
+            );
+            grid.ts = ts;
+            measurements.push(grid);
+        }
+        store.insert_measurements(&measurements).unwrap();
+        let device = Device::new("meter-1", "Grid meter", DeviceKind::Other("meter".into()));
+        let overview = store.overview(300).unwrap();
+        let analysis = build_analysis(&store, &config, &[device], &overview, 24).unwrap();
+        assert!((analysis.totals.grid_import_kwh - 0.9167).abs() < 0.01, "import={}", analysis.totals.grid_import_kwh);
+        assert!((analysis.totals.grid_export_kwh - 0.8125).abs() < 0.01, "export={}", analysis.totals.grid_export_kwh);
+    }
 }

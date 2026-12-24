@@ -60,9 +60,8 @@ Adding a transport means:
 2. Implementation in `solar-hub-rs/crates/solar-connectors/src/<vendor>/`.
 3. Construction in `registry.rs` (`build_transport`). Use `DeviceKind::Other("<family>")`
    for new families; the core enum does not need a new variant.
-4. **Secrets:** a match arm in `sanitize_transport()` (`solar-hub/src/config_api.rs`) for every
-   secret field. Without it the settings API writes the secret to `config.toml` in plain text
-   (§2.3, H2).
+4. **Secrets:** an entry for every secret field in `fields()` (`solar-hub/src/config_save.rs`).
+   The match has no wildcard arm, so a new transport does not compile without one.
 5. Optional settings/UI hooks in the hub (`config_api.rs`, `api.rs`, Web UI, Cindy plugin).
 6. Tests + sanitized fixtures + docs update.
 
@@ -111,6 +110,8 @@ Assistant, MQTT) can forward a write to a cloud device while reporting `http` or
 bridge writes are ever enabled, the gate must know the real path of each device.
 
 ### 2.3 Hub prerequisites (fix before adding connectors)
+
+The table describes release 1.0.8. The current state of each item is in §9.
 
 Reproduced on 1.0.8 with throwaway unit tests (H2, H3, H4, H6) or read directly from the code
 (H1, H5). They barely show with one Deye and one Tuya account; they break mixed homes.
@@ -304,7 +305,7 @@ Notes on the draft:
 - `sign = "invert"` means the portal reports export (or charging) as positive. If a portal has
   two positive fields (import and export), add `minus_json_path` and compute import − export.
 - `cookie_jar` needs the `cookies` feature of `reqwest`, which the workspace does not enable yet.
-- Add the secret fields to `sanitize_transport()` (H2) before the first live test.
+- Add the secret fields to `fields()` in `config_save.rs` before the first live test.
 
 For `headless` mode the config carries a `steps` list (navigate → fill selectors from env →
 click → wait for response matching a URL glob → save response JSON/HTML) and the same
@@ -366,7 +367,7 @@ vendor so breakages can be fixed without touching Rust code.
 - [ ] Research note `docs/integrations/research/<vendor>.md` with tier, auth, endpoints/registers,
       rate limits, sample payloads (sanitized), risks, effort.
 - [ ] `TransportConfig` variant + `DeviceConnector` implementation + registry wiring.
-- [ ] Every secret field handled in `sanitize_transport()`, with a test that saves the config and
+- [ ] Every secret field listed in `fields()` (`config_save.rs`), with a test that saves the config and
       asserts that the secret is absent from `config.toml`.
 - [ ] Requests per day calculated and below the vendor quota with a margin.
 - [ ] Behaviour verified next to an existing Deye device (overview, rules, SOC; see H4).
@@ -400,7 +401,7 @@ vendor so breakages can be fixed without touching Rust code.
 
 ## 8. Suggested roadmap
 
-0. **Hub prerequisites H1–H6** (§2.3). H2 and H3 are bugs in the released version and come first;
+0. **Hub prerequisites H1–H6** (§2.3). H2 and H3 are fixed after 1.0.8 (see §9);
    H1 and H4 block every multi-vendor setup.
 1. **Generic Modbus connector** (`modbus_tcp` / `modbus_rtu` + profile files) — biggest brand coverage per effort.
 2. **Home Assistant bridge** (REST + WebSocket) — instant coverage of Tuya alternatives (Tapo, eWeLink, Aqara, Zigbee, Matter…).
@@ -418,8 +419,8 @@ Agents update this table when something ships. Research progress lives in
 | Item | State | Commit / doc |
 |---|---|---|
 | H1 per-device polling, parallel reads | open | – |
-| H2 secret handling on settings save | open | – |
-| H3 host/region rewriting on settings save | open | – |
+| H2 secret handling on settings save | done, unreleased | `config_save.rs` |
+| H3 host/region rewriting on settings save | done, unreleased | `config_save.rs`, `config_api.rs` |
 | H4 multi-device overview and roles | open | – |
 | H5 cumulative grid/battery energy metrics | open | – |
 | H6 Shelly 3EM, multi-channel, digest auth | open | – |

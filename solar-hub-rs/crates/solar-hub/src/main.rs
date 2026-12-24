@@ -6,6 +6,7 @@ mod ai;
 mod analysis;
 mod api;
 mod config_api;
+mod config_save;
 mod engine;
 mod export;
 mod integrate;

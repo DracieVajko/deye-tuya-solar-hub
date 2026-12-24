@@ -1,10 +1,11 @@
 //! Settings management API: read a sanitized configuration view and update
 //! AI, safety and credential (.env) settings from the Cindy plugin or UI.
 
+use crate::config_save::plan_save;
 use crate::engine::HubRuntime;
 use serde_json::{Value, json};
-use solar_core::config::{Config, TransportConfig};
-use std::collections::HashMap;
+use solar_core::config::{Config, TransportConfig, env_map, parse_env_text, quote_env_value};
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
 fn env_path(runtime: &HubRuntime) -> Option<PathBuf> {
@@ -13,57 +14,39 @@ fn env_path(runtime: &HubRuntime) -> Option<PathBuf> {
         .map(|path| path.parent().unwrap_or_else(|| Path::new(".")).join(".env"))
 }
 
-fn strip_quotes(value: &str) -> String {
-    let trimmed = value.trim();
-    if trimmed.len() >= 2
-        && ((trimmed.starts_with('"') && trimmed.ends_with('"'))
-            || (trimmed.starts_with('\'') && trimmed.ends_with('\'')))
-    {
-        trimmed[1..trimmed.len() - 1].to_string()
-    } else {
-        trimmed.to_string()
-    }
-}
-
 fn read_env_file(path: &Path) -> HashMap<String, String> {
-    let mut map = HashMap::new();
-    let Ok(text) = std::fs::read_to_string(path) else {
-        return map;
-    };
-    for line in text.lines() {
-        let line = line.trim();
-        if line.is_empty() || line.starts_with('#') {
-            continue;
-        }
-        if let Some((key, value)) = line.split_once('=') {
-            map.insert(key.trim().to_string(), strip_quotes(value));
-        }
-    }
-    map
+    std::fs::read_to_string(path)
+        .map(|text| parse_env_text(&text))
+        .unwrap_or_default()
 }
 
-/// Update `.env` next to the config; preserves comments and unrelated keys.
-fn upsert_env_file(path: &Path, updates: &HashMap<String, String>) -> Result<(), String> {
-    let mut lines: Vec<String> = std::fs::read_to_string(path)
-        .map(|text| text.lines().map(str::to_string).collect())
-        .unwrap_or_default();
+/// `.env` text with `updates` applied; keeps comments and unrelated keys.
+fn updated_env_text(path: &Path, updates: &BTreeMap<String, String>) -> Result<String, String> {
+    let mut lines: Vec<String> = match std::fs::read_to_string(path) {
+        Ok(text) => text.lines().map(str::to_string).collect(),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
+        // Never replace a file we could not read: it holds the other secrets.
+        Err(e) => return Err(format!("cannot read {}: {e}", path.display())),
+    };
     for (key, value) in updates {
-        let assignment = format!("{key}={value}");
-        let prefix = format!("{key}=");
-        if let Some(line) = lines.iter_mut().find(|line| line.starts_with(&prefix)) {
+        let quoted = quote_env_value(value).map_err(|e| format!("{key}: {e}"))?;
+        let assignment = format!("{key}={quoted}");
+        let is_key = |line: &String| line.split_once('=').is_some_and(|(k, _)| k.trim() == key);
+        // The last assignment wins when the file is read.
+        if let Some(line) = lines.iter_mut().rev().find(|line| is_key(line)) {
             *line = assignment;
         } else {
             lines.push(assignment);
         }
     }
+    Ok(lines.join("\n") + "\n")
+}
+
+fn write_env_file(path: &Path, body: &str) -> Result<(), String> {
     if let Some(parent) = path.parent()
         && !parent.as_os_str().is_empty()
     {
         std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-    }
-    let mut body = lines.join("\n");
-    if !body.ends_with('\n') {
-        body.push('\n');
     }
     std::fs::write(path, body).map_err(|e| format!("cannot write {}: {e}", path.display()))?;
     #[cfg(unix)]
@@ -72,89 +55,6 @@ fn upsert_env_file(path: &Path, updates: &HashMap<String, String>) -> Result<(),
         let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600));
     }
     Ok(())
-}
-
-fn sanitize_transport(transport: &mut TransportConfig) {
-    match transport {
-        TransportConfig::DeyeHybrid { local, cloud } => {
-            sanitize_transport(local);
-            if let Some(cloud) = cloud {
-                sanitize_transport(cloud);
-            }
-        }
-        TransportConfig::DeyeModbus { host, .. } => {
-            if !host.is_empty() {
-                *host = "${DEYE_MODBUS_HOST}".into();
-            }
-        }
-        TransportConfig::DeyeCloud {
-            app_id,
-            app_secret,
-            email,
-            password,
-            region,
-            ..
-        } => {
-            if !app_id.is_empty() {
-                *app_id = "${DEYE_APP_ID}".into();
-            }
-            if !app_secret.is_empty() {
-                *app_secret = "${DEYE_APP_SECRET}".into();
-            }
-            if !email.is_empty() {
-                *email = "${DEYE_EMAIL}".into();
-            }
-            if !password.is_empty() {
-                *password = "${DEYE_PASSWORD}".into();
-            }
-            if !region.is_empty() {
-                *region = "${DEYE_REGION}".into();
-            }
-        }
-        TransportConfig::TuyaCloud {
-            api_key,
-            access_id,
-            access_secret,
-            region,
-            ..
-        } => {
-            if !api_key.is_empty() {
-                *api_key = "${TUYA_API_KEY}".into();
-            }
-            if !access_id.is_empty() {
-                *access_id = "${TUYA_ACCESS_ID}".into();
-            }
-            if !access_secret.is_empty() {
-                *access_secret = "${TUYA_ACCESS_SECRET}".into();
-            }
-            if !region.is_empty() {
-                *region = "${TUYA_REGION}".into();
-            }
-        }
-        _ => {}
-    }
-}
-
-/// Never write expanded secrets into config.toml: replace them with the
-/// `${ENV_VAR}` references that the loader expands from `.env`.
-fn sanitize_config(config: &Config) -> Config {
-    let mut clean = config.clone();
-    clean.hub.api_token = if clean.hub.api_token.trim().is_empty() {
-        String::new()
-    } else {
-        "${SOLARHUB_API_TOKEN}".into()
-    };
-    // Always keep the reference so the key can be rotated in .env later.
-    clean.ai.api_key = "${LLM_API_KEY}".into();
-    if let Some(mqtt) = &mut clean.mqtt
-        && !mqtt.password.is_empty()
-    {
-        mqtt.password = "${MQTT_PASSWORD}".into();
-    }
-    for device in &mut clean.devices {
-        sanitize_transport(&mut device.transport);
-    }
-    clean
 }
 
 fn save_and_load(
@@ -169,16 +69,24 @@ fn save_and_load(
         );
     };
     let env_file = path.parent().unwrap_or_else(|| Path::new(".")).join(".env");
-    if !env_updates.is_empty() {
-        upsert_env_file(&env_file, env_updates)?;
+    let current = std::fs::read_to_string(&path).unwrap_or_default();
+    let env = env_map(Some(&env_file));
+    let plan = plan_save(&current, config, &env, env_updates)?;
+
+    // Check the result before touching either file.
+    let body = format!("# Solar Hub configuration (updated via settings API).\n\n{}", plan.toml);
+    let env_text = updated_env_text(&env_file, &plan.env)?;
+    let mut vars = env;
+    vars.extend(parse_env_text(&env_text));
+    Config::parse_with_vars(&body, &vars)
+        .and_then(|config| config.validate())
+        .map_err(|e| format!("settings were not saved: {e}"))?;
+
+    // .env first: config.toml may already refer to the new variables.
+    if !plan.env.is_empty() {
+        write_env_file(&env_file, &env_text)?;
     }
-    let clean = sanitize_config(config);
-    let body = toml::to_string_pretty(&clean).map_err(|e| e.to_string())?;
-    std::fs::write(
-        &path,
-        format!("# Solar Hub configuration (updated via settings API).\n\n{body}"),
-    )
-    .map_err(|e| format!("cannot write {}: {e}", path.display()))?;
+    std::fs::write(&path, body).map_err(|e| format!("cannot write {}: {e}", path.display()))?;
     Config::load_from_files(&path, Some(&env_file)).map_err(|e| e.to_string())
 }
 
@@ -599,6 +507,26 @@ pub async fn update_safety(runtime: &HubRuntime, body: &Value) -> Result<Value, 
     Ok(get_settings(runtime).await)
 }
 
+/// Address of the first Deye LAN connection: the inverter shown in the form.
+fn primary_deye_host(config: &Config) -> Option<String> {
+    fn host(transport: &TransportConfig) -> Option<&String> {
+        match transport {
+            TransportConfig::DeyeModbus { host, .. } | TransportConfig::DeyeSolarman { host, .. } => {
+                Some(host)
+            }
+            TransportConfig::DeyeHybrid { local, .. } => host(local),
+            _ => None,
+        }
+    }
+    let (modbus_host, _) = first_deye_local(config);
+    if !modbus_host.is_empty() {
+        return Some(modbus_host);
+    }
+    config.devices.iter().find_map(|device| host(&device.transport)).cloned()
+}
+
+/// Apply the connection form to the inverter it shows. Other inverters have a
+/// different address and must keep it.
 fn apply_deye_connection(
     config: &mut Config,
     host: Option<&str>,
@@ -607,35 +535,34 @@ fn apply_deye_connection(
 ) {
     fn visit(
         transport: &mut TransportConfig,
+        current: &str,
         host: Option<&str>,
         modbus_port: Option<u16>,
         solarman_port: Option<u16>,
     ) {
-        match transport {
-            TransportConfig::DeyeModbus { host: h, port, .. } => {
-                if let Some(value) = host {
-                    *h = value.to_string();
-                }
-                if let Some(value) = modbus_port {
-                    *port = value;
-                }
-            }
-            TransportConfig::DeyeSolarman { host: h, port, .. } => {
-                if let Some(value) = host {
-                    *h = value.to_string();
-                }
-                if let Some(value) = solarman_port {
-                    *port = value;
-                }
-            }
+        let (h, port, new_port) = match transport {
+            TransportConfig::DeyeModbus { host, port, .. } => (host, port, modbus_port),
+            TransportConfig::DeyeSolarman { host, port, .. } => (host, port, solarman_port),
             TransportConfig::DeyeHybrid { local, .. } => {
-                visit(local.as_mut(), host, modbus_port, solarman_port);
+                return visit(local, current, host, modbus_port, solarman_port);
             }
-            _ => {}
+            _ => return,
+        };
+        if h != current {
+            return;
+        }
+        if let Some(value) = host {
+            *h = value.to_string();
+        }
+        if let Some(value) = new_port {
+            *port = value;
         }
     }
+    let Some(current) = primary_deye_host(config) else {
+        return;
+    };
     for device in &mut config.devices {
-        visit(&mut device.transport, host, modbus_port, solarman_port);
+        visit(&mut device.transport, &current, host, modbus_port, solarman_port);
     }
 }
 
@@ -673,10 +600,7 @@ pub async fn update_credentials(runtime: &HubRuntime, body: &Value) -> Result<Va
         return Err("no credential fields supplied".into());
     }
     let mut config = (*runtime.config_snapshot().await).clone();
-    let host = env
-        .get("DEYE_MODBUS_HOST")
-        .filter(|v| !v.is_empty())
-        .cloned();
+    let host = env.get("DEYE_MODBUS_HOST").cloned();
     let modbus_port = env
         .get("DEYE_MODBUS_PORT")
         .and_then(|v| v.parse::<u16>().ok());
@@ -693,3 +617,7 @@ pub async fn update_credentials(runtime: &HubRuntime, body: &Value) -> Result<Va
     runtime.apply_config(reloaded).await.map_err(|e| e.to_string())?;
     Ok(get_settings(runtime).await)
 }
+
+#[cfg(test)]
+#[path = "config_api_tests.rs"]
+mod tests;

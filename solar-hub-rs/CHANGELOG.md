@@ -1,5 +1,14 @@
 # Changelog — Deye & Tuya Solar Hub (standalone)
 
+## Unreleased
+
+- **Security — settings save no longer drops the API token:** saving any setting replaced a literal `hub.api_token` with `${SOLARHUB_API_TOKEN}` without storing its value, so the API accepted requests without a token. The same happened to literal AI, MQTT, Deye and Tuya credentials, which were lost.
+- **Security — no secrets in `config.toml`:** `tuya_local.local_key`, `shelly.auth` and `http_json` headers were written in plain text on every settings save. Literal secrets now move to `.env`; existing `${VAR}` references stay as they are.
+- **Several inverters keep their own address:** a settings save no longer replaces every `deye_modbus` host with `${DEYE_MODBUS_HOST}`, and the credentials form changes only the inverter it shows.
+- **Regions** set in `config.toml` survive a settings save and can still be changed in the form.
+- **`.env` values** may contain quotes, backslashes, `#` and `$`. Line breaks are rejected, because they could add another variable. A settings change that would produce an unreadable configuration is refused before any file is written.
+- **Compatibility:** `${VAR}` inside a quoted string is now expanded after TOML parsing. A secret that was escaped by hand in `.env` for TOML (`pa\\ss`) must be entered in its real form.
+
 ## 1.0.8 — 2026-12-24
 
 - **Season mode (winter / summer / auto / off):** new `energy.season_mode` setting in the `[energy]` config (default `auto`, validated by `PUT /api/v1/config/energy` and returned by `GET /api/v1/config`). AI analysis (`/api/v1/ai/analysis`) and its text summary include the season mode and emit season-aware recommendations — **winter**: daytime heating/boiler priority, 40% evening battery reserve and a low-tariff grid-import hint when the period imported from the grid; **summer**: export surplus once the battery is above ~80% and run cooling from PV surplus when an air conditioner role exists.
