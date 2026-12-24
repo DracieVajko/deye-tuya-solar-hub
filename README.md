@@ -99,6 +99,7 @@ OpenAPI spec: `http://127.0.0.1:8787/openapi.json`
 - [`docs/RELEASING.md`](docs/RELEASING.md) — versioning, release workflow, Pi deploy, plugin review submission
 - [`docs/EXPERIMENTAL-INTEGRATIONS.md`](docs/EXPERIMENTAL-INTEGRATIONS.md) — experimental roadmap: other smart-device ecosystems, inverter/ESS/meter brands, bridges and the read-only web grabber design
 - [`docs/prompts/AGENT-INTEGRATION-EXPANSION-PROMPT.md`](docs/prompts/AGENT-INTEGRATION-EXPANSION-PROMPT.md) — copy-paste prompts for agents (research, implement, grabber, review)
+- [`docs/integrations/research/inverter-and-smart-home-map.md`](docs/integrations/research/inverter-and-smart-home-map.md) — research map (SK): 156 inverter/battery brands and 50 smart ecosystems, plus machine-readable CSV tables (`inverters.csv`, `smart-ecosystems.csv`, `inverters-unresolved.csv`)
 - [`solar-hub-rs/INSTALL.md`](solar-hub-rs/INSTALL.md) — installers, service toggle, harness setup, self-update
 - [`solar-hub-rs/README.md`](solar-hub-rs/README.md) — hub features, CLI, API, MCP, build
 - [`solar-hub-rs/docs/SETUP_GUIDE.md`](solar-hub-rs/docs/SETUP_GUIDE.md) — first run and setup menu

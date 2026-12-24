@@ -29,21 +29,22 @@ Security checks: Gitleaks (tracked files + history), Semgrep, Trivy (`HIGH,CRITI
 1. Commit and push the verified change to `main`.
 2. Create and push the release tag:
    ```bash
-   git tag -a solarhub-v1.0.4 -m "Deye & Tuya Solar Hub 1.0.4"
-   git push origin solarhub-v1.0.4
+   VERSION=X.Y.Z   # same value as in solar-hub-rs/Cargo.toml and ghost.json
+   git tag -a "solarhub-v$VERSION" -m "Deye & Tuya Solar Hub $VERSION"
+   git push origin "solarhub-v$VERSION"
    ```
 3. `.github/workflows/solarhub-release.yml` builds five targets with pinned Actions:
    `linux-x86_64`, `linux-aarch64` (Raspberry Pi), `windows-x86_64`, `macos-x86_64`, `macos-aarch64`.
    Build jobs have read-only repo permissions; a separate `release` job receives `contents: write` and publishes the archives plus `.sha256` files once.
-4. Verify the release and assets with `gh release view solarhub-v1.0.4 --repo DracieVajko/deye-tuya-solar-hub`.
+4. Verify the release and assets with `gh release view "solarhub-v$VERSION" --repo DracieVajko/deye-tuya-solar-hub`.
 5. `solarhub update` on installs verifies the required SHA-256 checksum before replacing the binary and restarting the service/tray.
 
 ## Live Raspberry Pi deployment
 
 ```bash
 # build aarch64 target (CI matrix or local cross-compile)
-scp solarhub matejkoren@<pi-host>:/tmp/solarhub-1.0.4
-ssh matejkoren@<pi-host> "sudo install -m 755 /tmp/solarhub-1.0.4 /usr/local/bin/solarhub && sudo systemctl restart solarhub"
+scp solarhub <user>@<pi-host>:/tmp/solarhub-new
+ssh <user>@<pi-host> "sudo install -m 755 /tmp/solarhub-new /usr/local/bin/solarhub && sudo systemctl restart solarhub"
 # initial poll can take ~30–50 s on the Pi before the listener is announced
 curl -s http://<pi-host>:8787/api/v1/healthz
 ```
