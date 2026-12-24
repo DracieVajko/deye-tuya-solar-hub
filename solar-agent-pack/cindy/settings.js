@@ -129,6 +129,74 @@ function checked(id) {
   return element ? element.checked : false;
 }
 
+const SEASON_MODES = ['auto', 'winter', 'summer', 'off'];
+const SEASON_LABELS = { auto: 'Auto', winter: 'Winter', summer: 'Summer', off: 'Off' };
+
+function seasonMode() {
+  const input = document.querySelector('input[name="energy-season"]:checked');
+  return input && SEASON_MODES.includes(input.value) ? input.value : 'auto';
+}
+
+function setSeasonMode(value) {
+  const mode = SEASON_MODES.includes(value) ? value : 'auto';
+  const input = document.querySelector('input[name="energy-season"][value="' + mode + '"]');
+  if (input) input.checked = true;
+  const hero = document.getElementById('hero-season');
+  if (hero) hero.textContent = SEASON_LABELS[mode];
+  const monitor = document.getElementById('mon-season');
+  if (monitor) monitor.textContent = SEASON_LABELS[mode];
+}
+
+function setHeroState(text, state) {
+  const pill = document.getElementById('hero-state');
+  const label = document.getElementById('hero-state-text');
+  if (label) label.textContent = text;
+  if (pill) {
+    pill.classList.toggle('ok', state === 'ok');
+    pill.classList.toggle('err', state === 'err');
+  }
+}
+
+function updateHeroStats() {
+  const devices = (currentSettings && currentSettings.devices) || [];
+  const online = devices.filter((d) => d.online).length;
+  const hub = (currentSettings && currentSettings.hub) || {};
+  const hubEl = document.getElementById('hero-hub');
+  if (hubEl) hubEl.textContent = hub.host || hub.port ? (hub.host || '?') + ':' + (hub.port || '?') : '–';
+  const devEl = document.getElementById('hero-devices');
+  if (devEl) devEl.textContent = devices.length ? online + ' / ' + devices.length : '0';
+  const rules = currentRules.length ? currentRules : [];
+  const enabled = rules.filter((r) => r.enabled).length;
+  const polEl = document.getElementById('hero-policies');
+  if (polEl) polEl.textContent = rules.length ? enabled + ' / ' + rules.length : String((currentSettings && currentSettings.rules_count) || 0);
+  setSeasonMode((currentSettings && currentSettings.energy && currentSettings.energy.season_mode) || 'auto');
+}
+
+function updateMonitorDevices() {
+  const select = document.getElementById('mon-device');
+  if (!select) return;
+  const devices = (currentSettings && currentSettings.devices) || [];
+  const prev = select.value;
+  while (select.firstChild) select.removeChild(select.firstChild);
+  if (!devices.length) {
+    const option = document.createElement('option');
+    option.value = '';
+    option.textContent = 'No devices';
+    select.appendChild(option);
+    return;
+  }
+  for (const d of devices) {
+    const option = document.createElement('option');
+    option.value = d.id;
+    option.textContent = d.name + (d.role ? ' · ' + d.role : d.kind ? ' · ' + d.kind : '');
+    select.appendChild(option);
+  }
+  const preferred = devices.find((d) => d.role === 'inverter') ||
+    devices.find((d) => String(d.kind || '').toLowerCase().includes('deye') || String(d.manufacturer || '').toLowerCase().includes('deye')) ||
+    devices[0];
+  select.value = prev && devices.some((d) => d.id === prev) ? prev : preferred.id;
+}
+
 function updateEndpointLabel() {
   const hubInput = document.getElementById('hub');
   const endpoint = document.getElementById('openai-endpoint');
@@ -212,6 +280,20 @@ function applySettings(data) {
   setValue('safety-allowlist', (safety.allowlist || []).join(', '));
   setValue('safety-rate', safety.max_commands_per_minute || 10);
 
+  const energy = data.energy || {};
+  setValue('energy-currency', energy.currency || 'EUR');
+  setValue('energy-import', energy.import_price_per_kwh != null ? energy.import_price_per_kwh : 0.2);
+  setValue('energy-export', energy.export_price_per_kwh != null ? energy.export_price_per_kwh : 0.08);
+  setValue('energy-grid-fee', energy.grid_fee_per_day != null ? energy.grid_fee_per_day : 0);
+  setValue('energy-low-import', energy.low_tariff_import_price_per_kwh != null ? energy.low_tariff_import_price_per_kwh : 0.12);
+  setValue('energy-low-export', energy.low_tariff_export_price_per_kwh != null ? energy.low_tariff_export_price_per_kwh : 0.05);
+  setValue('energy-low-start', energy.low_tariff_start || '22:00');
+  setValue('energy-low-end', energy.low_tariff_end || '06:00');
+  setValue('energy-offset', energy.timezone_offset_minutes != null ? energy.timezone_offset_minutes : 60);
+  setValue('energy-co2', energy.co2_kg_per_kwh != null ? energy.co2_kg_per_kwh : 0.15);
+  setChecked('energy-low-enabled', energy.low_tariff_enabled);
+  setSeasonMode(energy.season_mode);
+
   const summary = document.getElementById('hub-summary');
   if (summary) {
     const devices = (data.devices || []).length;
@@ -222,6 +304,8 @@ function applySettings(data) {
   const endpoint = document.getElementById('openai-endpoint');
   if (endpoint && data.openai_endpoint) endpoint.textContent = data.openai_endpoint;
   updateRuleDeviceSelects();
+  updateMonitorDevices();
+  updateHeroStats();
   renderRoles();
   renderPoliciesSummary();
 }
@@ -375,6 +459,8 @@ function renderRules() {
     titleWrap.appendChild(el('div', 'item-title', rule.name + '  ·  ' + rule.id));
     titleWrap.appendChild(el('div', 'item-sub', 'When ' + rule.when + ' for ' + (rule.for_seconds || 0) + 's · cooldown ' + (rule.cooldown_seconds || 0) + 's'));
     titleWrap.appendChild(el('div', 'item-sub', actionText(rule.action)));
+    const last = ruleActivity[rule.id];
+    if (last) titleWrap.appendChild(el('div', 'item-sub', 'Last activity: ' + last.kind + ' · ' + relTime(last.ts)));
     head.appendChild(titleWrap);
     const badges = el('div', 'rule-actions');
     badges.appendChild(el('span', 'badge ' + (rule.enabled ? 'on' : 'off'), rule.enabled ? 'enabled' : 'disabled'));
@@ -419,6 +505,7 @@ function renderRules() {
   }
   updateRuleDeviceSelects();
   renderPoliciesSummary();
+  updateHeroStats();
 }
 
 function setActionVisibility() {
@@ -575,15 +662,19 @@ async function refreshHubSettings() {
     const reply = await ask('settings-load');
     if (reply && reply.ok) {
       applySettings(reply.data);
+      setHeroState('Hub connected', 'ok');
       await Promise.all([refreshModels(), loadRules()]);
+      refreshMonitor();
     } else {
       const message = (reply && (reply.error || reply.message)) || 'Hub settings unavailable';
+      setHeroState('Hub unavailable', 'err');
       const summary = document.getElementById('hub-summary');
       if (summary) summary.textContent = 'Hub settings unavailable: ' + message;
       const policies = document.getElementById('policies-summary');
       if (policies) policies.textContent = 'Start Solar Hub (`solarhub serve`) to load settings and policies.';
     }
   } catch (error) {
+    setHeroState('Hub unavailable', 'err');
     const summary = document.getElementById('hub-summary');
     if (summary) summary.textContent = 'Hub settings unavailable: ' + error.message;
   }
@@ -659,6 +750,7 @@ document.getElementById('test').addEventListener('click', async () => {
     if (!reply || !reply.ok) throw Object.assign(new Error((reply && reply.error) || 'Unknown error'), { hint: (reply && reply.hint) || '' });
     const metrics = Object.keys((reply.data && reply.data.values) || {}).length;
     status('status', 'Hub reachable · ' + metrics + ' metrics');
+    setHeroState('Hub reachable', 'ok');
     await refreshHubSettings();
   } catch (error) {
     status('status', error.message + (error.hint ? ' (' + error.hint + ')' : ''), true);
@@ -800,6 +892,239 @@ document.getElementById('ai-model-picker').addEventListener('change', (event) =>
 });
 
 document.getElementById('refresh-models').addEventListener('click', refreshModels);
+
+// --- Energy & season mode ---------------------------------------------------
+document.getElementById('save-energy').addEventListener('click', async () => {
+  const payload = {
+    currency: valueOf('energy-currency') || 'EUR',
+    import_price_per_kwh: Number(valueOf('energy-import') || 0),
+    export_price_per_kwh: Number(valueOf('energy-export') || 0),
+    low_tariff_enabled: checked('energy-low-enabled'),
+    low_tariff_import_price_per_kwh: Number(valueOf('energy-low-import') || 0),
+    low_tariff_export_price_per_kwh: Number(valueOf('energy-low-export') || 0),
+    low_tariff_start: valueOf('energy-low-start') || '22:00',
+    low_tariff_end: valueOf('energy-low-end') || '06:00',
+    grid_fee_per_day: Number(valueOf('energy-grid-fee') || 0),
+    timezone_offset_minutes: Number(valueOf('energy-offset') || 0),
+    co2_kg_per_kwh: Number(valueOf('energy-co2') || 0),
+    season_mode: seasonMode()
+  };
+  await sendSettings('energy', payload, 'energy-status');
+  if (currentSettings && currentSettings.energy) setSeasonMode(currentSettings.energy.season_mode);
+});
+
+// --- Schedule & live monitor -----------------------------------------------
+let ruleActivity = {};
+let touLoaded = false;
+
+function relTime(ts) {
+  const date = new Date(ts);
+  if (Number.isNaN(date.getTime())) return String(ts || '');
+  const diff = Math.max(0, Math.round((Date.now() - date.getTime()) / 1000));
+  if (diff < 60) return 'just now';
+  if (diff < 3600) return Math.floor(diff / 60) + ' min ago';
+  if (diff < 86400) return Math.floor(diff / 3600) + ' h ago';
+  return date.toLocaleString();
+}
+
+function fmtWatts(value) {
+  if (value == null || Number.isNaN(Number(value))) return '–';
+  const number = Number(value);
+  if (Math.abs(number) >= 1000) return (number / 1000).toFixed(2) + ' kW';
+  return Math.round(number) + ' W';
+}
+
+function renderMonitorTiles(overview) {
+  const values = (overview && overview.values) || {};
+  const read = (name) => (values[name] ? values[name].value : null);
+  const setTile = (id, text) => {
+    const node = document.getElementById(id);
+    if (node) node.textContent = text;
+  };
+  setTile('mon-pv', fmtWatts(read('pv_power')));
+  setTile('mon-grid', fmtWatts(read('grid_power')));
+  setTile('mon-load', fmtWatts(read('load_power')));
+  const soc = read('battery_soc');
+  setTile('mon-soc', soc == null || Number.isNaN(Number(soc)) ? '–' : Math.round(Number(soc)) + '%');
+  const updated = overview && overview.updated_at ? new Date(overview.updated_at) : null;
+  const stale = (overview && overview.stale_metrics) || [];
+  setTile('mon-updated', updated && !Number.isNaN(updated.getTime()) ? updated.toLocaleTimeString() + (stale.length ? ' · stale' : '') : '–');
+  setSeasonMode((currentSettings && currentSettings.energy && currentSettings.energy.season_mode) || 'auto');
+}
+
+function renderSources(data) {
+  const list = document.getElementById('mon-sources');
+  if (!list) return;
+  while (list.firstChild) list.removeChild(list.firstChild);
+  const sources = (data && data.sources) || [];
+  if (!sources.length) {
+    list.appendChild(el('div', 'hint', 'No connectors configured.'));
+    return;
+  }
+  for (const source of sources) {
+    const health = source.health || {};
+    const state = String(health.state || 'unknown').toLowerCase();
+    const item = el('div', 'item');
+    const head = el('div', 'item-head');
+    head.appendChild(el('div', 'item-title', (source.name || source.id || 'Connector') + ' · ' + (source.kind || source.source || '')));
+    const badgeClass = state === 'online' ? 'on' : state === 'degraded' ? 'warn' : state === 'offline' ? 'err' : '';
+    head.appendChild(el('span', 'badge ' + badgeClass, state));
+    item.appendChild(head);
+    const detail = [health.message || '', health.latency_ms != null ? health.latency_ms + ' ms' : '', health.checked_at ? relTime(health.checked_at) : ''].filter(Boolean).join(' · ');
+    item.appendChild(el('div', 'item-sub', detail || 'No health details yet.'));
+    list.appendChild(item);
+  }
+}
+
+function renderMonitorEvents(events) {
+  const list = document.getElementById('mon-events');
+  if (!list) return;
+  while (list.firstChild) list.removeChild(list.firstChild);
+  ruleActivity = {};
+  const relevant = (events || [])
+    .filter((ev) => {
+      const kind = String(ev.kind || '').toLowerCase();
+      return kind.startsWith('rule') || kind.includes('schedule') || kind.includes('tou');
+    })
+    .sort((a, b) => new Date(b.ts).getTime() - new Date(a.ts).getTime());
+  for (const ev of relevant) {
+    let ruleId = '';
+    try {
+      const parsed = ev.data ? JSON.parse(ev.data) : null;
+      if (parsed && parsed.rule) ruleId = String(parsed.rule);
+    } catch (_) { /* data may be plain text */ }
+    if (!ruleId) {
+      const match = /rule '([^']+)'/.exec(ev.message || '');
+      if (match) ruleId = match[1];
+    }
+    if (ruleId && !ruleActivity[ruleId]) {
+      ruleActivity[ruleId] = { kind: ev.kind || 'event', ts: ev.ts, message: ev.message || '' };
+    }
+  }
+  if (currentRules.length) renderRules();
+  if (!relevant.length) {
+    list.appendChild(el('div', 'hint', 'No automation or schedule activity recorded yet.'));
+    return;
+  }
+  for (const ev of relevant.slice(0, 10)) {
+    const item = el('div', 'item');
+    const head = el('div', 'item-head');
+    const kind = String(ev.kind || 'event');
+    const cls = kind.includes('error') ? 'err' : kind === 'rule_dry_run' ? 'warn' : kind === 'rule_command' || kind === 'rule_notify' ? 'on' : '';
+    head.appendChild(el('span', 'badge ' + cls, kind));
+    head.appendChild(el('span', 'event-time', relTime(ev.ts)));
+    item.appendChild(head);
+    item.appendChild(el('div', 'item-sub', ev.message || ''));
+    list.appendChild(item);
+  }
+}
+
+async function loadTouSchedule() {
+  const container = document.getElementById('mon-tou');
+  const deviceId = valueOf('mon-device');
+  if (!container) return;
+  if (!deviceId) {
+    while (container.firstChild) container.removeChild(container.firstChild);
+    container.appendChild(el('div', 'hint', 'No device selected.'));
+    return;
+  }
+  status('mon-status', 'Loading device schedule…');
+  try {
+    const reply = await ask('settings-device-settings', { deviceId });
+    while (container.firstChild) container.removeChild(container.firstChild);
+    if (!reply || !reply.ok) throw new Error((reply && (reply.error || reply.message)) || 'Schedule unavailable');
+    const data = reply.data || {};
+    const tou = data.schedule && data.schedule.tou;
+    if (!tou) {
+      container.appendChild(el('div', 'hint', 'This device does not report a Time-of-Use schedule (TOU is provided by Deye inverters).'));
+      status('mon-status', 'No TOU schedule for this device.');
+      return;
+    }
+    const head = el('div', 'item-head');
+    head.appendChild(el('span', 'badge ' + (tou.enabled ? 'on' : 'off'), tou.enabled ? 'TOU enabled' : 'TOU disabled'));
+    const days = Array.isArray(tou.days) && tou.days.length ? tou.days.join(', ') : 'no days selected';
+    head.appendChild(el('span', 'item-sub', days));
+    container.appendChild(head);
+    const programs = Array.isArray(tou.programs) ? tou.programs : [];
+    const wrap = el('div', 'tou-table-wrap');
+    const table = el('table', 'tou');
+    const thead = document.createElement('thead');
+    const headRow = document.createElement('tr');
+    for (const label of ['Slot', 'Time', 'Power', 'SOC', 'Charge', 'Mode', 'Sell']) {
+      headRow.appendChild(el('th', '', label));
+    }
+    thead.appendChild(headRow);
+    table.appendChild(thead);
+    const tbody = document.createElement('tbody');
+    for (const p of programs) {
+      const row = document.createElement('tr');
+      const cell = (text, numeric) => el('td', numeric ? 'num' : '', text == null || text === '' ? '–' : text);
+      row.appendChild(cell('#' + (p.index != null ? p.index : '')));
+      row.appendChild(cell(p.time));
+      row.appendChild(cell(p.power_w != null ? p.power_w + ' W' : null, true));
+      row.appendChild(cell(p.soc_percent != null ? p.soc_percent + '%' : null, true));
+      row.appendChild(cell(p.charge));
+      row.appendChild(cell(p.mode));
+      row.appendChild(cell(p.sell));
+      tbody.appendChild(row);
+    }
+    table.appendChild(tbody);
+    wrap.appendChild(table);
+    container.appendChild(wrap);
+    status('mon-status', 'Loaded schedule · ' + programs.length + ' slot(s) from ' + (data.kind || 'device') + ' · ' + new Date().toLocaleTimeString());
+  } catch (error) {
+    while (container.firstChild) container.removeChild(container.firstChild);
+    container.appendChild(el('div', 'hint', 'Schedule unavailable: ' + error.message));
+    status('mon-status', error.message + (error.hint ? ' (' + error.hint + ')' : ''), true);
+  }
+}
+
+async function refreshMonitor() {
+  if (!currentSettings) return;
+  try {
+    const [overview, health, events] = await Promise.all([
+      ask('settings-overview').catch((e) => ({ ok: false, error: e.message })),
+      ask('settings-health').catch((e) => ({ ok: false, error: e.message })),
+      ask('settings-events', { limit: 100 }).catch((e) => ({ ok: false, error: e.message }))
+    ]);
+    if (overview && overview.ok) {
+      renderMonitorTiles(overview.data || {});
+    } else {
+      const message = (overview && (overview.error || overview.message)) || 'Overview unavailable';
+      const sources = document.getElementById('mon-sources');
+      if (sources) {
+        while (sources.firstChild) sources.removeChild(sources.firstChild);
+        sources.appendChild(el('div', 'hint', 'Hub unavailable: ' + message));
+      }
+    }
+    if (health && health.ok) renderSources(health.data || {});
+    if (events && events.ok) renderMonitorEvents(Array.isArray(events.data) ? events.data : []);
+    if (!touLoaded) {
+      touLoaded = true;
+      await loadTouSchedule();
+    }
+  } catch (error) {
+    status('mon-status', error.message + (error.hint ? ' (' + error.hint + ')' : ''), true);
+  }
+}
+
+document.getElementById('mon-refresh').addEventListener('click', async () => {
+  await refreshMonitor();
+  await loadTouSchedule();
+});
+document.getElementById('mon-tou-refresh').addEventListener('click', loadTouSchedule);
+document.getElementById('mon-device').addEventListener('change', loadTouSchedule);
+setInterval(() => {
+  if (!document.hidden && currentSettings) refreshMonitor();
+}, 30000);
+
+// --- Section chip navigation -----------------------------------------------
+document.querySelectorAll('.nav [data-jump]').forEach((button) => {
+  button.addEventListener('click', () => {
+    const target = document.getElementById(button.dataset.jump);
+    if (target && target.scrollIntoView) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+});
 
 resetRuleForm();
 setActionVisibility();

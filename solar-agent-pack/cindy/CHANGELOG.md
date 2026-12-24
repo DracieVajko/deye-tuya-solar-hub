@@ -1,5 +1,12 @@
 # Changelog — Deye & Tuya Solar Hub (Cindy plugin)
 
+## 1.0.8 — 2026-12-24 (unified with standalone hub 1.0.8)
+
+- **Settings redesign** (OpenDesign-style): hero header with a live hub-state pill and summary stats (hub, devices online, enabled policies, season mode), sticky section chips, icon-titled cards, gradient primary buttons and visible focus rings.
+- **Energy prices, tariff & season mode:** full tariff form (currency, import/export price, low-tariff window and prices, grid fee, timezone offset, CO₂ intensity) plus a segmented **Auto / Winter / Summer / Off** season mode control, saved through the new `energy` bridge section (`PUT /api/v1/config/energy`).
+- **Schedule & live monitor:** live PV / grid / load / battery tiles, connector health from `/api/v1/sources/health`, automation & schedule activity from `/api/v1/events` (with last-activity shown on each policy) and the inverter's six-slot Deye Time-of-Use program (enabled state, days, time / power / SOC / charge / mode / sell). Auto-refreshes every 30 s while the page is open.
+- Pairs with hub 1.0.8 season-aware recommendations. Public manifest remains localhost-only.
+
 ## 1.0.7 — 2026-12-23 (unified with standalone hub 1.0.7)
 
 - Version unified with hub 1.0.7. No plugin behavior changes; the fix is in the standalone Web UI devices page (periodic refresh no longer closes offline/tags sections or wipes unsaved room/type drafts).

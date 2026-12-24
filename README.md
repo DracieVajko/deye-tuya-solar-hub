@@ -71,7 +71,7 @@ solarhub integrate list # Claude, Codex, OpenCode, Cursor, Windsurf, Cindy, Herm
 
 ### Cindy plugin install
 
-The plugin source is in [`solar-agent-pack/cindy/`](solar-agent-pack/cindy/) (version **1.0.7**).
+The plugin source is in [`solar-agent-pack/cindy/`](solar-agent-pack/cindy/) (version **1.0.8**).
 
 - **Cindy Forge:** install/update `solar-agent-pack/cindy/` with `ghost_forge_install` (or pack as `.cindy` with `ghost_forge_pack` and import).
 - **Settings:** set the hub URL in the plugin Settings page (`http://127.0.0.1:8787` by default; the public manifest allows loopback only — for a remote Pi, use MCP/CLI or a local deploy copy with the remote URL declared in `network.hosts`).

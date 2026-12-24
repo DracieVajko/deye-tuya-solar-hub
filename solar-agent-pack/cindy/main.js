@@ -487,12 +487,26 @@ channel.onmessage = async function (event) {
     } else if (msg.type === 'settings-rules') {
       const data = await api('/api/v1/rules');
       channel.postMessage({ type: 'settings-data', reqId: msg.reqId, ok: true, data: data });
+    } else if (msg.type === 'settings-overview') {
+      const data = await api('/api/v1/energy/overview');
+      channel.postMessage({ type: 'settings-data', reqId: msg.reqId, ok: true, data: data });
+    } else if (msg.type === 'settings-health') {
+      const data = await api('/api/v1/sources/health');
+      channel.postMessage({ type: 'settings-data', reqId: msg.reqId, ok: true, data: data });
+    } else if (msg.type === 'settings-events') {
+      const limit = Math.min(200, Math.max(1, Number(msg.limit || 80)));
+      const data = await api('/api/v1/events?limit=' + limit);
+      channel.postMessage({ type: 'settings-data', reqId: msg.reqId, ok: true, data: data });
+    } else if (msg.type === 'settings-device-settings') {
+      const data = await api('/api/v1/devices/' + encodeURIComponent(msg.deviceId) + '/settings');
+      channel.postMessage({ type: 'settings-data', reqId: msg.reqId, ok: true, data: data });
     } else if (msg.type === 'settings-save') {
       const paths = {
         general: '/api/v1/config/hub',
         mqtt: '/api/v1/config/mqtt',
         ai: '/api/v1/config/ai',
         safety: '/api/v1/config/safety',
+        energy: '/api/v1/config/energy',
         credentials: '/api/v1/config/credentials'
       };
       const path = paths[msg.section];

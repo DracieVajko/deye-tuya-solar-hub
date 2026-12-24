@@ -116,6 +116,12 @@ pub struct EnergyConfig {
     pub timezone_offset_minutes: i32,
     /// CO2 intensity of grid import in kg/kWh (optional reporting).
     pub co2_kg_per_kwh: f64,
+    /// Season mode: auto | winter | summer | off.
+    /// - winter: prioritize heating / boiler, keep battery reserve for evenings.
+    /// - summer: prioritize export / cooling, avoid overcharging battery.
+    /// - auto: follow low-tariff window and measured surplus.
+    /// - off: season mode ignored.
+    pub season_mode: String,
 }
 
 impl Default for EnergyConfig {
@@ -132,6 +138,7 @@ impl Default for EnergyConfig {
             grid_fee_per_day: 0.0,
             timezone_offset_minutes: 60,
             co2_kg_per_kwh: 0.15,
+            season_mode: "auto".into(),
         }
     }
 }

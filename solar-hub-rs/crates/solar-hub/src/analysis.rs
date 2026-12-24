@@ -22,6 +22,7 @@ pub struct PriceSnapshot {
     pub low_tariff_end: String,
     pub grid_fee_per_day: f64,
     pub timezone_offset_minutes: i32,
+    pub season_mode: String,
 }
 
 impl From<&EnergyConfig> for PriceSnapshot {
@@ -37,6 +38,7 @@ impl From<&EnergyConfig> for PriceSnapshot {
             low_tariff_end: config.low_tariff_end.clone(),
             grid_fee_per_day: config.grid_fee_per_day,
             timezone_offset_minutes: config.timezone_offset_minutes.clamp(-840, 840),
+            season_mode: config.season_mode.clone(),
         }
     }
 }
@@ -512,6 +514,11 @@ pub fn build_analysis(
     })
 }
 
+/// Battery reserve target (%) suggested by winter mode.
+const WINTER_BATTERY_RESERVE_PCT: f64 = 40.0;
+/// Battery SOC threshold (%) above which summer mode favours export.
+const SUMMER_EXPORT_SOC_PCT: f64 = 80.0;
+
 fn build_recommendations(
     energy: &EnergyConfig,
     totals: &EnergyTotals,
@@ -521,6 +528,8 @@ fn build_recommendations(
     _peak_load_window: Option<&str>,
     overview: &EnergyOverview,
 ) -> Vec<Recommendation> {
+    let is_winter = energy.season_mode.eq_ignore_ascii_case("winter");
+    let is_summer = energy.season_mode.eq_ignore_ascii_case("summer");
     let mut out = Vec::new();
     let has_role = |role: &str| devices.iter().any(|d| d.role.as_deref() == Some(role));
     let profile_owned = profile.to_vec();
@@ -655,6 +664,65 @@ fn build_recommendations(
         });
     }
 
+    // Season-specific recommendations.
+    if is_winter {
+        out.push(Recommendation {
+            id: "winter-heating-priority".into(),
+            priority: "high".into(),
+            title: "Winter mode: prioritize heating and evening battery reserve".into(),
+            detail: format!(
+                "Season is winter. Give boiler / water heater priority during the day and keep battery above {WINTER_BATTERY_RESERVE_PCT:.0}% for evening backup. Shift EV charging to midday surplus only."
+            ),
+            window: surplus_window.clone(),
+            template: Some("pv-surplus-boiler".into()),
+            rule: template_rule("pv-surplus-boiler", false),
+        });
+        if totals.grid_import_kwh > 0.5 {
+            out.push(Recommendation {
+                id: "winter-grid-reserve".into(),
+                priority: "medium".into(),
+                title: "Winter mode: avoid deep grid imports at peak price".into(),
+                detail: format!(
+                    "Grid import this period was {:.1} kWh. Schedule flexible loads in the {} window and delay non-critical devices until PV is available.",
+                    totals.grid_import_kwh,
+                    hour_minutes_window(energy)
+                ),
+                window: if energy.low_tariff_enabled { Some(hour_minutes_window(energy)) } else { None },
+                template: None,
+                rule: None,
+            });
+        }
+    }
+    if is_summer {
+        out.push(Recommendation {
+            id: "summer-export-priority".into(),
+            priority: "high".into(),
+            title: "Summer mode: export surplus before overcharging battery".into(),
+            detail: format!(
+                "Season is summer. Prioritize exporting excess PV once battery is above {:.0}%; avoid charging battery from grid during expensive hours.",
+                overview
+                    .values
+                    .get("battery_soc")
+                    .map(|r| r.value)
+                    .unwrap_or(SUMMER_EXPORT_SOC_PCT)
+            ),
+            window: surplus_window.clone(),
+            template: None,
+            rule: None,
+        });
+        if has_role("air_conditioner") {
+            out.push(Recommendation {
+                id: "summer-cooling-pv".into(),
+                priority: "medium".into(),
+                title: "Summer mode: run cooling from PV surplus".into(),
+                detail: "Use PV surplus for air conditioning during the hottest hours instead of exporting at low feed-in prices.".into(),
+                window: peak_pv_window.map(str::to_string),
+                template: None,
+                rule: None,
+            });
+        }
+    }
+
     // Battery reserve / inverter mode hints based on latest overview.
     let soc = overview.values.get("battery_soc").map(|r| r.value);
     if let Some(soc) = soc
@@ -717,7 +785,7 @@ pub fn analysis_summary(analysis: &Analysis) -> String {
         t.self_sufficiency_rate
     ));
     out.push_str(&format!(
-        "Tariff: import {:.3} {}/kWh, export {:.3} {}/kWh, low-tariff {} ({}–{}), grid fee {:.2} {}/day, timezone offset {} min.\n",
+        "Tariff: import {:.3} {}/kWh, export {:.3} {}/kWh, low-tariff {} ({}–{}), grid fee {:.2} {}/day, timezone offset {} min, season mode {}.\n",
         analysis.prices.import_price_per_kwh,
         c,
         analysis.prices.export_price_per_kwh,
@@ -728,6 +796,7 @@ pub fn analysis_summary(analysis: &Analysis) -> String {
         analysis.prices.grid_fee_per_day,
         c,
         analysis.prices.timezone_offset_minutes,
+        analysis.prices.season_mode,
     ));
     out.push_str("Hourly average profile (local time; pv/load/grid W, SOC %):\n");
     for p in &analysis.hourly_profile {
@@ -842,5 +911,56 @@ mod tests {
         assert!(analysis.recommendations.iter().any(|r| r.id == "boiler-solar-window"));
         let text = analysis_summary(&analysis);
         assert!(text.contains("Energy analysis"));
+    }
+
+    #[test]
+    fn season_mode_switches_recommendations() {
+        let store = Store::open_memory().unwrap();
+        let mut config = Config::default();
+        let base = Utc::now() - Duration::hours(2);
+        let mut measurements = Vec::new();
+        for i in 0..=16 {
+            let ts = base + Duration::minutes(i * 5);
+            let mut pv = solar_core::model::Measurement::new("inv", solar_core::metric::CanonicalMetric::PvPower, 3000.0, solar_core::model::SourceKind::Simulated);
+            pv.ts = ts;
+            let mut load = solar_core::model::Measurement::new("inv", solar_core::metric::CanonicalMetric::LoadPower, 1000.0, solar_core::model::SourceKind::Simulated);
+            load.ts = ts;
+            let mut grid = solar_core::model::Measurement::new("inv", solar_core::metric::CanonicalMetric::GridPower, -2000.0, solar_core::model::SourceKind::Simulated);
+            grid.ts = ts;
+            let mut soc = solar_core::model::Measurement::new("inv", solar_core::metric::CanonicalMetric::BatterySoc, 80.0, solar_core::model::SourceKind::Simulated);
+            soc.ts = ts;
+            measurements.extend([pv, load, grid, soc]);
+        }
+        store.insert_measurements(&measurements).unwrap();
+        let mut ac = Device::new("ac-1", "Air conditioner", DeviceKind::TuyaDevice);
+        ac.role = Some("air_conditioner".into());
+        let devices = [ac];
+        let overview = store.overview(300).unwrap();
+
+        config.energy.season_mode = "winter".into();
+        let winter = build_analysis(&store, &config, &devices, &overview, 24).unwrap();
+        assert!(winter.recommendations.iter().any(|r| r.id == "winter-heating-priority"));
+        assert!(!winter.recommendations.iter().any(|r| r.id.starts_with("summer-")));
+        let winter_detail = winter
+            .recommendations
+            .iter()
+            .find(|r| r.id == "winter-heating-priority")
+            .map(|r| r.detail.clone())
+            .unwrap_or_default();
+        assert!(winter_detail.contains("40%"), "detail={winter_detail}");
+
+        config.energy.season_mode = "summer".into();
+        let summer = build_analysis(&store, &config, &devices, &overview, 24).unwrap();
+        assert!(summer.recommendations.iter().any(|r| r.id == "summer-export-priority"));
+        assert!(summer.recommendations.iter().any(|r| r.id == "summer-cooling-pv"));
+        assert!(!summer.recommendations.iter().any(|r| r.id.starts_with("winter-")));
+        assert!(analysis_summary(&summer).contains("season mode summer"));
+
+        config.energy.season_mode = "off".into();
+        let off = build_analysis(&store, &config, &devices, &overview, 24).unwrap();
+        assert!(!off
+            .recommendations
+            .iter()
+            .any(|r| r.id.starts_with("winter-") || r.id.starts_with("summer-")));
     }
 }

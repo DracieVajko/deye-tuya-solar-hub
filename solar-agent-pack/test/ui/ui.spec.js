@@ -76,6 +76,7 @@ const HUB_CONFIG = {
   network: { subnet: '192.168.1.0/24', scan_ports: [502, 8899, 6668], scan_timeout_ms: 400, tuya_discovery: false },
   mqtt: { enabled: false, host: '127.0.0.1', port: 1883, client_id: 'solarhub', username: '', password_set: false, topic_prefix: 'solarhub', home_assistant_discovery: true },
   safety: { control_enabled: true, dry_run: false, allow_cloud_control: false, require_confirmation: true, allowlist: ['deye-main:*'], max_commands_per_minute: 10 },
+  energy: { currency: 'EUR', import_price_per_kwh: 0.2, export_price_per_kwh: 0.08, low_tariff_enabled: true, low_tariff_import_price_per_kwh: 0.12, low_tariff_export_price_per_kwh: 0.05, low_tariff_start: '22:00', low_tariff_end: '06:00', grid_fee_per_day: 0.5, timezone_offset_minutes: 60, co2_kg_per_kwh: 0.15, season_mode: 'winter' },
   ai: { enabled: true, base_url: 'http://127.0.0.1:1234/v1', model: 'local-model', timeout_secs: 60, max_tokens: 600, reasoning_effort: 'none', system_prompt: 'You are an energy advisor.', api_key_set: false },
   credentials: {
     tuya_api_key_set: true, tuya_access_id_set: false, tuya_access_secret_set: false, tuya_uid: '', tuya_uid_set: false,
@@ -220,6 +221,20 @@ async function pluginPage(page, file) {
           deliver({ type: 'settings-data', reqId: data.reqId, ok: true, data: window.__meta });
         } else if (data && data.type === 'settings-rules') {
           deliver({ type: 'settings-data', reqId: data.reqId, ok: true, data: window.__rules });
+        } else if (data && data.type === 'settings-overview') {
+          deliver({ type: 'settings-data', reqId: data.reqId, ok: true, data: window.__overview });
+        } else if (data && data.type === 'settings-health') {
+          deliver({ type: 'settings-data', reqId: data.reqId, ok: true, data: { sources: [
+            { id: 'demo-inverter', name: 'Demo inverter', kind: 'deye_modbus', source: 'local', health: { state: 'online', message: 'poll ok', checked_at: new Date().toISOString(), latency_ms: 12 } }
+          ] } });
+        } else if (data && data.type === 'settings-events') {
+          deliver({ type: 'settings-data', reqId: data.reqId, ok: true, data: [
+            { id: 2, ts: new Date().toISOString(), level: 'info', kind: 'rule_notify', message: "rule 'demo-rule': PV surplus available", data: JSON.stringify({ rule: 'demo-rule' }) },
+            { id: 1, ts: new Date(Date.now() - 3600000).toISOString(), level: 'info', kind: 'rule_saved', message: "rule 'demo-rule' saved (enabled)", data: JSON.stringify({ rule: 'demo-rule' }) }
+          ] });
+        } else if (data && data.type === 'settings-device-settings') {
+          const payload = data.deviceId === 'demo-boiler' ? window.__tuyaSettings : window.__settings;
+          deliver({ type: 'settings-data', reqId: data.reqId, ok: true, data: payload });
         } else if (data && data.type === 'settings-save') {
           if (data.section === 'ai') {
             window.__hubConfig.ai = Object.assign({}, window.__hubConfig.ai, data.payload);
@@ -227,6 +242,9 @@ async function pluginPage(page, file) {
           }
           if (data.section === 'safety') {
             window.__hubConfig.safety = Object.assign({}, window.__hubConfig.safety, data.payload);
+          }
+          if (data.section === 'energy') {
+            window.__hubConfig.energy = Object.assign({}, window.__hubConfig.energy, data.payload);
           }
           if (data.section === 'general') {
             const p = data.payload || {};
@@ -840,12 +858,14 @@ test.describe('Solar Hub dashboard', () => {
     await page.locator('#cfg-energy-low-import').fill('0.13');
     await page.locator('#cfg-energy-low-start').fill('22:00');
     await page.locator('#cfg-energy-low-end').fill('06:00');
+    await page.locator('#cfg-energy-season').selectOption('winter');
     await page.locator('#save-energy').click();
     await expect(page.locator('#energy-status')).toContainText('Saved');
     expect(energyBody.import_price_per_kwh).toBe(0.25);
     expect(energyBody.export_price_per_kwh).toBe(0.1);
     expect(energyBody.low_tariff_enabled).toBe(true);
     expect(energyBody.low_tariff_start).toBe('22:00');
+    expect(energyBody.season_mode).toBe('winter');
   });
 
 test.describe('Cindy plugin panel', () => {
@@ -993,6 +1013,32 @@ test.describe('Cindy plugin settings', () => {
     await page.locator('#save-safety').click();
     await expect(page.locator('#safety-status')).toContainText('Saved');
     await page.screenshot({ path: path.join(ARTIFACTS, 'plugin-settings.png'), fullPage: true });
+  });
+
+  test('saves energy prices and season mode and monitors schedules', async ({ page }) => {
+    await pluginPage(page, 'settings.html');
+    await expect(page.locator('#energy-currency')).toHaveValue('EUR');
+    await expect(page.locator('#energy-import')).toHaveValue('0.2');
+    await expect(page.locator('#energy-season-winter')).toBeChecked();
+    await expect(page.locator('#hero-season')).toHaveText('Winter');
+    await expect(page.locator('#mon-pv')).toHaveText('3.20 kW');
+    await expect(page.locator('#mon-soc')).toHaveText('82%');
+    await expect(page.locator('#mon-sources')).toContainText('Demo inverter');
+    await expect(page.locator('#mon-sources')).toContainText('online');
+    await expect(page.locator('#mon-events')).toContainText('rule_notify');
+    await expect(page.locator('#rules-list')).toContainText('Last activity');
+    await expect(page.locator('#mon-tou')).toContainText('TOU enabled');
+    await expect(page.locator('#mon-tou')).toContainText('15:00');
+    await expect(page.locator('#mon-tou')).toContainText('10000 W');
+    await page.locator('#energy-import').fill('0.31');
+    await page.locator('label[for="energy-season-summer"]').click();
+    await page.locator('#save-energy').click();
+    await expect(page.locator('#energy-status')).toContainText('Saved');
+    const saved = await page.evaluate(() => window.__hubConfig.energy);
+    expect(saved.import_price_per_kwh).toBe(0.31);
+    expect(saved.season_mode).toBe('summer');
+    await expect(page.locator('#hero-season')).toHaveText('Summer');
+    await page.screenshot({ path: path.join(ARTIFACTS, 'plugin-settings-energy.png'), fullPage: true });
   });
 
   test('has no horizontal overflow at 320/390px and in RTL', async ({ page }) => {

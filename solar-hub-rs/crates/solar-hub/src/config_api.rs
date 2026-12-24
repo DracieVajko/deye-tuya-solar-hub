@@ -549,6 +549,13 @@ pub async fn update_energy(runtime: &HubRuntime, body: &Value) -> Result<Value, 
         }
         energy.co2_kg_per_kwh = value;
     }
+    if let Some(value) = body.get("season_mode").and_then(Value::as_str) {
+        let mode = value.trim().to_ascii_lowercase();
+        if !matches!(mode.as_str(), "auto" | "winter" | "summer" | "off") {
+            return Err("season_mode must be auto, winter, summer or off".into());
+        }
+        energy.season_mode = mode;
+    }
     let reloaded = save_and_load(runtime, &config, &HashMap::new())?;
     runtime.apply_config(reloaded).await.map_err(|e| e.to_string())?;
     Ok(get_settings(runtime).await)

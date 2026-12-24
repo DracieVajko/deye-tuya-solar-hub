@@ -1,5 +1,12 @@
 # Changelog — Deye & Tuya Solar Hub (standalone)
 
+## 1.0.8 — 2026-12-24
+
+- **Season mode (winter / summer / auto / off):** new `energy.season_mode` setting in the `[energy]` config (default `auto`, validated by `PUT /api/v1/config/energy` and returned by `GET /api/v1/config`). AI analysis (`/api/v1/ai/analysis`) and its text summary include the season mode and emit season-aware recommendations — **winter**: daytime heating/boiler priority, 40% evening battery reserve and a low-tariff grid-import hint when the period imported from the grid; **summer**: export surplus once the battery is above ~80% and run cooling from PV surplus when an air conditioner role exists.
+- **Web UI:** Season mode selector in Settings → Energy prices & tariff, saved with the rest of the tariff, localized in all 34 languages.
+- **Cindy plugin 1.0.8:** refreshed settings page (hero summary, section chips, icon cards), new **Energy prices, tariff & season mode** section, new **Schedule & live monitor** section (live tiles, connector health, automation/schedule activity with last-activity per policy, Deye six-slot TOU program reader).
+- Rust tests: new `season_mode_switches_recommendations` analysis test.
+
 ## 1.0.7 — 2026-12-23
 
 - **Web UI devices page refresh fix:** the 5-second background poll no longer rebuilds the device DOM when nothing changed. Open **Offline devices** section, open per-device **Tags & commands** (`<details>`), unsaved **room** and **custom type** drafts, focused input/caret and scroll position are preserved across refreshes; typing/saving no longer feels like the page reloads. Saving a role/room still refreshes only that device data.
