@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use solar_connectors::mqtt::MqttPublisher;
 use solar_connectors::registry::{Registry, build};
+use solar_connectors::DeviceConnector;
 use solar_core::config::{RuleActionConfig, RuleConfig, Config};
 use solar_core::model::{
     Command, CommandOutcome, CommandRequest, CommandResult, Device, DeviceKind, Health,
@@ -151,6 +152,9 @@ pub struct HubRuntime {
     pub started_at: DateTime<Utc>,
     devices_refreshed: Mutex<Option<Instant>>,
     soc_guard: Mutex<SocGuard>,
+    /// Last poll instant per connector id. Enables per-device polling
+    /// intervals (H1): cloud connectors can poll less often than local ones.
+    last_polled: Mutex<HashMap<String, Instant>>,
     /// Config file served by this runtime (watched for hot reload).
     config_path: Option<std::path::PathBuf>,
 }
@@ -199,6 +203,7 @@ impl HubRuntime {
             started_at: Utc::now(),
             devices_refreshed: Mutex::new(None),
             soc_guard: Mutex::new(soc_guard),
+            last_polled: Mutex::new(HashMap::new()),
             config_path,
         }))
     }
@@ -308,33 +313,94 @@ impl HubRuntime {
         let mut measurements: Vec<Measurement> = Vec::new();
         let registry = self.registry_snapshot().await;
         let config = self.config_snapshot().await;
+        let hub_interval = config.hub.poll_interval_secs.max(5);
 
-        for connector in &registry.connectors {
-            summary.connectors += 1;
-            let start = Instant::now();
-            let result = tokio::time::timeout(Duration::from_secs(25), connector.read()).await;
-            let health = match result {
-                Ok(Ok(readings)) => {
-                    let mut health = Health::online(format!("{} readings", readings.len()));
-                    health.latency_ms = Some(start.elapsed().as_millis() as u64);
-                    measurements.extend(readings);
-                    health
+        // Device id -> poll interval in seconds (0 = use hub interval).
+        let device_intervals: HashMap<String, u64> = config
+            .devices
+            .iter()
+            .map(|d| (d.id.clone(), d.poll_interval_secs))
+            .collect();
+
+        let now = Instant::now();
+
+        // Determine which connectors are due for polling based on their
+        // per-device interval (H1). Never-polled connectors are due immediately.
+        let due: Vec<Arc<dyn DeviceConnector>> = {
+            let last_polled = self.last_polled.lock().await;
+            registry
+                .connectors
+                .iter()
+                .filter_map(|connector| {
+                    let device_interval =
+                        device_intervals.get(connector.id()).copied().unwrap_or(0);
+                    let effective_interval =
+                        if device_interval > 0 { device_interval } else { hub_interval };
+                    let last = last_polled.get(connector.id()).copied().unwrap_or_else(|| {
+                        Instant::now() - Duration::from_secs(effective_interval as u64 + 1)
+                    });
+                    if now.duration_since(last).as_secs() >= effective_interval {
+                        Some(connector.clone())
+                    } else {
+                        None
+                    }
+                })
+                .collect()
+        };
+
+        let due_ids: Vec<String> = due.iter().map(|c| c.id().to_string()).collect();
+
+        // Poll due connectors in parallel instead of one after another.
+        if !due.is_empty() {
+            let futures: Vec<_> = due
+                .into_iter()
+                .map(|connector| {
+                    let id = connector.id().to_string();
+                    async move {
+                        let start = Instant::now();
+                        let result =
+                            tokio::time::timeout(Duration::from_secs(25), connector.read()).await;
+                        (id, start, result)
+                    }
+                })
+                .collect();
+
+            let results = futures_util::future::join_all(futures).await;
+
+            for (id, start, result) in results {
+                summary.connectors += 1;
+                match result {
+                    Ok(Ok(readings)) => {
+                        let mut health =
+                            Health::online(format!("{} readings", readings.len()));
+                        health.latency_ms = Some(start.elapsed().as_millis() as u64);
+                        measurements.extend(readings);
+                        self.health.write().await.insert(id, health);
+                    }
+                    Ok(Err(e)) => {
+                        summary.errors.push(format!("{}: {e}", id));
+                        let mut health = Health::offline(e.to_string());
+                        health.latency_ms = Some(start.elapsed().as_millis() as u64);
+                        self.health.write().await.insert(id, health);
+                    }
+                    Err(_) => {
+                        summary.errors.push(format!("{}: timed out", id));
+                        self.health
+                            .write()
+                            .await
+                            .insert(id, Health::offline("read timed out after 25s"));
+                    }
                 }
-                Ok(Err(e)) => {
-                    summary.errors.push(format!("{}: {e}", connector.id()));
-                    let mut health = Health::offline(e.to_string());
-                    health.latency_ms = Some(start.elapsed().as_millis() as u64);
-                    health
+            }
+
+            // Record the poll instant so the per-device interval is respected
+            // on the next cycle.
+            {
+                let mut last_polled = self.last_polled.lock().await;
+                for id in &due_ids {
+                    last_polled.insert(id.clone(), Instant::now());
                 }
-                Err(_) => {
-                    summary.errors.push(format!("{}: timed out", connector.id()));
-                    Health::offline("read timed out after 25s")
-                }
-            };
-            self.health
-                .write()
-                .await
-                .insert(connector.id().to_string(), health);
+            }
         }
 
         let mut soc_warnings: Vec<String> = Vec::new();
@@ -995,6 +1061,85 @@ mod soc_guard_tests {
         assert!(super::normalize_device_icon(Some("123456789".into())).is_err());
         assert!(super::normalize_device_icon(Some("<svg>".into())).is_err());
         assert!(super::normalize_device_icon(Some("a\nb".into())).is_err());
+    }
+
+    #[tokio::test]
+    async fn poll_once_respects_per_device_interval() {
+        // H1: connector s dlhým intervalom sa nemá opätovne pýtať, kým neuplynie jeho interval.
+        let config_text = r#"
+[hub]
+poll_interval_secs = 15
+[[devices]]
+id = "fast"
+name = "Fast"
+kind = "simulated"
+poll_interval_secs = 0
+[[devices]]
+id = "slow"
+name = "Slow"
+kind = "simulated"
+poll_interval_secs = 3600
+"#;
+        let dir = std::env::temp_dir().join(format!("solarhub-h1-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("config.toml");
+        std::fs::write(&path, config_text).unwrap();
+
+        let loaded = Config::load_from_files(&path, None).unwrap();
+        let runtime = HubRuntime::new(loaded, Some(path)).await.unwrap();
+
+        // First poll: oba konektory sú povinné (nikdy neboli pýtané).
+        let summary1 = runtime.poll_once().await;
+        assert_eq!(
+            summary1.connectors, 2,
+            "prvý poll má pýtať oba konektory"
+        );
+
+        // Second poll immediately: neither interval has elapsed (fast needs 15s,
+        // slow needs 3600s), so nothing is polled.
+        let summary2 = runtime.poll_once().await;
+        assert_eq!(
+            summary2.connectors, 0,
+            "second poll immediate: neither interval elapsed yet"
+        );
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test]
+    async fn poll_once_polls_all_on_first_call() {
+        // H1: prvý poll musí pýtať všetky konektory bez ohľadu na interval.
+        let config_text = r#"
+[hub]
+poll_interval_secs = 15
+[[devices]]
+id = "a"
+name = "A"
+kind = "simulated"
+poll_interval_secs = 60
+[[devices]]
+id = "b"
+name = "B"
+kind = "simulated"
+poll_interval_secs = 60
+"#;
+        let dir = std::env::temp_dir().join(format!("solarhub-h1-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("config.toml");
+        std::fs::write(&path, config_text).unwrap();
+
+        let loaded = Config::load_from_files(&path, None).unwrap();
+        let runtime = HubRuntime::new(loaded, Some(path)).await.unwrap();
+
+        let summary = runtime.poll_once().await;
+        assert_eq!(
+            summary.connectors, 2,
+            "prvý poll má pýtať všetky konektory"
+        );
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
 }

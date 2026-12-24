@@ -241,8 +241,18 @@ impl Default for MqttConfig {
 pub struct DeviceConfig {
     pub id: String,
     pub name: String,
+    /// Polling interval in seconds. `0` means "use the hub-wide
+    /// `hub.poll_interval_secs`". Cloud connectors (Deye Cloud, Tuya Cloud)
+    /// should use a longer interval (e.g. 300 s) to avoid rate limits; local
+    /// connectors (Modbus, Tuya Local, Shelly) can stay at the hub default.
+    #[serde(default = "default_device_poll_interval")]
+    pub poll_interval_secs: u64,
     #[serde(flatten)]
     pub transport: TransportConfig,
+}
+
+fn default_device_poll_interval() -> u64 {
+    0 // 0 = use hub.poll_interval_secs
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -888,6 +898,7 @@ mod tests {
         config.devices.push(DeviceConfig {
             id: "deye-main".into(),
             name: "Deye inverter".into(),
+            poll_interval_secs: 0,
             transport: TransportConfig::DeyeHybrid {
                 local: Box::new(TransportConfig::DeyeModbus {
                     host: "192.168.1.50".into(),
@@ -909,6 +920,7 @@ mod tests {
         config.devices.push(DeviceConfig {
             id: "tuya-cloud".into(),
             name: "Tuya".into(),
+            poll_interval_secs: 0,
             transport: TransportConfig::TuyaCloud {
                 access_id: String::new(),
                 access_secret: String::new(),

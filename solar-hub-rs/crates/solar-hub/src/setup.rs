@@ -250,7 +250,7 @@ fn setup_deye(
         }
     };
 
-    upsert_device(config, DeviceConfig { id, name, transport });
+    upsert_device(config, DeviceConfig { id, name, poll_interval_secs: 0, transport });
     println!("Deye device saved in memory (menu 7 writes the files).\n");
     Ok(())
 }
@@ -290,7 +290,7 @@ fn setup_tuya(
             api_key: String::new(),
         }
     };
-    upsert_device(config, DeviceConfig { id, name, transport });
+    upsert_device(config, DeviceConfig { id, name, poll_interval_secs: 0, transport });
     println!("Tuya saved in memory (menu 7 writes the files).\n");
     Ok(())
 }
@@ -609,6 +609,7 @@ mod tests {
         let device = |name: &str| DeviceConfig {
             id: "d".into(),
             name: name.into(),
+            poll_interval_secs: 0,
             transport: TransportConfig::Simulated { online: true, metrics: Default::default() },
         };
         upsert_device(&mut config, device("first"));
