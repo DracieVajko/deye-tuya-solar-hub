@@ -1,7 +1,12 @@
 # Changelog — Deye & Tuya Solar Hub (standalone)
 
-## Unreleased
+## 1.0.9 — 2026-12-25
 
+- **Web UI — browser translation blocked:** the page opts out of automatic browser translation, which could rewrite live values and units such as `W`.
+- **Web UI — translations:** corrected energy terms (grid, import and export prices, power, current), broken `{placeholders}` and texts translated out of context. "Cloud" stays "Cloud" in every language. Buttons, confirmations and status messages that were always English now follow the selected language.
+- **Web UI — phones:** vertical menu drawer and settings section picker on narrow screens.
+- **Polling:** per-device polling intervals and parallel reads.
+- **Windows startup:** startup entries show when Task Manager disabled them, and the launcher repairs itself.
 - **Security — settings save no longer drops the API token:** saving any setting replaced a literal `hub.api_token` with `${SOLARHUB_API_TOKEN}` without storing its value, so the API accepted requests without a token. The same happened to literal AI, MQTT, Deye and Tuya credentials, which were lost.
 - **Security — no secrets in `config.toml`:** `tuya_local.local_key`, `shelly.auth` and `http_json` headers were written in plain text on every settings save. Literal secrets now move to `.env`; existing `${VAR}` references stay as they are.
 - **Several inverters keep their own address:** a settings save no longer replaces every `deye_modbus` host with `${DEYE_MODBUS_HOST}`, and the credentials form changes only the inverter it shows.

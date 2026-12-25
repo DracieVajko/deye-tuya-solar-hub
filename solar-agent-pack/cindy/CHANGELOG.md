@@ -1,5 +1,9 @@
 # Changelog — Deye & Tuya Solar Hub (Cindy plugin)
 
+## 1.0.9 — 2026-12-25 (unified with standalone hub 1.0.9)
+
+- The panel and settings pages opt out of automatic browser translation, which could rewrite live values and units such as `W`.
+
 ## 1.0.8 — 2026-12-24 (unified with standalone hub 1.0.8)
 
 - **Settings redesign** (OpenDesign-style): hero header with a live hub-state pill and summary stats (hub, devices online, enabled policies, season mode), sticky section chips, icon-titled cards, gradient primary buttons and visible focus rings.

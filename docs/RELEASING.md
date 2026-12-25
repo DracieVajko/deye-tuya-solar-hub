@@ -4,7 +4,7 @@ Single project repository: `DracieVajko/deye-tuya-solar-hub`. Active development
 
 ## Versioning
 
-- Standalone hub (`solar-hub-rs/Cargo.toml`, workspace version) and Cindy plugin (`solar-agent-pack/cindy/ghost.json`) share one version: currently **1.0.8**.
+- Standalone hub (`solar-hub-rs/Cargo.toml`, workspace version) and Cindy plugin (`solar-agent-pack/cindy/ghost.json`) share one version: currently **1.0.9**.
 - Bump both in the same change; update `solar-hub-rs/CHANGELOG.md`, `solar-agent-pack/cindy/CHANGELOG.md`, plugin `ghost.json.releaseNotes` (one language, plain text, complete change list for marketplace updates) and README references.
 - Never reuse a version that was submitted to the public plugin marketplace.
 

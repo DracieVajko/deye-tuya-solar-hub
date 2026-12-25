@@ -1,7 +1,8 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" translate="no">
 <head>
 <meta charset="utf-8">
+<meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Deye &amp; Tuya Solar Hub</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -974,7 +975,7 @@
       </a>
     </nav>
     <div class="sidebar-foot">
-      <div>Standalone local hub · <span id="version">v–</span></div>
+      <div><span data-i18n="sidebar_hub">Standalone local hub ·</span> <span id="version">v–</span></div>
       <div data-i18n="sidebar_safety">Control goes through the audited API · safety allowlist applies.</div>
     </div>
   </aside>
@@ -989,7 +990,7 @@
         <p class="page-sub" id="page-sub"></p>
       </div>
       <div class="topbar-right">
-        <span class="status-pill"><span class="dot" id="dot"></span><span id="hub-state">connecting…</span></span>
+        <span class="status-pill"><span class="dot" id="dot"></span><span id="hub-state" data-i18n="connecting">connecting…</span></span>
         <span class="updated" id="updated"></span>
         <select class="lang-select" id="lang-select" aria-label="Language"></select>
         <button class="btn btn-sm" id="refresh-btn" type="button" data-i18n="refresh">Refresh</button>
@@ -1023,7 +1024,7 @@
               <div class="stat-mini"><strong id="stat-rules">–</strong><span data-i18n="policies_enabled">policies enabled</span></div>
               <div class="stat-mini"><strong id="stat-sources">–</strong><span data-i18n="sources_online">sources online</span></div>
             </div>
-            <div class="sub" style="margin-top:12px" id="overview-summary">Loading…</div>
+            <div class="sub" style="margin-top:12px" id="overview-summary" data-i18n="loading">Loading…</div>
           </div>
         </div>
         <div class="overview-bottom">
@@ -1076,7 +1077,7 @@
         <div class="two-col">
           <div class="panel">
             <div class="section-title"><h3 data-i18n="policies">Policies</h3><button class="btn btn-sm" id="new-rule-btn" type="button" data-i18n="new_policy">New policy</button></div>
-            <div id="rules"><div class="empty">Loading…</div></div>
+            <div id="rules"><div class="empty" data-i18n="loading">Loading…</div></div>
           </div>
           <div class="panel">
             <div class="section-title"><h3 id="rule-form-title" data-i18n="rule_new_title">New policy</h3></div>
@@ -1427,7 +1428,7 @@
           </div>
           <div class="panel">
             <div class="section-title"><h3 data-i18n="recent_events">Recent events</h3></div>
-            <ul class="events" id="events"><li class="empty">Loading…</li></ul>
+            <ul class="events" id="events"><li class="empty" data-i18n="loading">Loading…</li></ul>
           </div>
           <div class="panel">
             <div class="section-title"><h3 data-i18n="command_audit">Command audit</h3></div>
@@ -1442,7 +1443,7 @@
 <dialog class="modal" id="device-dialog" aria-labelledby="dialog-title">
   <div class="modal-card">
     <div class="modal-head">
-      <h2 id="dialog-title">Device controls</h2>
+      <h2 id="dialog-title" data-i18n="controls">Controls &amp; switching</h2>
       <button class="btn btn-sm" id="dialog-close" type="button" aria-label="Close device controls" data-i18n="close">Close</button>
     </div>
     <div class="modal-body" id="dialog-body"></div>
@@ -1945,7 +1946,7 @@ const I18N_AUTO = {
     "metric_grid_voltage": "Síťové napětí",
     "metric_grid_frequency": "Frekvence sítě",
     "source_local": "místní",
-    "source_cloud": "mrak",
+    "source_cloud": "cloud",
     "source_mqtt": "mqtt",
     "source_http": "http",
     "source_simulated": "simulované",
@@ -2253,7 +2254,7 @@ const I18N_AUTO = {
     "metric_grid_voltage": "Napięcie sieciowe",
     "metric_grid_frequency": "Częstotliwość sieci",
     "source_local": "lokalny",
-    "source_cloud": "chmura",
+    "source_cloud": "cloud",
     "source_mqtt": "mqtt",
     "source_http": "http",
     "source_simulated": "symulowane",
@@ -2561,7 +2562,7 @@ const I18N_AUTO = {
     "metric_grid_voltage": "Hálózati feszültség",
     "metric_grid_frequency": "Rács frekvencia",
     "source_local": "helyi",
-    "source_cloud": "felhő",
+    "source_cloud": "cloud",
     "source_mqtt": "mqtt",
     "source_http": "http",
     "source_simulated": "szimulált",
@@ -2868,7 +2869,7 @@ const I18N_AUTO = {
     "metric_grid_voltage": "Netzspannung",
     "metric_grid_frequency": "Netzfrequenz",
     "source_local": "lokal",
-    "source_cloud": "Wolke",
+    "source_cloud": "cloud",
     "source_mqtt": "mqtt",
     "source_http": "http",
     "source_simulated": "simuliert",
@@ -3176,7 +3177,7 @@ const I18N_AUTO = {
     "metric_grid_voltage": "Tension du réseau",
     "metric_grid_frequency": "Fréquence du réseau",
     "source_local": "locale",
-    "source_cloud": "nuage",
+    "source_cloud": "cloud",
     "source_mqtt": "mqtt",
     "source_http": "http",
     "source_simulated": "simulé",
@@ -3484,7 +3485,7 @@ const I18N_AUTO = {
     "metric_grid_voltage": "Tensión de red",
     "metric_grid_frequency": "Frecuencia de red",
     "source_local": "locales",
-    "source_cloud": "nube",
+    "source_cloud": "cloud",
     "source_mqtt": "mqtt",
     "source_http": "http",
     "source_simulated": "simulado",
@@ -3792,7 +3793,7 @@ const I18N_AUTO = {
     "metric_grid_voltage": "Tensione di rete",
     "metric_grid_frequency": "Frequenza di rete",
     "source_local": "locale",
-    "source_cloud": "nuvola",
+    "source_cloud": "cloud",
     "source_mqtt": "mqtt",
     "source_http": "http",
     "source_simulated": "simulato",
@@ -4100,7 +4101,7 @@ const I18N_AUTO = {
     "metric_grid_voltage": "Tensão da rede",
     "metric_grid_frequency": "Frequência da rede",
     "source_local": "locais",
-    "source_cloud": "nuvem",
+    "source_cloud": "cloud",
     "source_mqtt": "mqtt",
     "source_http": "http",
     "source_simulated": "simulado",
@@ -4408,7 +4409,7 @@ const I18N_AUTO = {
     "metric_grid_voltage": "Netspanning",
     "metric_grid_frequency": "Netfrequentie",
     "source_local": "lokaal",
-    "source_cloud": "wolk",
+    "source_cloud": "cloud",
     "source_mqtt": "mqtt",
     "source_http": "http",
     "source_simulated": "gesimuleerd",
@@ -4748,7 +4749,7 @@ const I18N_AUTO = {
     "metric_grid_voltage": "Tensiunea rețelei",
     "metric_grid_frequency": "Frecvența rețelei",
     "source_local": "locale",
-    "source_cloud": "nor",
+    "source_cloud": "cloud",
     "source_mqtt": "mqtt",
     "source_http": "http",
     "source_simulated": "simulat",
@@ -5056,7 +5057,7 @@ const I18N_AUTO = {
     "metric_grid_voltage": "Напруга мережі",
     "metric_grid_frequency": "Частота сітки",
     "source_local": "місцевий",
-    "source_cloud": "хмара",
+    "source_cloud": "cloud",
     "source_mqtt": "mqtt",
     "source_http": "http",
     "source_simulated": "змодельований",
@@ -5364,7 +5365,7 @@ const I18N_AUTO = {
     "metric_grid_voltage": "Напряжение сети",
     "metric_grid_frequency": "Частота сети",
     "source_local": "местный",
-    "source_cloud": "облако",
+    "source_cloud": "cloud",
     "source_mqtt": "mqtt",
     "source_http": "http",
     "source_simulated": "смоделированный",
@@ -5672,7 +5673,7 @@ const I18N_AUTO = {
     "metric_grid_voltage": "Şebeke gerilimi",
     "metric_grid_frequency": "Şebeke frekansı",
     "source_local": "yerel",
-    "source_cloud": "bulut",
+    "source_cloud": "cloud",
     "source_mqtt": "mqtt",
     "source_http": "http",
     "source_simulated": "simüle edilmiş",
@@ -6055,7 +6056,7 @@ const I18N_AUTO = {
     "metric_grid_voltage": "Τάση δικτύου",
     "metric_grid_frequency": "Συχνότητα πλέγματος",
     "source_local": "τοπική",
-    "source_cloud": "σύννεφο",
+    "source_cloud": "cloud",
     "source_mqtt": "mqtt",
     "source_http": "http",
     "source_simulated": "προσομοίωση",
@@ -6438,7 +6439,7 @@ const I18N_AUTO = {
     "metric_grid_voltage": "Nätspänning",
     "metric_grid_frequency": "Grid frekvens",
     "source_local": "lokalt",
-    "source_cloud": "moln",
+    "source_cloud": "cloud",
     "source_mqtt": "mqtt",
     "source_http": "http",
     "source_simulated": "simulerade",
@@ -6821,7 +6822,7 @@ const I18N_AUTO = {
     "metric_grid_voltage": "Nettspenning",
     "metric_grid_frequency": "Nettfrekvens",
     "source_local": "lokale",
-    "source_cloud": "sky",
+    "source_cloud": "cloud",
     "source_mqtt": "mqtt",
     "source_http": "http",
     "source_simulated": "simulert",
@@ -7204,7 +7205,7 @@ const I18N_AUTO = {
     "metric_grid_voltage": "Netspænding",
     "metric_grid_frequency": "Netfrekvens",
     "source_local": "lokale",
-    "source_cloud": "sky",
+    "source_cloud": "cloud",
     "source_mqtt": "mqtt",
     "source_http": "http",
     "source_simulated": "simuleret",
@@ -7587,7 +7588,7 @@ const I18N_AUTO = {
     "metric_grid_voltage": "Verkkojännite",
     "metric_grid_frequency": "Verkon taajuus",
     "source_local": "paikallinen",
-    "source_cloud": "pilvi",
+    "source_cloud": "cloud",
     "source_mqtt": "mqtt",
     "source_http": "http",
     "source_simulated": "simuloitu",
@@ -7970,7 +7971,7 @@ const I18N_AUTO = {
     "metric_grid_voltage": "Mrežni napon",
     "metric_grid_frequency": "Frekvencija mreže",
     "source_local": "lokalni",
-    "source_cloud": "oblak",
+    "source_cloud": "cloud",
     "source_mqtt": "mqtt",
     "source_http": "http",
     "source_simulated": "simulirano",
@@ -8353,7 +8354,7 @@ const I18N_AUTO = {
     "metric_grid_voltage": "Напон мреже",
     "metric_grid_frequency": "Фреквенција мреже",
     "source_local": "локални",
-    "source_cloud": "облак",
+    "source_cloud": "cloud",
     "source_mqtt": "мктт",
     "source_http": "хттп",
     "source_simulated": "симулирани",
@@ -8736,7 +8737,7 @@ const I18N_AUTO = {
     "metric_grid_voltage": "Напрежение на мрежата",
     "metric_grid_frequency": "Честота на мрежата",
     "source_local": "местен",
-    "source_cloud": "облак",
+    "source_cloud": "cloud",
     "source_mqtt": "mqtt",
     "source_http": "http",
     "source_simulated": "симулиран",
@@ -9044,7 +9045,7 @@ const I18N_AUTO = {
     "metric_grid_voltage": "电网电压",
     "metric_grid_frequency": "电网频率",
     "source_local": "本地的",
-    "source_cloud": "云",
+    "source_cloud": "cloud",
     "source_mqtt": "MQTT",
     "source_http": "http",
     "source_simulated": "模拟的",
@@ -9352,7 +9353,7 @@ const I18N_AUTO = {
     "metric_grid_voltage": "系統電圧",
     "metric_grid_frequency": "グリッド周波数",
     "source_local": "地元の",
-    "source_cloud": "雲",
+    "source_cloud": "cloud",
     "source_mqtt": "mqtt",
     "source_http": "http",
     "source_simulated": "シミュレートされた",
@@ -9692,7 +9693,7 @@ const I18N_AUTO = {
     "metric_grid_voltage": "그리드 전압",
     "metric_grid_frequency": "그리드 주파수",
     "source_local": "지역",
-    "source_cloud": "구름",
+    "source_cloud": "cloud",
     "source_mqtt": "mqtt",
     "source_http": "http",
     "source_simulated": "시뮬레이션",
@@ -10000,7 +10001,7 @@ const I18N_AUTO = {
     "metric_grid_voltage": "جهد الشبكة",
     "metric_grid_frequency": "تردد الشبكة",
     "source_local": "محلي",
-    "source_cloud": "سحابة",
+    "source_cloud": "cloud",
     "source_mqtt": "com.mqtt",
     "source_http": "http",
     "source_simulated": "محاكاة",
@@ -10340,7 +10341,7 @@ const I18N_AUTO = {
     "metric_grid_voltage": "מתח רשת",
     "metric_grid_frequency": "תדר רשת",
     "source_local": "מקומי",
-    "source_cloud": "ענן",
+    "source_cloud": "cloud",
     "source_mqtt": "mqtt",
     "source_http": "http",
     "source_simulated": "מדומה",
@@ -10680,7 +10681,7 @@ const I18N_AUTO = {
     "metric_grid_voltage": "ग्रिड वोल्टेज",
     "metric_grid_frequency": "ग्रिड आवृत्ति",
     "source_local": "स्थानीय",
-    "source_cloud": "बादल",
+    "source_cloud": "cloud",
     "source_mqtt": "mqtt",
     "source_http": "http",
     "source_simulated": "नकली",
@@ -11020,7 +11021,7 @@ const I18N_AUTO = {
     "metric_grid_voltage": "Tegangan jaringan",
     "metric_grid_frequency": "Frekuensi jaringan",
     "source_local": "lokal",
-    "source_cloud": "awan",
+    "source_cloud": "cloud",
     "source_mqtt": "mqtt",
     "source_http": "http",
     "source_simulated": "disimulasikan",
@@ -11360,7 +11361,7 @@ const I18N_AUTO = {
     "metric_grid_voltage": "Điện áp lưới",
     "metric_grid_frequency": "Tần số lưới",
     "source_local": "địa phương",
-    "source_cloud": "đám mây",
+    "source_cloud": "cloud",
     "source_mqtt": "mqtt",
     "source_http": "http",
     "source_simulated": "mô phỏng",
@@ -11743,7 +11744,7 @@ const I18N_AUTO = {
     "metric_grid_voltage": "แรงดันไฟฟ้ากริด",
     "metric_grid_frequency": "ความถี่กริด",
     "source_local": "ท้องถิ่น",
-    "source_cloud": "เมฆ",
+    "source_cloud": "cloud",
     "source_mqtt": "ตรม",
     "source_http": "http",
     "source_simulated": "จำลอง",
@@ -12126,7 +12127,7 @@ const I18N_AUTO = {
     "metric_grid_voltage": "ولتاژ شبکه",
     "metric_grid_frequency": "فرکانس شبکه",
     "source_local": "محلی",
-    "source_cloud": "ابر",
+    "source_cloud": "cloud",
     "source_mqtt": "mqtt",
     "source_http": "http",
     "source_simulated": "شبیه سازی شده",
@@ -12509,7 +12510,7 @@ const I18N_AUTO = {
     "metric_grid_voltage": "گرڈ وولٹیج",
     "metric_grid_frequency": "گرڈ فریکوئنسی",
     "source_local": "مقامی",
-    "source_cloud": "بادل",
+    "source_cloud": "cloud",
     "source_mqtt": "mqtt",
     "source_http": "http",
     "source_simulated": "نقلی",
@@ -16192,6 +16193,44 @@ const ICON_I18N = {
   ur: { icon_picker_title: "ڈیوائس آئیکن کا انتخاب کریں۔", icon_custom_label: "حسب ضرورت ایموجی یا کردار", icon_saved: "آئیکن محفوظ ہو گیا۔", icon_change: "آئیکن تبدیل کریں۔" }
 };
 Object.entries(ICON_I18N).forEach(([lang, table]) => { I18N[lang] = Object.assign(I18N[lang] || {}, table); });
+// Reviewed corrections; applied last so they win over the generated tables above.
+// Keep "Cloud", product names, rule syntax and {placeholders} untranslated.
+const I18N_FIXES = {
+  sk: {"err_tuya":"Tuya Cloud odmietol požiadavku (kód {n}).","err_cloud_disabled":"Ovládanie cez Cloud je vypnuté v bezpečnostných nastaveniach (allow_cloud_control).","credentials_h3":"API kľúče a prihlásenie do Cloudu","allow_cloud":"Povoliť ovládanie cez Cloud","preferences":"Predvoľby prehľadu","live":"naživo","no_live_readings":"žiadne aktuálne hodnoty","live_readings":"Aktuálne hodnoty","check_sources":"stav zdrojov nájdete v časti Aktivita","err_tuya_rate":"Tuya: prekročený limit požiadaviek. Chvíľu počkajte alebo si vygenerujte nový sk- API kľúč.","role_smart_plug":"Inteligentná zásuvka","err_settings_unavailable":"Nastavenia pre toto zariadenie nie sú dostupné (konektor je offline alebo prekročil limit požiadaviek).","update_slow":"Aktualizácia trvá dlhšie, než sa očakávalo. Skontrolujte ikonu v oznamovacej oblasti alebo logy."},
+  cs: {"metric_switch":"Spínač","metric_power":"Výkon","metric_current":"Proud","tou_charge":"Nabíjení","tou_sell":"Prodej","stale":"zastaralé","live":"živě","metric_totals_import":"Odběr ze sítě","metric_totals_export":"Dodávka do sítě","energy_import_price":"Cena odběru za kWh","energy_export_price":"Cena dodávky za kWh","energy_low_import":"Cena odběru v nízkém tarifu za kWh","energy_low_export":"Cena dodávky v nízkém tarifu za kWh","energy_low_start":"Nízký tarif od (HH:MM)","energy_low_end":"Nízký tarif do (HH:MM)","save_ai":"Uložit AI","activity_kind":"Typ","role_camera":"Kamera","tou_power":"Výkon","mqtt_host":"MQTT broker","ai_max_tokens":"Max tokens","err_tuya":"Tuya Cloud odmítl požadavek (kód {n}).","err_cloud_disabled":"Ovládání přes Cloud je vypnuté v bezpečnostním nastavení (allow_cloud_control).","credentials_h3":"API klíče a přihlášení do Cloudu","allow_cloud":"Povolit ovládání přes Cloud","deye_app_id":"Deye Cloud App ID","deye_app_secret":"Deye Cloud App Secret","mqtt_h3":"MQTT & Home Assistant","rule_when_ph":"pv_power < 150 AND battery_soc < 80","rule_command_ph":"switch_1","rule_value_ph":"true / false / číslo","preferences":"Předvolby přehledu","custom_hours":"Vlastní počet hodin","sort_custom":"Vlastní pořadí","move_up":"Posunout nahoru","move_down":"Posunout dolů","suggest_boiler_rule":"Vytvoř pravidlo pro bojler z přebytku FV","estimated":"odhad","stale_after":"Zastaralé po (s)","waiting_data":"čeká na data","metrics_tracked":"sledovaných metrik","all_sources_healthy":"všechny zdroje v pořádku","check_sources":"stav zdrojů najdete v části Aktivita","cannot_reach_hub":"Nelze se spojit s hubem","no_live_readings":"žádné aktuální hodnoty","live_readings":"Aktuální hodnoty","rule_when_short":"Když","rule_when":"Když (výraz)","rule_for_short":"po dobu","rule_for":"Po dobu (s)","rule_cooldown_short":"prodleva","rule_cooldown":"Prodleva (s)","rule_dry_run":"Zkušební běh","secret_set_placeholder":"•••• nastaveno — pro zachování nechte prázdné","err_credentials_required":"Vyplňte alespoň jedno pole (- smaže tajný údaj).","err_internal":"Interní chyba hubu. Podrobnosti najdete v protokolech.","err_network":"Nelze se spojit s hubem nebo síťovým koncovým bodem.","update_up_to_date":"Máte nejnovější verzi","update_confirm":"Stáhnout a nainstalovat Solar Hub","update_confirm_title":"Stáhnout a nainstalovat Solar Hub","update_slow":"Aktualizace trvá déle, než se očekávalo. Zkontrolujte ikonu v oznamovací oblasti nebo protokoly.","update_sudo_hint":"Na počítači s hubem spusťte `sudo solarhub update`.","flow_note":"Kladná síť = odběr, záporná = dodávka. Kladný výkon baterie = nabíjení.","sidebar_safety":"Ovládání jde přes auditované API · platí bezpečnostní seznam povolených.","connecting":"připojování…","device_search_ph":"název, id, místnost…","rule_name":"Název","sort_name":"Název","action_command_role":"Příkaz všem zařízením s rolí","action_command":"Příkaz jednomu zařízení","settings_sub2":"; prázdné pole ponechá uložený tajný údaj.","scan_ports":"Skenované porty","lan_subnet":"Podsíť pro sken LAN","tuya_discovery":"Vyhledávání Tuya přes UDP","ha_discovery":"Vyhledávání Home Assistant","stored_env":"uloženo v .env na hubu","ai_model_picker":"Výběr modelu","ai_pick_model":"— obnovte pro načtení modelů —","ai_reasoning":"Míra uvažování","ai_system_prompt":"Systémový prompt","save_credentials":"Uložit přihlašovací údaje","save_safety":"Uložit bezpečnost","save_energy":"Uložit ceny energií","restart_apply":"vyžaduje restart","token_set":"nastaven (vyžaduje bearer token)","token_not_set":"nenastaven (pouze loopback)","check_updates":"Zkontrolovat aktualizace","install_update":"Nainstalovat aktualizaci","telemetry_metric":"Metrika","history_metric":"Metrika","activity_health":"Stav","tou_title":"Time of Use","energy_low_enabled":"Použít okno nízkého tarifu","ai_analysis_btn":"Analyzovat a navrhnout plán","ai_plan_agent":"Navrhnout plán v Agentovi","analysis_import_cost":"Náklady na odběr","analysis_export_revenue":"Výnos z dodávky","analysis_savings":"Úspora oproti síti","preset_energy":"Energie komplet","zoom_reset":"Obnovit","chart_hint":"Pro zobrazení hodnot najeďte na graf nebo ho vyberte"},
+  pl: {"metric_current":"Prąd","tou_charge":"Ładowanie","tou_sell":"Sprzedaż","live":"na żywo","metric_totals_import":"Pobór z sieci","metric_totals_export":"Oddawanie do sieci","energy_import_price":"Cena poboru za kWh","energy_export_price":"Cena oddawania za kWh","energy_low_import":"Cena poboru w niskiej taryfie za kWh","energy_low_export":"Cena oddawania w niskiej taryfie za kWh","energy_low_start":"Niska taryfa od (GG:MM)","energy_low_end":"Niska taryfa do (GG:MM)","save_ai":"Zapisz AI","activity_kind":"Typ","mqtt_host":"MQTT broker","ai_max_tokens":"Max tokens","err_tuya":"Tuya Cloud odrzucił żądanie (kod {n}).","err_cloud_disabled":"Sterowanie przez Cloud jest wyłączone w ustawieniach bezpieczeństwa (allow_cloud_control).","credentials_h3":"Klucze API i dane logowania Cloud","allow_cloud":"Zezwól na sterowanie przez Cloud","deye_app_id":"Deye Cloud App ID","deye_app_secret":"Deye Cloud App Secret","mqtt_h3":"MQTT & Home Assistant","rule_when_ph":"pv_power < 150 AND battery_soc < 80","rule_command_ph":"switch_1","err_unknown":"Nieoczekiwany błąd: {detail}","rule_value_ph":"true / false / 123"},
+  hu: {"metric_power":"Teljesítmény","metric_current":"Áram","tou_sell":"Eladás","stale":"elavult","live":"élő","metric_totals_import":"Hálózati vételezés","metric_totals_export":"Hálózati betáplálás","energy_import_price":"Vételezési ár kWh-nként","energy_export_price":"Betáplálási ár kWh-nként","energy_low_import":"Alacsony tarifás vételezési ár kWh-nként","energy_low_export":"Alacsony tarifás betáplálási ár kWh-nként","energy_low_start":"Alacsony tarifa kezdete (ÓÓ:PP)","energy_low_end":"Alacsony tarifa vége (ÓÓ:PP)","save_ai":"AI mentése","activity_kind":"Típus","tou_power":"Teljesítmény","mqtt_host":"MQTT broker","ai_max_tokens":"Max tokens","err_tuya":"A Tuya Cloud elutasította a kérést (kód: {n}).","err_cloud_disabled":"A Cloud vezérlés ki van kapcsolva a biztonsági beállításokban (allow_cloud_control).","credentials_h3":"API-kulcsok és Cloud hitelesítő adatok","allow_cloud":"Cloud vezérlés engedélyezése","mqtt_h3":"MQTT & Home Assistant","rule_when_ph":"pv_power < 150 AND battery_soc < 80","rule_command_ph":"switch_1","rule_value_ph":"true / false / 123"},
+  de: {"metric_switch":"Schalter","metric_power":"Leistung","metric_current":"Strom","tou_charge":"Laden","stale":"veraltet","live":"live","metric_totals_import":"Netzbezug","metric_totals_export":"Netzeinspeisung","energy_import_price":"Bezugspreis pro kWh","energy_export_price":"Einspeisepreis pro kWh","energy_low_import":"Bezugspreis im Niedertarif pro kWh","energy_low_export":"Einspeisepreis im Niedertarif pro kWh","energy_low_start":"Niedertarif ab (HH:MM)","energy_low_end":"Niedertarif bis (HH:MM)","save_ai":"KI speichern","activity_kind":"Typ","tou_power":"Leistung","mqtt_host":"MQTT broker","ai_max_tokens":"Max tokens","err_tuya":"Tuya Cloud hat die Anfrage abgelehnt (Code {n}).","credentials_h3":"API-Schlüssel und Cloud-Zugangsdaten","deye_app_id":"Deye Cloud App ID","deye_app_secret":"Deye Cloud App Secret","rule_id_ph":"pv-smart-plugs-off","rule_when_ph":"pv_power < 150 AND battery_soc < 80","err_http":"Der Hub hat HTTP {code} zurückgegeben.","rule_value_ph":"true / false / 123"},
+  fr: {"metric_switch":"Interrupteur","metric_current":"Courant","tou_charge":"Charge","tou_sell":"Vente","stale":"obsolète","live":"en direct","metric_totals_import":"Soutirage réseau","metric_totals_export":"Injection réseau","energy_import_price":"Prix de soutirage par kWh","energy_export_price":"Prix d’injection par kWh","energy_low_import":"Prix de soutirage en heures creuses par kWh","energy_low_export":"Prix d’injection en heures creuses par kWh","energy_low_start":"Début des heures creuses (HH:MM)","energy_low_end":"Fin des heures creuses (HH:MM)","save_ai":"Enregistrer l’IA","activity_kind":"Type","role_camera":"Caméra","mqtt_host":"MQTT broker","ai_max_tokens":"Max tokens","err_tuya":"Tuya Cloud a rejeté la requête (code {n}).","err_cloud_disabled":"Le contrôle via le Cloud est désactivé dans les paramètres de sécurité (allow_cloud_control).","credentials_h3":"Clés API et identifiants Cloud","allow_cloud":"Autoriser le contrôle via le Cloud","deye_app_id":"Deye Cloud App ID","deye_app_secret":"Deye Cloud App Secret","mqtt_h3":"MQTT & Home Assistant","rule_when_ph":"pv_power < 150 AND battery_soc < 80","rule_command_ph":"switch_1","err_unknown":"Erreur inattendue : {detail}","rule_value_ph":"true / false / 123"},
+  es: {"metric_switch":"Interruptor","metric_power":"Potencia","metric_current":"Corriente","tou_charge":"Carga","tou_sell":"Venta","stale":"desactualizado","live":"en vivo","metric_totals_import":"Consumo de red","metric_totals_export":"Inyección a red","energy_import_price":"Precio de compra por kWh","energy_export_price":"Precio de venta por kWh","energy_low_import":"Precio de compra en tarifa baja por kWh","energy_low_export":"Precio de venta en tarifa baja por kWh","energy_low_start":"Inicio de tarifa baja (HH:MM)","energy_low_end":"Fin de tarifa baja (HH:MM)","activity_kind":"Tipo","role_camera":"Cámara","tou_power":"Potencia","mqtt_host":"MQTT broker","ai_max_tokens":"Max tokens","err_cloud_disabled":"El control por Cloud está desactivado en los ajustes de seguridad (allow_cloud_control).","credentials_h3":"Claves API y credenciales de Cloud","allow_cloud":"Permitir el control por Cloud","deye_app_id":"Deye Cloud App ID","deye_app_secret":"Deye Cloud App Secret","mqtt_h3":"MQTT & Home Assistant","rule_id_ph":"pv-smart-plugs-off","rule_when_ph":"pv_power < 150 AND battery_soc < 80","rule_command_ph":"switch_1","err_http":"Hub devolvió HTTP {code}.","err_unknown":"Error inesperado: {detail}","update_applied":"Actualizado a v{version}. Recargando…","rule_value_ph":"true / false / 123"},
+  it: {"metric_switch":"Interruttore","tou_sell":"Vendita","stale":"non aggiornato","live":"in tempo reale","metric_totals_import":"Prelievo dalla rete","metric_totals_export":"Immissione in rete","energy_import_price":"Prezzo di prelievo per kWh","energy_export_price":"Prezzo di immissione per kWh","energy_low_import":"Prezzo di prelievo in tariffa bassa per kWh","energy_low_export":"Prezzo di immissione in tariffa bassa per kWh","energy_low_start":"Inizio tariffa bassa (HH:MM)","save_ai":"Salva IA","activity_kind":"Tipo","role_camera":"Telecamera","mqtt_host":"MQTT broker","ai_max_tokens":"Max tokens","err_tuya":"Tuya Cloud ha rifiutato la richiesta (codice {n}).","err_cloud_disabled":"Il controllo Cloud è disattivato nelle impostazioni di sicurezza (allow_cloud_control).","credentials_h3":"Chiavi API e credenziali Cloud","allow_cloud":"Consenti il controllo Cloud","deye_app_id":"Deye Cloud App ID","deye_app_secret":"Deye Cloud App Secret","mqtt_h3":"MQTT & Home Assistant","rule_id_ph":"pv-smart-plugs-off","rule_when_ph":"pv_power < 150 AND battery_soc < 80","rule_command_ph":"switch_1","err_http":"L'hub ha restituito il {code} HTTP.","err_unknown":"Errore imprevisto: {detail}","update_applied":"Aggiornato alla v{version}. Ricaricamento in corso...","rule_value_ph":"true / false / 123"},
+  pt: {"metric_switch":"Interruptor","metric_power":"Potência","metric_current":"Corrente","tou_charge":"Carga","tou_sell":"Venda","stale":"desatualizado","live":"ao vivo","metric_totals_import":"Consumo da rede","metric_totals_export":"Injeção na rede","energy_import_price":"Preço de compra por kWh","energy_export_price":"Preço de venda por kWh","energy_low_import":"Preço de compra em tarifa baixa por kWh","energy_low_export":"Preço de venda em tarifa baixa por kWh","energy_low_start":"Início da tarifa baixa (HH:MM)","activity_kind":"Tipo","tou_power":"Potência","mqtt_host":"MQTT broker","ai_max_tokens":"Max tokens","err_tuya":"O Tuya Cloud rejeitou a solicitação (código {n}).","err_cloud_disabled":"O controle via Cloud está desativado nas configurações de segurança (allow_cloud_control).","credentials_h3":"Chaves de API e credenciais do Cloud","allow_cloud":"Permitir controle via Cloud","deye_app_id":"Deye Cloud App ID","deye_app_secret":"Deye Cloud App Secret","mqtt_h3":"MQTT & Home Assistant","rule_when_ph":"pv_power < 150 AND battery_soc < 80","rule_command_ph":"switch_1","err_http":"O hub retornou {code} HTTP.","err_unknown":"Erro inesperado: {detail}","update_applied":"Atualizado para v{version}. Recarregando…","rule_value_ph":"true / false / 123"},
+  nl: {"metric_switch":"Schakelaar","metric_power":"Vermogen","metric_current":"Stroom","tou_charge":"Laden","stale":"verouderd","live":"live","metric_totals_import":"Netafname","metric_totals_export":"Teruglevering","energy_import_price":"Afnameprijs per kWh","energy_export_price":"Terugleverprijs per kWh","energy_low_import":"Afnameprijs in laag tarief per kWh","energy_low_export":"Terugleverprijs in laag tarief per kWh","energy_low_start":"Laag tarief vanaf (UU:MM)","energy_low_end":"Laag tarief tot (UU:MM)","save_ai":"AI opslaan","activity_kind":"Type","tou_power":"Vermogen","mqtt_host":"MQTT broker","ai_max_tokens":"Max tokens","err_tuya":"Tuya Cloud heeft het verzoek geweigerd (code {n}).","err_cloud_disabled":"Cloud-bediening is uitgeschakeld in de veiligheidsinstellingen (allow_cloud_control).","credentials_h3":"API-sleutels en Cloud-inloggegevens","allow_cloud":"Cloud-bediening toestaan","deye_app_id":"Deye Cloud App ID","deye_app_secret":"Deye Cloud App Secret","mqtt_h3":"MQTT & Home Assistant","rule_when_ph":"pv_power < 150 AND battery_soc < 80","rule_command_ph":"switch_1","update_applied":"Bijgewerkt naar v{version}. Herladen…","rule_value_ph":"true / false / 123"},
+  ro: {"tou_charge":"Încărcare","tou_sell":"Vânzare","stale":"neactualizat","live":"în direct","metric_totals_import":"Consum din rețea","metric_totals_export":"Injecție în rețea","energy_import_price":"Preț consum per kWh","energy_export_price":"Preț injecție per kWh","energy_low_import":"Preț consum la tarif redus per kWh","energy_low_export":"Preț injecție la tarif redus per kWh","energy_low_start":"Tarif redus de la (HH:MM)","energy_low_end":"Tarif redus până la (HH:MM)","save_ai":"Salvează AI","activity_kind":"Tip","role_camera":"Cameră video","mqtt_host":"MQTT broker","ai_max_tokens":"Max tokens","err_tuya":"Tuya Cloud a respins cererea (cod {n}).","err_cloud_disabled":"Controlul prin Cloud este dezactivat în setările de siguranță (allow_cloud_control).","credentials_h3":"Chei API și date de autentificare Cloud","allow_cloud":"Permite controlul prin Cloud","deye_app_id":"Deye Cloud App ID","deye_app_secret":"Deye Cloud App Secret","rule_when_ph":"pv_power < 150 AND battery_soc < 80","rule_command_ph":"switch_1","update_applied":"Actualizat la v{version}. Se reîncarcă...","rule_value_ph":"true / false / 123"},
+  uk: {"metric_switch":"Вимикач","metric_power":"Потужність","metric_current":"Струм","tou_charge":"Заряджання","tou_sell":"Продаж","stale":"застаріле","live":"наживо","metric_totals_import":"Споживання з мережі","metric_totals_export":"Віддача в мережу","energy_import_price":"Ціна споживання за кВт·год","energy_export_price":"Ціна віддачі за кВт·год","energy_low_import":"Ціна споживання за низьким тарифом за кВт·год","energy_low_export":"Ціна віддачі за низьким тарифом за кВт·год","energy_low_start":"Низький тариф з (ГГ:ХХ)","energy_low_end":"Низький тариф до (ГГ:ХХ)","activity_kind":"Тип","tou_power":"Потужність","mqtt_host":"MQTT broker","ai_max_tokens":"Max tokens","err_tuya":"Tuya Cloud відхилив запит (код {n}).","err_cloud_disabled":"Керування через Cloud вимкнено в налаштуваннях безпеки (allow_cloud_control).","credentials_h3":"Ключі API та облікові дані Cloud","allow_cloud":"Дозволити керування через Cloud","deye_app_id":"Deye Cloud App ID","deye_app_secret":"Deye Cloud App Secret","mqtt_h3":"MQTT & Home Assistant","rule_when_ph":"pv_power < 150 AND battery_soc < 80","err_http":"Хаб повернув HTTP {code}.","rule_value_ph":"true / false / 123"},
+  ru: {"metric_switch":"Выключатель","metric_current":"Ток","tou_sell":"Продажа","stale":"устарело","live":"в реальном времени","metric_totals_import":"Потребление из сети","metric_totals_export":"Отдача в сеть","energy_import_price":"Цена потребления за кВт·ч","energy_export_price":"Цена отдачи за кВт·ч","energy_low_import":"Цена потребления по низкому тарифу за кВт·ч","energy_low_export":"Цена отдачи по низкому тарифу за кВт·ч","energy_low_start":"Низкий тариф с (ЧЧ:ММ)","energy_low_end":"Низкий тариф до (ЧЧ:ММ)","save_ai":"Сохранить ИИ","activity_kind":"Тип","mqtt_host":"MQTT broker","ai_max_tokens":"Max tokens","err_tuya":"Tuya Cloud отклонил запрос (код {n}).","err_cloud_disabled":"Управление через Cloud отключено в настройках безопасности (allow_cloud_control).","credentials_h3":"Ключи API и учётные данные Cloud","allow_cloud":"Разрешить управление через Cloud","deye_app_id":"Deye Cloud App ID","deye_app_secret":"Deye Cloud App Secret","mqtt_h3":"MQTT & Home Assistant","rule_when_ph":"pv_power < 150 AND battery_soc < 80","rule_command_ph":"switch_1","err_http":"Хаб вернул HTTP {code}.","err_unknown":"Непредвиденная ошибка: {detail}","update_applied":"Обновлено до v{version}. Перезагрузка…","rule_value_ph":"true / false / 123"},
+  tr: {"metric_current":"Akım","tou_sell":"Satış","stale":"güncel değil","metric_totals_import":"Şebekeden çekilen","metric_totals_export":"Şebekeye verilen","energy_import_price":"kWh başına alış fiyatı","energy_export_price":"kWh başına satış fiyatı","energy_low_import":"Düşük tarifede kWh başına alış fiyatı","energy_low_export":"Düşük tarifede kWh başına satış fiyatı","energy_low_end":"Düşük tarife bitişi (SS:DD)","save_ai":"AI ayarlarını kaydet","activity_kind":"Tür","mqtt_host":"MQTT broker","ai_max_tokens":"Max tokens","err_tuya":"Tuya Cloud isteği reddetti (kod {n}).","err_cloud_disabled":"Cloud kontrolü güvenlik ayarlarında kapalı (allow_cloud_control).","credentials_h3":"API anahtarları ve Cloud kimlik bilgileri","allow_cloud":"Cloud kontrolüne izin ver","deye_app_id":"Deye Cloud App ID","deye_app_secret":"Deye Cloud App Secret","mqtt_h3":"MQTT & Home Assistant","rule_id_ph":"pv-smart-plugs-off","rule_when_ph":"pv_power < 150 AND battery_soc < 80","rule_command_ph":"switch_1","err_unknown":"Beklenmeyen hata: {detail}","rule_value_ph":"true / false / 123"},
+  zh: {"metric_power":"功率","metric_current":"电流","tou_sell":"售电","stale":"已过期","live":"实时","metric_totals_import":"电网取电","metric_totals_export":"向电网馈电","energy_import_price":"每 kWh 购电价格","energy_export_price":"每 kWh 售电价格","energy_low_import":"低谷时段每 kWh 购电价格","energy_low_export":"低谷时段每 kWh 售电价格","energy_low_start":"低谷时段开始 (HH:MM)","energy_low_end":"低谷时段结束 (HH:MM)","save_ai":"保存 AI 设置","activity_kind":"类型","role_camera":"摄像头","tou_power":"功率","mqtt_host":"MQTT broker","ai_max_tokens":"Max tokens","err_tuya":"Tuya Cloud 拒绝了请求（代码 {n}）。","err_cloud_disabled":"安全设置中已禁用 Cloud 控制 (allow_cloud_control)。","credentials_h3":"API 密钥和 Cloud 凭证","allow_cloud":"允许 Cloud 控制","deye_app_id":"Deye Cloud App ID","deye_app_secret":"Deye Cloud App Secret","mqtt_h3":"MQTT & Home Assistant","rule_id_ph":"pv-smart-plugs-off","rule_when_ph":"pv_power < 150 AND battery_soc < 80","rule_command_ph":"switch_1","err_unknown":"意外错误：{detail}","update_applied":"更新至 v{version}。正在重新加载...","rule_value_ph":"true / false / 123"},
+  ja: {"grid":"系統","metric_power":"電力","metric_current":"電流","tou_charge":"充電","tou_sell":"売電","stale":"古いデータ","live":"ライブ","metric_totals_import":"買電","metric_totals_export":"売電","energy_import_price":"kWh あたりの買電価格","energy_export_price":"kWh あたりの売電価格","energy_low_import":"低料金時間帯の買電価格 (kWh あたり)","energy_low_export":"低料金時間帯の売電価格 (kWh あたり)","energy_low_start":"低料金時間帯の開始 (HH:MM)","energy_low_end":"低料金時間帯の終了 (HH:MM)","save_ai":"AI 設定を保存","tou_power":"電力","mqtt_host":"MQTT broker","ai_max_tokens":"Max tokens","err_tuya":"Tuya Cloud がリクエストを拒否しました (コード {n})。","err_cloud_disabled":"安全設定で Cloud 制御が無効になっています (allow_cloud_control)。","credentials_h3":"API キーと Cloud 認証情報","allow_cloud":"Cloud 制御を許可","deye_app_id":"Deye Cloud App ID","deye_app_secret":"Deye Cloud App Secret","mqtt_h3":"MQTT & Home Assistant","rule_id_ph":"pv-smart-plugs-off","rule_when_ph":"pv_power < 150 AND battery_soc < 80","rule_command_ph":"switch_1"},
+  ko: {"metric_power":"전력","metric_current":"전류","tou_charge":"충전","tou_sell":"판매","stale":"오래됨","live":"실시간","metric_totals_import":"전력망 수전","metric_totals_export":"전력망 송전","energy_import_price":"kWh당 구매 가격","energy_export_price":"kWh당 판매 가격","energy_low_import":"저요금 시간대 kWh당 구매 가격","energy_low_export":"저요금 시간대 kWh당 판매 가격","energy_low_start":"저요금 시간대 시작 (HH:MM)","energy_low_end":"저요금 시간대 종료 (HH:MM)","save_ai":"AI 설정 저장","activity_kind":"유형","tou_power":"전력","mqtt_host":"MQTT broker","ai_max_tokens":"Max tokens","err_tuya":"Tuya Cloud가 요청을 거부했습니다 (코드 {n}).","err_cloud_disabled":"안전 설정에서 Cloud 제어가 꺼져 있습니다 (allow_cloud_control).","credentials_h3":"API 키 및 Cloud 자격 증명","allow_cloud":"Cloud 제어 허용","deye_app_id":"Deye Cloud App ID","deye_app_secret":"Deye Cloud App Secret","mqtt_h3":"MQTT & Home Assistant","rule_id_ph":"pv-smart-plugs-off","rule_when_ph":"pv_power < 150 AND battery_soc < 80","rule_command_ph":"switch_1","rule_value_ph":"true / false / 123"},
+  ar: {"metric_switch":"مفتاح","metric_power":"القدرة","metric_current":"التيار","tou_charge":"الشحن","tou_sell":"البيع","stale":"قديم","live":"مباشر","metric_totals_import":"السحب من الشبكة","metric_totals_export":"التغذية إلى الشبكة","energy_import_price":"سعر الشراء لكل kWh","energy_export_price":"سعر البيع لكل kWh","energy_low_import":"سعر الشراء بالتعرفة المنخفضة لكل kWh","energy_low_export":"سعر البيع بالتعرفة المنخفضة لكل kWh","energy_low_start":"بداية التعرفة المنخفضة (HH:MM)","energy_low_end":"نهاية التعرفة المنخفضة (HH:MM)","save_ai":"حفظ إعدادات AI","activity_kind":"النوع","role_camera":"كاميرا","tou_power":"القدرة","mqtt_host":"MQTT broker","ai_max_tokens":"Max tokens","err_tuya":"رفض Tuya Cloud الطلب (الرمز {n}).","err_cloud_disabled":"التحكم عبر Cloud معطّل في إعدادات الأمان (allow_cloud_control).","credentials_h3":"مفاتيح API وبيانات اعتماد Cloud","allow_cloud":"السماح بالتحكم عبر Cloud","deye_app_id":"Deye Cloud App ID","deye_app_secret":"Deye Cloud App Secret","mqtt_h3":"MQTT & Home Assistant","rule_id_ph":"pv-smart-plugs-off","rule_when_ph":"pv_power < 150 AND battery_soc < 80","rule_command_ph":"switch_1","err_unknown":"خطأ غير متوقع: {detail}","update_applied":"تم التحديث إلى الإصدار {version}. جارٍ إعادة التحميل…","rule_value_ph":"true / false / 123"},
+  he: {"grid":"רשת החשמל","metric_power":"הספק","metric_current":"זרם","tou_sell":"מכירה","stale":"לא עדכני","live":"בזמן אמת","metric_totals_import":"צריכה מהרשת","metric_totals_export":"הזנה לרשת","energy_import_price":"מחיר קנייה ל-kWh","energy_export_price":"מחיר מכירה ל-kWh","energy_low_import":"מחיר קנייה בתעריף נמוך ל-kWh","energy_low_export":"מחיר מכירה בתעריף נמוך ל-kWh","energy_low_start":"תחילת תעריף נמוך (HH:MM)","save_ai":"שמירת הגדרות AI","activity_kind":"סוג","tou_power":"הספק","mqtt_host":"MQTT broker","ai_max_tokens":"Max tokens","err_tuya":"Tuya Cloud דחה את הבקשה (קוד {n}).","err_cloud_disabled":"שליטה דרך Cloud מושבתת בהגדרות הבטיחות (allow_cloud_control).","credentials_h3":"מפתחות API ופרטי גישה ל-Cloud","allow_cloud":"אפשר שליטה דרך Cloud","deye_app_id":"Deye Cloud App ID","deye_app_secret":"Deye Cloud App Secret","mqtt_h3":"MQTT & Home Assistant","rule_value_ph":"true / false / 123"},
+  hi: {"metric_switch":"स्विच","metric_power":"पावर","metric_current":"करंट","tou_charge":"चार्जिंग","tou_sell":"बिक्री","stale":"पुराना","live":"लाइव","metric_totals_import":"ग्रिड से ली गई बिजली","metric_totals_export":"ग्रिड को दी गई बिजली","energy_import_price":"प्रति kWh खरीद मूल्य","energy_export_price":"प्रति kWh बिक्री मूल्य","energy_low_import":"कम टैरिफ में प्रति kWh खरीद मूल्य","energy_low_export":"कम टैरिफ में प्रति kWh बिक्री मूल्य","energy_low_start":"कम टैरिफ शुरू (HH:MM)","energy_low_end":"कम टैरिफ समाप्त (HH:MM)","save_ai":"AI सेटिंग्स सहेजें","activity_kind":"प्रकार","tou_power":"पावर","mqtt_host":"MQTT broker","ai_max_tokens":"Max tokens","err_tuya":"Tuya Cloud ने अनुरोध अस्वीकार किया (कोड {n})।","err_cloud_disabled":"सुरक्षा सेटिंग्स में Cloud नियंत्रण बंद है (allow_cloud_control)।","credentials_h3":"API कुंजियाँ और Cloud क्रेडेंशियल","allow_cloud":"Cloud नियंत्रण की अनुमति दें","deye_app_id":"Deye Cloud App ID","deye_app_secret":"Deye Cloud App Secret","mqtt_h3":"MQTT & Home Assistant","rule_id_ph":"pv-smart-plugs-off","rule_when_ph":"pv_power < 150 AND battery_soc < 80","rule_command_ph":"switch_1","err_http":"हब ने HTTP {code} लौटाया।","err_unknown":"अनपेक्षित त्रुटि: {detail}","update_applied":"v{version} में अद्यतन किया गया। पुनः लोड हो रहा है...","rule_value_ph":"true / false / 123"},
+  id: {"grid":"Jaringan listrik","metric_switch":"Sakelar","metric_power":"Daya","metric_current":"Arus","tou_charge":"Pengisian","stale":"usang","live":"langsung","metric_totals_import":"Pemakaian dari jaringan","metric_totals_export":"Ekspor ke jaringan","energy_import_price":"Harga beli per kWh","energy_export_price":"Harga jual per kWh","energy_low_import":"Harga beli tarif rendah per kWh","energy_low_export":"Harga jual tarif rendah per kWh","energy_low_start":"Tarif rendah mulai (HH:MM)","energy_low_end":"Tarif rendah selesai (HH:MM)","activity_kind":"Jenis","tou_power":"Daya","mqtt_host":"MQTT broker","ai_max_tokens":"Max tokens","err_tuya":"Tuya Cloud menolak permintaan (kode {n}).","err_cloud_disabled":"Kontrol Cloud dinonaktifkan di pengaturan keamanan (allow_cloud_control).","credentials_h3":"Kunci API & kredensial Cloud","allow_cloud":"Izinkan kontrol Cloud","deye_app_id":"Deye Cloud App ID","deye_app_secret":"Deye Cloud App Secret","mqtt_h3":"MQTT & Home Assistant","rule_when_ph":"pv_power < 150 AND battery_soc < 80","rule_command_ph":"switch_1","rule_value_ph":"true / false / 123"},
+  vi: {"metric_switch":"Công tắc","metric_power":"Công suất","metric_current":"Dòng điện","tou_charge":"Sạc","tou_sell":"Bán điện","stale":"dữ liệu cũ","live":"trực tiếp","metric_totals_import":"Điện lấy từ lưới","metric_totals_export":"Điện phát lên lưới","energy_import_price":"Giá mua mỗi kWh","energy_export_price":"Giá bán mỗi kWh","energy_low_import":"Giá mua giờ thấp điểm mỗi kWh","energy_low_export":"Giá bán giờ thấp điểm mỗi kWh","energy_low_start":"Bắt đầu giờ thấp điểm (HH:MM)","energy_low_end":"Kết thúc giờ thấp điểm (HH:MM)","activity_kind":"Loại","role_camera":"Camera","tou_power":"Công suất","mqtt_host":"MQTT broker","ai_max_tokens":"Max tokens","err_tuya":"Tuya Cloud đã từ chối yêu cầu (mã {n}).","err_cloud_disabled":"Điều khiển qua Cloud đang tắt trong cài đặt an toàn (allow_cloud_control).","credentials_h3":"Khóa API và thông tin đăng nhập Cloud","allow_cloud":"Cho phép điều khiển qua Cloud","deye_app_id":"Deye Cloud App ID","deye_app_secret":"Deye Cloud App Secret","mqtt_h3":"MQTT & Home Assistant","rule_id_ph":"pv-smart-plugs-off","rule_when_ph":"pv_power < 150 AND battery_soc < 80","rule_command_ph":"switch_1","rule_value_ph":"true / false / 123"},
+  el: {"metric_power":"Ισχύς","metric_current":"Ρεύμα","tou_charge":"Φόρτιση","tou_sell":"Πώληση","stale":"παλιά δεδομένα","metric_totals_import":"Απορρόφηση από το δίκτυο","metric_totals_export":"Έγχυση στο δίκτυο","energy_import_price":"Τιμή αγοράς ανά kWh","energy_export_price":"Τιμή πώλησης ανά kWh","energy_low_import":"Τιμή αγοράς χαμηλού τιμολογίου ανά kWh","energy_low_export":"Τιμή πώλησης χαμηλού τιμολογίου ανά kWh","energy_low_start":"Έναρξη χαμηλού τιμολογίου (ΩΩ:ΛΛ)","energy_low_end":"Λήξη χαμηλού τιμολογίου (ΩΩ:ΛΛ)","activity_kind":"Τύπος","tou_power":"Ισχύς","mqtt_host":"MQTT broker","ai_max_tokens":"Max tokens","err_tuya":"Το Tuya Cloud απέρριψε το αίτημα (κωδικός {n}).","err_cloud_disabled":"Ο έλεγχος μέσω Cloud είναι απενεργοποιημένος στις ρυθμίσεις ασφαλείας (allow_cloud_control).","credentials_h3":"Κλειδιά API και διαπιστευτήρια Cloud","allow_cloud":"Να επιτρέπεται ο έλεγχος μέσω Cloud","deye_app_id":"Deye Cloud App ID","rule_when_ph":"pv_power < 150 AND battery_soc < 80","rule_command_ph":"switch_1","err_http":"Ο Hub επέστρεψε {code} HTTP.","update_applied":"Ενημερώθηκε σε v{version}. Επαναφόρτωση…","rule_value_ph":"true / false / 123"},
+  sv: {"metric_switch":"Brytare","metric_power":"Effekt","metric_current":"Ström","tou_charge":"Laddning","tou_sell":"Försäljning","stale":"inaktuell","metric_totals_import":"Uttag från elnätet","metric_totals_export":"Inmatning till elnätet","energy_import_price":"Inköpspris per kWh","energy_export_price":"Försäljningspris per kWh","energy_low_import":"Inköpspris vid lågtariff per kWh","energy_low_export":"Försäljningspris vid lågtariff per kWh","energy_low_start":"Lågtariff från (TT:MM)","energy_low_end":"Lågtariff till (TT:MM)","activity_kind":"Typ","tou_power":"Effekt","mqtt_host":"MQTT broker","err_tuya":"Tuya Cloud avvisade begäran (kod {n}).","err_cloud_disabled":"Cloud-styrning är avstängd i säkerhetsinställningarna (allow_cloud_control).","credentials_h3":"API-nycklar och Cloud-inloggning","allow_cloud":"Tillåt Cloud-styrning","mqtt_h3":"MQTT & Home Assistant","rule_when_ph":"pv_power < 150 AND battery_soc < 80","err_unknown":"Oväntat fel: {detail}","rule_value_ph":"true / false / 123"},
+  no: {"metric_switch":"Bryter","metric_power":"Effekt","metric_current":"Strøm","tou_charge":"Lading","tou_sell":"Salg","stale":"utdatert","metric_totals_import":"Uttak fra nettet","metric_totals_export":"Innmating til nettet","energy_import_price":"Kjøpspris per kWh","energy_export_price":"Salgspris per kWh","energy_low_import":"Kjøpspris ved lavtariff per kWh","energy_low_export":"Salgspris ved lavtariff per kWh","energy_low_start":"Lavtariff fra (TT:MM)","energy_low_end":"Lavtariff til (TT:MM)","activity_kind":"Type","tou_power":"Effekt","mqtt_host":"MQTT broker","ai_max_tokens":"Max tokens","err_tuya":"Tuya Cloud avviste forespørselen (kode {n}).","err_cloud_disabled":"Cloud-styring er slått av i sikkerhetsinnstillingene (allow_cloud_control).","credentials_h3":"API-nøkler og Cloud-pålogging","allow_cloud":"Tillat Cloud-styring","mqtt_h3":"MQTT & Home Assistant","rule_id_ph":"pv-smart-plugs-off","rule_when_ph":"pv_power < 150 AND battery_soc < 80","rule_command_ph":"switch_1","err_unknown":"Uventet feil: {detail}","update_applied":"Oppdatert til v{version}. Laster inn på nytt …","rule_value_ph":"true / false / 123"},
+  da: {"metric_switch":"Kontakt","metric_power":"Effekt","metric_current":"Strøm","tou_sell":"Salg","metric_totals_import":"Forbrug fra elnettet","metric_totals_export":"Levering til elnettet","energy_import_price":"Købspris pr. kWh","energy_export_price":"Salgspris pr. kWh","energy_low_import":"Købspris ved lavtarif pr. kWh","energy_low_export":"Salgspris ved lavtarif pr. kWh","energy_low_start":"Lavtarif fra (TT:MM)","energy_low_end":"Lavtarif til (TT:MM)","activity_kind":"Type","tou_power":"Effekt","mqtt_host":"MQTT broker","err_tuya":"Tuya Cloud afviste anmodningen (kode {n}).","err_cloud_disabled":"Cloud-styring er slået fra i sikkerhedsindstillingerne (allow_cloud_control).","credentials_h3":"API-nøgler og Cloud-login","allow_cloud":"Tillad Cloud-styring","mqtt_h3":"MQTT & Home Assistant","rule_when_ph":"pv_power < 150 AND battery_soc < 80","rule_value_ph":"true / false / 123"},
+  fi: {"metric_switch":"Kytkin","metric_power":"Teho","metric_current":"Virta","tou_charge":"Lataus","tou_sell":"Myynti","live":"reaaliaikainen","metric_totals_import":"Otto verkosta","metric_totals_export":"Syöttö verkkoon","energy_import_price":"Ostohinta/kWh","energy_export_price":"Myyntihinta/kWh","energy_low_import":"Ostohinta edullisella tariffilla/kWh","energy_low_export":"Myyntihinta edullisella tariffilla/kWh","energy_low_start":"Edullinen tariffi alkaa (HH:MM)","energy_low_end":"Edullinen tariffi päättyy (HH:MM)","activity_kind":"Tyyppi","tou_power":"Teho","mqtt_host":"MQTT broker","ai_max_tokens":"Max tokens","err_tuya":"Tuya Cloud hylkäsi pyynnön (koodi {n}).","err_cloud_disabled":"Cloud-ohjaus on poistettu käytöstä turva-asetuksissa (allow_cloud_control).","credentials_h3":"API-avaimet ja Cloud-tunnukset","allow_cloud":"Salli Cloud-ohjaus","mqtt_h3":"MQTT & Home Assistant","rule_when_ph":"pv_power < 150 AND battery_soc < 80","rule_command_ph":"switch_1","err_http":"Keskitin palautti HTTP {code}.","rule_value_ph":"true / false / 123"},
+  hr: {"metric_switch":"Prekidač","metric_current":"Struja","tou_charge":"Punjenje","tou_sell":"Prodaja","stale":"zastarjelo","live":"uživo","metric_totals_import":"Preuzimanje iz mreže","metric_totals_export":"Predaja u mrežu","energy_import_price":"Cijena preuzimanja po kWh","energy_export_price":"Cijena predaje po kWh","energy_low_import":"Cijena preuzimanja u nižoj tarifi po kWh","energy_low_export":"Cijena predaje u nižoj tarifi po kWh","energy_low_start":"Niža tarifa od (HH:MM)","energy_low_end":"Niža tarifa do (HH:MM)","save_ai":"Spremi AI","activity_kind":"Vrsta","mqtt_host":"MQTT broker","ai_max_tokens":"Max tokens","err_tuya":"Tuya Cloud je odbio zahtjev (kod {n}).","err_cloud_disabled":"Upravljanje putem Clouda isključeno je u sigurnosnim postavkama (allow_cloud_control).","credentials_h3":"API ključevi i podaci za prijavu na Cloud","allow_cloud":"Dopusti upravljanje putem Clouda","deye_app_id":"Deye Cloud App ID","deye_app_secret":"Deye Cloud App Secret","mqtt_h3":"MQTT & Home Assistant","rule_when_ph":"pv_power < 150 AND battery_soc < 80","rule_command_ph":"switch_1","rule_value_ph":"true / false / 123"},
+  sr: {"grid":"Мрежа","metric_switch":"Прекидач","metric_power":"Снага","metric_current":"Струја","tou_charge":"Пуњење","tou_sell":"Продаја","stale":"застарело","live":"уживо","metric_totals_import":"Преузимање из мреже","metric_totals_export":"Предаја у мрежу","energy_import_price":"Цена преузимања по kWh","energy_export_price":"Цена предаје по kWh","energy_low_import":"Цена преузимања у нижој тарифи по kWh","energy_low_export":"Цена предаје у нижој тарифи по kWh","energy_low_start":"Нижа тарифа од (HH:MM)","energy_low_end":"Нижа тарифа до (HH:MM)","save_ai":"Сачувај AI","activity_kind":"Врста","tou_power":"Снага","mqtt_host":"MQTT broker","ai_max_tokens":"Max tokens","err_tuya":"Tuya Cloud је одбио захтев (код {n}).","err_cloud_disabled":"Управљање преко Cloud-а је искључено у безбедносним подешавањима (allow_cloud_control).","credentials_h3":"API кључеви и подаци за пријаву на Cloud","allow_cloud":"Дозволи управљање преко Cloud-а","deye_app_id":"Deye Cloud App ID","deye_app_secret":"Deye Cloud App Secret","mqtt_h3":"MQTT & Home Assistant","rule_id_ph":"pv-smart-plugs-off","rule_when_ph":"pv_power < 150 AND battery_soc < 80","rule_command_ph":"switch_1","err_http":"Хуб је вратио ХТТП {code}.","err_unknown":"Неочекивана грешка: {detail}","update_applied":"Ажурирано на в{version}. Поновно учитавање…","rule_value_ph":"true / false / 123"},
+  bg: {"metric_switch":"Ключ","metric_current":"Ток","tou_sell":"Продажба","stale":"остаряло","metric_totals_import":"Потребление от мрежата","metric_totals_export":"Отдаване към мрежата","energy_import_price":"Цена на покупка за kWh","energy_export_price":"Цена на продажба за kWh","energy_low_import":"Цена на покупка при ниска тарифа за kWh","energy_low_export":"Цена на продажба при ниска тарифа за kWh","energy_low_start":"Ниска тарифа от (ЧЧ:ММ)","energy_low_end":"Ниска тарифа до (ЧЧ:ММ)","save_ai":"Запази AI","activity_kind":"Тип","mqtt_host":"MQTT broker","err_tuya":"Tuya Cloud отхвърли заявката (код {n}).","err_cloud_disabled":"Управлението през Cloud е изключено в настройките за безопасност (allow_cloud_control).","credentials_h3":"API ключове и данни за вход в Cloud","allow_cloud":"Разреши управление през Cloud","mqtt_h3":"MQTT & Home Assistant","rule_when_ph":"pv_power < 150 AND battery_soc < 80","rule_command_ph":"switch_1","rule_value_ph":"true / false / 123"},
+  th: {"grid":"โครงข่ายไฟฟ้า","metric_power":"กำลังไฟฟ้า","metric_current":"กระแสไฟฟ้า","tou_charge":"การชาร์จ","tou_sell":"ขายไฟ","stale":"ข้อมูลเก่า","live":"สด","metric_totals_import":"ไฟฟ้าที่ใช้จากโครงข่าย","metric_totals_export":"ไฟฟ้าที่จ่ายเข้าโครงข่าย","energy_import_price":"ราคาซื้อต่อ kWh","energy_export_price":"ราคาขายต่อ kWh","energy_low_import":"ราคาซื้อช่วงค่าไฟต่ำต่อ kWh","energy_low_export":"ราคาขายช่วงค่าไฟต่ำต่อ kWh","energy_low_start":"เริ่มช่วงค่าไฟต่ำ (HH:MM)","energy_low_end":"สิ้นสุดช่วงค่าไฟต่ำ (HH:MM)","save_ai":"บันทึก AI","activity_kind":"ประเภท","tou_power":"กำลังไฟฟ้า","mqtt_host":"MQTT broker","ai_max_tokens":"Max tokens","err_tuya":"Tuya Cloud ปฏิเสธคำขอ (รหัส {n})","err_cloud_disabled":"การควบคุมผ่าน Cloud ถูกปิดในการตั้งค่าความปลอดภัย (allow_cloud_control)","credentials_h3":"คีย์ API และข้อมูลเข้าสู่ระบบ Cloud","allow_cloud":"อนุญาตการควบคุมผ่าน Cloud","deye_app_id":"Deye Cloud App ID","deye_app_secret":"Deye Cloud App Secret","mqtt_h3":"MQTT & Home Assistant","rule_id_ph":"pv-smart-plugs-off","rule_when_ph":"pv_power < 150 AND battery_soc < 80","rule_command_ph":"switch_1","err_unknown":"ข้อผิดพลาดที่ไม่คาดคิด: {detail}","rule_value_ph":"true / false / 123"},
+  fa: {"grid":"شبکه برق","metric_switch":"کلید","metric_power":"توان","metric_current":"جریان","tou_charge":"شارژ","stale":"قدیمی","live":"زنده","metric_totals_import":"دریافت از شبکه","metric_totals_export":"تزریق به شبکه","energy_import_price":"قیمت خرید هر kWh","energy_export_price":"قیمت فروش هر kWh","energy_low_import":"قیمت خرید هر kWh در تعرفه پایین","energy_low_export":"قیمت فروش هر kWh در تعرفه پایین","energy_low_start":"شروع تعرفه پایین (HH:MM)","save_ai":"ذخیره AI","activity_kind":"نوع","tou_power":"توان","mqtt_host":"MQTT broker","ai_max_tokens":"Max tokens","err_tuya":"Tuya Cloud درخواست را رد کرد (کد {n}).","err_cloud_disabled":"کنترل از طریق Cloud در تنظیمات ایمنی غیرفعال است (allow_cloud_control).","credentials_h3":"کلیدهای API و اطلاعات ورود Cloud","allow_cloud":"اجازه کنترل از طریق Cloud","deye_app_id":"Deye Cloud App ID","mqtt_h3":"MQTT & Home Assistant","rule_when_ph":"pv_power < 150 AND battery_soc < 80","update_applied":"به نسخه v{version} به‌روز شد. در حال بارگیری مجدد…","rule_value_ph":"true / false / 123"},
+  ur: {"metric_switch":"سوئچ","metric_power":"پاور","tou_charge":"چارجنگ","tou_sell":"فروخت","stale":"پرانا","live":"لائیو","metric_totals_import":"گرڈ سے لی گئی بجلی","metric_totals_export":"گرڈ کو دی گئی بجلی","energy_import_price":"فی kWh خرید قیمت","energy_export_price":"فی kWh فروخت قیمت","energy_low_import":"کم ٹیرف میں فی kWh خرید قیمت","energy_low_export":"کم ٹیرف میں فی kWh فروخت قیمت","energy_low_start":"کم ٹیرف کا آغاز (HH:MM)","energy_low_end":"کم ٹیرف کا اختتام (HH:MM)","save_ai":"AI محفوظ کریں","tou_power":"پاور","mqtt_host":"MQTT broker","ai_max_tokens":"Max tokens","err_tuya":"Tuya Cloud نے درخواست مسترد کر دی (کوڈ {n})۔","err_cloud_disabled":"سیفٹی سیٹنگز میں Cloud کنٹرول بند ہے (allow_cloud_control)۔","credentials_h3":"API کیز اور Cloud لاگ اِن معلومات","allow_cloud":"Cloud کنٹرول کی اجازت دیں","deye_app_secret":"Deye Cloud App Secret","mqtt_h3":"MQTT & Home Assistant","rule_when_ph":"pv_power < 150 AND battery_soc < 80","rule_command_ph":"switch_1","err_unknown":"غیر متوقع خرابی: {detail}","rule_value_ph":"true / false / 123"},
+};
+Object.entries(I18N_FIXES).forEach(([lang, table]) => { Object.assign(I18N[lang], table); });
 function t(key) {
   const table = I18N[state.lang] || {};
   return table[key] || I18N.en[key] || key;
@@ -16694,7 +16733,7 @@ function saveWidgetPrefs() {
 function widgetLabel(widget) {
   if (widget.labelKey) return t(widget.labelKey);
   if (widget.label) return widget.label;
-  return (METRIC_META[widget.metric] && METRIC_META[widget.metric].label) || metricLabel(widget.metric);
+  return metricLabel(widget.metric);
 }
 function applyPanelVisibility() {
   const flowPanel = document.querySelector('#page-overview .overview-grid > .panel:first-child');
@@ -17306,7 +17345,7 @@ function actionSummary(action) {
   }
   if (action.type === 'rule') {
     const rule = action.rule || {};
-    return 'Policy · ' + (rule.id || '?') + (rule.name ? ' — ' + rule.name : '') + (action.status === 'proposed' ? ' (waiting)' : '');
+    return t('rule_id_label') + ' · ' + (rule.id || '?') + (rule.name ? ' — ' + rule.name : '') + (action.status === 'proposed' ? ' (waiting)' : '');
   }
   if (action.type === 'command') {
     return (action.device || action.device_id || 'device') + ' · ' + action.command + ' = ' + JSON.stringify(action.value) + (action.outcome ? ' → ' + action.outcome : '');
@@ -17321,7 +17360,7 @@ function renderChat() {
   if (!host) return;
   const messages = state.chat || [];
   if (!messages.length) {
-    host.innerHTML = '<div class="chat-msg assistant"><span class="chat-role">Advisor</span>' + esc(t('chat_welcome')) + '</div>';
+    host.innerHTML = '<div class="chat-msg assistant"><span class="chat-role">' + esc(t('advisor_label')) + '</span>' + esc(t('chat_welcome')) + '</div>';
   } else {
     host.innerHTML = messages.map((message) => {
       const role = message.role === 'user' ? 'user' : 'assistant';
@@ -17335,7 +17374,7 @@ function renderChat() {
             (action.message && action.status === 'done' ? '<span class="muted">' + esc(action.message) + '</span>' : '') + '</div>';
         }).join('') + (message.pending ? '<button class="btn btn-sm btn-primary" type="button" data-action="confirm-chat">' + esc(t('confirm_run')) + '</button>' : '') + '</div>';
       }
-      return '<div class="chat-msg ' + role + '"><span class="chat-role">' + (role === 'user' ? 'You' : 'Advisor') + '</span>' + esc(message.content || '') + actionsHtml + '</div>';
+      return '<div class="chat-msg ' + role + '"><span class="chat-role">' + esc(role === 'user' ? t('you') : t('advisor_label')) + '</span>' + esc(message.content || '') + actionsHtml + '</div>';
     }).join('');
   }
   const suggestions = document.getElementById('ai-suggestions');
@@ -18051,7 +18090,7 @@ document.getElementById('devices').addEventListener('click', async (event) => {
     if (role === '__custom') {
       const input = document.querySelector('[data-custom-role="' + CSS.escape(deviceId) + '"]');
       role = input ? input.value.trim() : '';
-      if (!role) { toast('Enter a custom type tag first', true); return; }
+      if (!role) { toast(t('custom_type'), true); return; }
     }
     try {
       const data = await api('/api/v1/devices/' + encodeURIComponent(deviceId) + '/role', {
@@ -18076,7 +18115,7 @@ document.getElementById('devices').addEventListener('click', async (event) => {
       const device = state.devices.find((d) => d.id === deviceId);
       if (device) device.room = data.room || null;
       deviceDraftClear.add(deviceId);
-      toast(room ? 'Saved room: ' + room : 'Room cleared');
+      toast(t('saved') + ' · ' + t('room') + ': ' + (room || '—'));
       renderDevices();
     } catch (error) { toastError(error); }
   } else if (btn.dataset.action === 'hide-device' || btn.dataset.action === 'restore-device') {
@@ -18091,7 +18130,7 @@ document.getElementById('devices').addEventListener('click', async (event) => {
       state.hiddenDevices = Array.from(hidden);
       saveDevicePrefs();
       renderDevices();
-      toast('Device hidden — use Show hidden to restore');
+      toast(t('hidden_label') + ' — ' + t('show_hidden'));
     } else {
       hidden.delete(id);
       state.showHidden = false;
@@ -18100,7 +18139,7 @@ document.getElementById('devices').addEventListener('click', async (event) => {
       renderDevices();
       const restored = document.querySelector('#devices .device-card[data-device-id="' + CSS.escape(id) + '"]');
       animateIn(restored);
-      toast('Device restored');
+      toast(t('restore_device') + ' ✓');
     }
   } else if (btn.dataset.action === 'move-device') {
     syncDeviceOrder();
@@ -18370,7 +18409,7 @@ function applyRuleTemplate(templateId) {
   }
   setActionVisibility();
   document.getElementById('rule-form-title').textContent = t('new_policy') + ' · ' + tpl.name;
-  document.getElementById('rule-status').textContent = 'Template loaded — edit anything and save.';
+  document.getElementById('rule-status').textContent = t('analysis_template') + ': ' + tpl.name;
 }
 function actionText(action) {
   if (!action) return '';
@@ -18563,7 +18602,7 @@ document.getElementById('rules').addEventListener('click', async (event) => {
       toast(t('rule_id_label') + ' ' + ruleId + ' ' + (rule.enabled ? t('disabled_word') : t('enabled_word')));
       await refreshCore();
     } else if (btn.dataset.ruleAction === 'delete') {
-      if (!confirm('Delete policy "' + rule.name + '"? This removes the saved rule.')) return;
+      if (!confirm(t('rule_delete') + ': "' + rule.name + '"?')) return;
       await api('/api/v1/rules/' + encodeURIComponent(ruleId), { method: 'DELETE' });
       toast(t('policy_deleted') + ' ' + ruleId);
       if (state.editingRule === ruleId) resetRuleForm();
@@ -18612,7 +18651,7 @@ function renderWidgetManager() {
     const metaLabels = new Map(metaMetrics.map((m) => [m.id, m.label]));
     const metrics = Array.from(new Set([...Object.keys(METRIC_META), ...metaMetrics.map((m) => m.id), ...Object.keys(values)])).filter((m) => !used.has(m));
     addSelect.innerHTML = '<option value="">' + esc(t('add_widget')) + '…</option>' +
-      metrics.map((m) => '<option value="' + esc(m) + '">' + esc((METRIC_META[m] && METRIC_META[m].label) || metaLabels.get(m) || m) + '</option>').join('');
+      metrics.map((m) => '<option value="' + esc(m) + '">' + esc(metricLabel(m) !== m ? metricLabel(m) : (metaLabels.get(m) || m)) + '</option>').join('');
   }
 }
 function bindWidgetDialog() {
@@ -18622,7 +18661,7 @@ function bindWidgetDialog() {
   const close = document.getElementById('widget-dialog-close');
   if (close) close.addEventListener('click', () => widgetDialog.close());
   if (widgetDialog) widgetDialog.addEventListener('click', (event) => { if (event.target === widgetDialog) widgetDialog.close(); });
-  document.getElementById('widget-save-btn').addEventListener('click', () => { saveWidgetPrefs(); renderCards(state.overview); renderWidgetManager(); if (widgetDialog.open) widgetDialog.close(); toast('Dashboard widgets saved'); });
+  document.getElementById('widget-save-btn').addEventListener('click', () => { saveWidgetPrefs(); renderCards(state.overview); renderWidgetManager(); if (widgetDialog.open) widgetDialog.close(); toast(t('saved')); });
   document.getElementById('widget-reset-btn').addEventListener('click', () => {
     state.widgets = cloneDefaultWidgets();
     state.panels = Object.assign({}, DEFAULT_PANELS);
@@ -18631,19 +18670,19 @@ function bindWidgetDialog() {
     renderWidgetManager();
     applyPanelVisibility();
     animateCards();
-    toast('Dashboard layout reset');
+    toast(t('reset_layout') + ' ✓');
   });
   const clearAll = document.getElementById('widget-clear-btn');
   if (clearAll) clearAll.addEventListener('click', async () => {
     if (!(state.widgets || []).length) return;
-    if (!confirm('Remove all widget cards from the dashboard? You can restore them with Reset layout or a preset.')) return;
+    if (!confirm(t('metric_widgets') + ': ' + t('clear_all') + '?')) return;
     const rows = Array.from(document.querySelectorAll('#widget-list .widget-row'));
     await Promise.all(rows.map((row) => animateOut(row)));
     state.widgets = [];
     saveWidgetPrefs();
     renderCards(state.overview);
     renderWidgetManager();
-    toast('All widgets removed');
+    toast(t('clear_all') + ' ✓');
   });
   const cfgReset = document.getElementById('cfg-reset-widgets');
   if (cfgReset) cfgReset.addEventListener('click', () => {
@@ -18653,7 +18692,7 @@ function bindWidgetDialog() {
     renderCards(state.overview);
     renderWidgetManager();
     applyPanelVisibility();
-    toast('Dashboard layout reset');
+    toast(t('reset_layout') + ' ✓');
   });
   document.getElementById('widget-add-btn').addEventListener('click', () => {
     const select = document.getElementById('widget-add-metric');
@@ -18904,14 +18943,14 @@ function fillGeneral(cfg) {
 }
 function fillCredentials(cfg) {
   const c = cfg.credentials || {};
-  setSecret('cfg-tuya-key', c.tuya_api_key_set, 'Tuya API key');
-  setSecret('cfg-tuya-access-id', c.tuya_access_id_set, 'Tuya Access ID');
-  setSecret('cfg-tuya-access-secret', c.tuya_access_secret_set, 'Tuya Access Secret');
-  setSecret('cfg-deye-app-id', c.deye_app_id_set, 'Deye App ID');
-  setSecret('cfg-deye-app-secret', c.deye_app_secret_set, 'Deye App Secret');
-  setSecret('cfg-deye-email', c.deye_email_set, 'Deye e-mail');
-  setSecret('cfg-deye-password', c.deye_password_set, 'Deye password');
-  setSecret('cfg-deye-logger-password', c.deye_logger_password_set, 'Logger password');
+  setSecret('cfg-tuya-key', c.tuya_api_key_set, t('tuya_key'));
+  setSecret('cfg-tuya-access-id', c.tuya_access_id_set, t('tuya_access_id'));
+  setSecret('cfg-tuya-access-secret', c.tuya_access_secret_set, t('tuya_access_secret'));
+  setSecret('cfg-deye-app-id', c.deye_app_id_set, t('deye_app_id'));
+  setSecret('cfg-deye-app-secret', c.deye_app_secret_set, t('deye_app_secret'));
+  setSecret('cfg-deye-email', c.deye_email_set, t('deye_email'));
+  setSecret('cfg-deye-password', c.deye_password_set, t('deye_password'));
+  setSecret('cfg-deye-logger-password', c.deye_logger_password_set, t('logger_password'));
   document.getElementById('cfg-tuya-uid').value = c.tuya_uid || '';
   document.getElementById('cfg-deye-modbus-host').value = c.deye_modbus_host || '';
   document.getElementById('cfg-deye-modbus-port').value = c.deye_modbus_port || '';
@@ -18999,7 +19038,7 @@ async function loadConfig() {
   }
 }
 async function saveSection(section, body, statusId) {
-  setStatusText(statusId, 'Saving…');
+  setStatusText(statusId, t('saving'));
   try {
     const cfg = await api('/api/v1/config/' + (section === 'general' ? 'hub' : section), {
       method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
@@ -19043,7 +19082,7 @@ document.getElementById('settings-credentials').addEventListener('submit', (even
     const value = document.getElementById(id).value.trim();
     if (value) body[name] = value;
   }
-  if (!Object.keys(body).length) { setStatusText('credentials-status', 'Fill at least one field (- clears a secret).', true); return; }
+  if (!Object.keys(body).length) { setStatusText('credentials-status', t('err_credentials_required'), true); return; }
   saveSection('credentials', body, 'credentials-status');
 });
 document.getElementById('settings-ai').addEventListener('submit', (event) => {
@@ -19110,9 +19149,9 @@ async function refreshModelPicker() {
   try {
     const data = await api('/api/v1/ai/models');
     const models = Array.isArray(data.models) ? data.models : [];
-    picker.innerHTML = '<option value="">' + (models.length ? '— pick a model —' : '— no models found —') + '</option>' +
-      models.map((id) => '<option value="' + esc(id) + '"' + (id === current ? ' selected' : '') + '>' + esc(id) + (id === data.current_model ? ' (current)' : '') + '</option>').join('');
-    document.getElementById('ai-models-status').textContent = data.error ? 'Model list unavailable: ' + data.error : (models.length + ' model(s) from ' + (data.base_url || 'endpoint'));
+    picker.innerHTML = '<option value="">' + esc(models.length ? t('ai_model_picker') : t('no_data')) + '</option>' +
+      models.map((id) => '<option value="' + esc(id) + '"' + (id === current ? ' selected' : '') + '>' + esc(id) + (id === data.current_model ? ' ✓' : '') + '</option>').join('');
+    document.getElementById('ai-models-status').textContent = data.error ? t('err_ai_upstream') + ' ' + data.error : (models.length + ' · ' + (data.base_url || 'endpoint'));
   } catch (error) {
     document.getElementById('ai-models-status').textContent = localizeError(error).message;
   }
@@ -19203,7 +19242,7 @@ document.getElementById('update-apply-btn').addEventListener('click', async () =
       }
       if (Date.now() - started > 120000) {
         clearInterval(timer);
-        setStatusText('update-status', 'Update is taking longer than expected. Check the tray icon or logs.', true);
+        setStatusText('update-status', t('update_slow'), true);
         btn.disabled = false;
       }
     }, 2000);
@@ -19276,10 +19315,12 @@ async function refreshCore() {
     renderRules();
     updateRuleSelects();
     dot.className = 'dot online';
+    stateEl.dataset.i18n = 'connected';
     stateEl.textContent = t('connected');
     error.textContent = '';
   } catch (e) {
     dot.className = 'dot offline';
+    stateEl.dataset.i18n = 'disconnected';
     stateEl.textContent = t('disconnected');
     if (e.message === 'unauthorized') {
       error.textContent = '';
@@ -19325,7 +19366,7 @@ document.getElementById('refresh-btn').addEventListener('click', async () => {
   if (document.getElementById('page-history').classList.contains('active')) await loadReport(state.historyHours);
   if (document.getElementById('page-settings').classList.contains('active')) await loadConfig();
   if (document.getElementById('page-activity').classList.contains('active')) { await loadAudit(); await loadLogs(); }
-  toast('Refreshed');
+  toast(t('updated'));
 });
 initialLoad();
 setInterval(async () => {
