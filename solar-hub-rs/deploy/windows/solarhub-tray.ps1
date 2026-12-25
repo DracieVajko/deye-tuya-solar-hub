@@ -43,7 +43,6 @@ function Get-HubProcess {
 }
 
 function Get-StartupVbsContent {
-    $script:Exe = $Exe
     $line = 'Set sh = CreateObject("WScript.Shell")' + "`r`n" +
             'sh.Run "wscript.exe ""' + $startVbs + '""", 0, False' + "`r`n"
     return $line
@@ -52,9 +51,25 @@ function Get-StartupVbsContent {
 function Write-StartVbs {
     $line = 'Set sh = CreateObject("WScript.Shell")' + "`r`n" +
             'sh.Run "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ""' + $trayScript + '""", 0, False' + "`r`n"
-    if (-not (Test-Path $startVbs)) {
-        Set-Content -Path $startVbs -Value $line -Encoding ASCII
-    }
+    # Rewrite every time so stale launcher content is self-healed.
+    Set-Content -Path $startVbs -Value $line -Encoding ASCII
+}
+
+function Clear-StartupDisabled {
+    # Windows stores the Task Manager > Startup apps on/off switch here.
+    # Removing the value restores the enabled default.
+    try {
+        Remove-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder" -Name "SolarHub.vbs" -ErrorAction SilentlyContinue
+    } catch { }
+}
+
+function Test-AutoStartEnabled {
+    if (-not (Test-Path $startup)) { return $false }
+    try {
+        $val = (Get-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder" -Name "SolarHub.vbs" -ErrorAction SilentlyContinue)."SolarHub.vbs"
+        if ($val -and $val.Length -gt 0 -and (($val[0] -band 1) -eq 1)) { return $false }
+    } catch { }
+    return $true
 }
 
 function Set-AutoStart([bool]$enabled) {
@@ -63,8 +78,10 @@ function Set-AutoStart([bool]$enabled) {
         $parent = Split-Path -Parent $startup
         if (-not (Test-Path $parent)) { New-Item -ItemType Directory -Force -Path $parent | Out-Null }
         Set-Content -Path $startup -Value (Get-StartupVbsContent) -Encoding ASCII
+        Clear-StartupDisabled
     } elseif (Test-Path $startup) {
         Remove-Item -Path $startup -Force -ErrorAction SilentlyContinue
+        Clear-StartupDisabled
     }
 }
 
@@ -91,7 +108,7 @@ function Update-Tray {
     }
     if ($script:itemStart) { $script:itemStart.Enabled = -not $running }
     if ($script:itemStop) { $script:itemStop.Enabled = $running }
-    if ($script:itemAuto) { $script:itemAuto.Checked = (Test-Path $startup) }
+    if ($script:itemAuto) { $script:itemAuto.Checked = Test-AutoStartEnabled }
 }
 
 function Start-Hub {

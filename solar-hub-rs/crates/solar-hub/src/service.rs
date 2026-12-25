@@ -44,8 +44,12 @@ pub fn run(action: ServiceAction) -> anyhow::Result<()> {
 #[cfg(target_os = "windows")]
 mod windows {
     use super::ServiceAction;
-    use std::path::PathBuf;
-    use std::process::Command;
+    use std::path::{Path, PathBuf};
+    use std::process::{Command, Stdio};
+
+    const STARTUP_APPROVED_KEY: &str =
+        r"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder";
+    const STARTUP_ENTRY_NAME: &str = "SolarHub.vbs";
 
     fn install_dir() -> PathBuf {
         match std::env::var_os("LOCALAPPDATA") {
@@ -62,6 +66,10 @@ mod windows {
         install_dir().join("tray.pid")
     }
 
+    fn tray_script() -> PathBuf {
+        install_dir().join("solarhub-tray.ps1")
+    }
+
     fn startup_cmd() -> Option<PathBuf> {
         std::env::var_os("APPDATA").map(|dir| {
             PathBuf::from(dir)
@@ -70,8 +78,126 @@ mod windows {
                 .join("Start Menu")
                 .join("Programs")
                 .join("Startup")
-                .join("SolarHub.vbs")
+                .join(STARTUP_ENTRY_NAME)
         })
+    }
+
+    /// VBScript body of the Startup-folder entry: launches the hidden launcher
+    /// script. Quotes are doubled for VBScript string literals, so paths with
+    /// spaces (or quotes) are safe.
+    fn startup_vbs_content(start_vbs: &Path) -> String {
+        let target = start_vbs.display().to_string().replace('"', "\"\"");
+        format!(
+            "Set sh = CreateObject(\"WScript.Shell\")\r\nsh.Run \"wscript.exe \"\"{target}\"\"\", 0, False\r\n"
+        )
+    }
+
+    /// VBScript body of the hidden launcher: runs the tray supervisor with
+    /// PowerShell hidden so no console window flashes at logon.
+    fn start_vbs_content(tray_ps1: &Path) -> String {
+        let target = tray_ps1.display().to_string().replace('"', "\"\"");
+        format!(
+            "Set sh = CreateObject(\"WScript.Shell\")\r\nsh.Run \"powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"\"{target}\"\"\", 0, False\r\n"
+        )
+    }
+
+    /// Parse `reg query ... REG_BINARY` output into raw bytes.
+    fn parse_reg_binary(output: &str, value_name: &str) -> Option<Vec<u8>> {
+        for line in output.lines() {
+            let trimmed = line.trim();
+            if !trimmed.starts_with(value_name) {
+                continue;
+            }
+            let rest = trimmed[value_name.len()..].trim_start();
+            let Some(hex) = rest.strip_prefix("REG_BINARY") else {
+                continue;
+            };
+            let mut bytes = Vec::new();
+            for token in hex.split_whitespace() {
+                // `reg query` prints the value as contiguous hex (e.g. 03000000...);
+                // accept space-separated byte pairs too.
+                if token.len() % 2 != 0 || !token.chars().all(|c| c.is_ascii_hexdigit()) {
+                    continue;
+                }
+                for pair in token.as_bytes().chunks(2) {
+                    let pair = std::str::from_utf8(pair).ok()?;
+                    bytes.push(u8::from_str_radix(pair, 16).ok()?);
+                }
+            }
+            if !bytes.is_empty() {
+                return Some(bytes);
+            }
+        }
+        None
+    }
+
+    /// Windows keeps the Task Manager "Startup apps" on/off switch in
+    /// StartupApproved\StartupFolder. The low bit of the first byte is 1 when
+    /// the entry is disabled there (e.g. 03 00 ...), 0 when enabled (02 00 ...).
+    fn startup_approved_disabled(bytes: &[u8]) -> bool {
+        bytes.first().map(|b| b & 1 == 1).unwrap_or(false)
+    }
+
+    fn startup_disabled_in_windows() -> bool {
+        let output = match Command::new("reg")
+            .args(["query", STARTUP_APPROVED_KEY, "/v", STARTUP_ENTRY_NAME])
+            .output()
+        {
+            Ok(output) if output.status.success() => output,
+            _ => return false,
+        };
+        let text = String::from_utf8_lossy(&output.stdout);
+        parse_reg_binary(&text, STARTUP_ENTRY_NAME)
+            .map(|bytes| startup_approved_disabled(&bytes))
+            .unwrap_or(false)
+    }
+
+    /// Clear the Task Manager "disabled" flag so the entry actually runs at
+    /// the next logon. Deleting the value restores the enabled default.
+    fn clear_startup_disabled() {
+        let _ = Command::new("reg")
+            .args(["delete", STARTUP_APPROVED_KEY, "/v", STARTUP_ENTRY_NAME, "/f"])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+    }
+
+    fn scheduled_task_present() -> bool {
+        Command::new("schtasks")
+            .args(["/Query", "/TN", "SolarHub"])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false)
+    }
+
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    enum StartupState {
+        /// No Startup-folder entry.
+        Missing,
+        /// Entry exists, its launcher files exist and Windows has it enabled.
+        Active,
+        /// Entry exists but was turned off in Task Manager > Startup apps.
+        DisabledInWindows,
+        /// Entry exists but the launcher/tray script it points to is missing.
+        Broken,
+    }
+
+    fn startup_state() -> StartupState {
+        let Some(path) = startup_cmd() else {
+            return StartupState::Missing;
+        };
+        if !path.exists() {
+            return StartupState::Missing;
+        }
+        if startup_disabled_in_windows() {
+            return StartupState::DisabledInWindows;
+        }
+        if !start_vbs().exists() || !tray_script().exists() {
+            return StartupState::Broken;
+        }
+        StartupState::Active
     }
 
     fn legacy_startup_cmd() -> Option<PathBuf> {
@@ -150,7 +276,25 @@ mod windows {
     }
 
     fn autostart_enabled() -> bool {
-        startup_cmd().map(|p| p.exists()).unwrap_or(false)
+        startup_state() == StartupState::Active
+    }
+
+    /// Regenerate the hidden launcher so it always points at the installed
+    /// tray script (self-heals older/stale installs and missing files).
+    fn write_start_vbs() -> anyhow::Result<()> {
+        let tray = tray_script();
+        if !tray.exists() {
+            anyhow::bail!(
+                "tray helper not found: {} (reinstall with install.ps1 to restore the background launcher)",
+                tray.display()
+            );
+        }
+        let target = start_vbs();
+        if let Some(parent) = target.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        std::fs::write(&target, start_vbs_content(&tray))?;
+        Ok(())
     }
 
     fn write_startup() -> anyhow::Result<()> {
@@ -158,24 +302,31 @@ mod windows {
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        let target = start_vbs();
-        if !target.exists() {
-            anyhow::bail!(
-                "start script not found: {} (install Solar Hub first)",
-                target.display()
-            );
-        }
-        let content = format!(
-            "Set sh = CreateObject(\"WScript.Shell\")\r\nsh.Run \"wscript.exe \"\"{}\"\"\", 0, False\r\n",
-            target.display()
-        );
-        std::fs::write(&path, content)?;
+        write_start_vbs()?;
+        std::fs::write(&path, startup_vbs_content(&start_vbs()))?;
+        // If the user switched the entry off in Task Manager > Startup apps,
+        // the Startup-folder file alone does not run. Clear that flag.
+        clear_startup_disabled();
         if let Some(legacy) = legacy_startup_cmd()
             && legacy.exists()
         {
             let _ = std::fs::remove_file(legacy);
         }
         Ok(())
+    }
+
+    fn remove_startup_entries() {
+        if let Some(path) = startup_cmd()
+            && path.exists()
+        {
+            let _ = std::fs::remove_file(&path);
+        }
+        if let Some(legacy) = legacy_startup_cmd()
+            && legacy.exists()
+        {
+            let _ = std::fs::remove_file(&legacy);
+        }
+        clear_startup_disabled();
     }
 
     fn start_hub() -> anyhow::Result<()> {
@@ -188,13 +339,8 @@ mod windows {
         if tray_up && !hub_up {
             stop_tray();
         }
+        write_start_vbs()?;
         let target = start_vbs();
-        if !target.exists() {
-            anyhow::bail!(
-                "start script not found: {} (run install.ps1 first)",
-                target.display()
-            );
-        }
         // wscript + hidden PowerShell launch the hub without any console window
         // and put the tray icon in the notification area.
         Command::new("wscript.exe")
@@ -235,7 +381,17 @@ mod windows {
     }
 
     fn print_status() {
-        let auto = if autostart_enabled() { "enabled" } else { "disabled" };
+        let state = startup_state();
+        let auto = match state {
+            StartupState::Active => "enabled",
+            StartupState::Missing => "disabled",
+            StartupState::DisabledInWindows => {
+                "disabled in Windows (Task Manager > Startup apps has it switched off; run `solarhub service enable`)"
+            }
+            StartupState::Broken => {
+                "broken (launcher files missing; run `solarhub service enable` to repair)"
+            }
+        };
         let running = if is_running() { "running" } else { "stopped" };
         let tray = if is_tray_running() { "running" } else { "stopped" };
         println!("Solar Hub service (Windows tray / hidden background)");
@@ -248,6 +404,31 @@ mod windows {
             } else {
                 println!("  startup entry: (not set)");
             }
+        }
+        let launcher = start_vbs();
+        let tray_path = tray_script();
+        println!(
+            "  startup launcher: {} ({})",
+            launcher.display(),
+            if launcher.exists() { "ok" } else { "missing" }
+        );
+        println!(
+            "  tray helper: {} ({})",
+            tray_path.display(),
+            if tray_path.exists() { "ok" } else { "missing" }
+        );
+        if let Some(legacy) = legacy_startup_cmd()
+            && legacy.exists()
+        {
+            println!(
+                "  legacy startup entry: {} (duplicate; removed by `solarhub service enable` or `disable`)",
+                legacy.display()
+            );
+        }
+        if scheduled_task_present() {
+            println!(
+                "  scheduled task: SolarHub (also starts the hub at boot; remove it with `schtasks /Delete /TN SolarHub /F` if you use this Startup entry)"
+            );
         }
         println!("  hub URL: http://127.0.0.1:8787/");
         println!("  tray menu: Open dashboard, Start/Stop/Restart hub, Auto-start at login, Exit");
@@ -269,30 +450,16 @@ mod windows {
             ServiceAction::Enable => {
                 write_startup()?;
                 start_hub()?;
-                println!("Auto-start enabled (Windows Startup folder).");
+                println!("Auto-start enabled (Windows Startup folder; Task Manager switch cleared).");
             }
             ServiceAction::Disable => {
-                if let Some(path) = startup_cmd()
-                    && path.exists()
-                {
-                    std::fs::remove_file(&path)?;
-                }
-                if let Some(legacy) = legacy_startup_cmd()
-                    && legacy.exists()
-                {
-                    let _ = std::fs::remove_file(legacy);
-                }
+                remove_startup_entries();
                 stop_hub();
                 println!("Auto-start disabled and Solar Hub stopped.");
             }
             ServiceAction::Toggle => {
                 if autostart_enabled() {
-                    if let Some(path) = startup_cmd() {
-                        let _ = std::fs::remove_file(path);
-                    }
-                    if let Some(legacy) = legacy_startup_cmd() {
-                        let _ = std::fs::remove_file(legacy);
-                    }
+                    remove_startup_entries();
                     stop_hub();
                     println!("Auto-start disabled and Solar Hub stopped.");
                 } else {
@@ -303,6 +470,52 @@ mod windows {
             }
         }
         Ok(())
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn startup_vbs_quotes_paths_with_spaces() {
+            let content = startup_vbs_content(Path::new(r"C:\Users\John Doe\AppData\Local\solarhub\solarhub-start.vbs"));
+            assert!(content.contains(r#"sh.Run "wscript.exe ""C:\Users\John Doe\AppData\Local\solarhub\solarhub-start.vbs""", 0, False"#));
+        }
+
+        #[test]
+        fn start_vbs_runs_tray_hidden() {
+            let content = start_vbs_content(Path::new(r"C:\Users\John Doe\AppData\Local\solarhub\solarhub-tray.ps1"));
+            assert!(content.contains("-WindowStyle Hidden -File"));
+            assert!(content.contains(r#"-File ""C:\Users\John Doe\AppData\Local\solarhub\solarhub-tray.ps1""", 0"#));
+        }
+
+        #[test]
+        fn parse_reg_binary_reads_startup_approved_value() {
+            let output = "HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\StartupFolder\r\n    SolarHub.vbs    REG_BINARY    03000000CAB59F9AF993DD01\r\n";
+            let bytes = parse_reg_binary(output, "SolarHub.vbs").expect("bytes");
+            assert_eq!(bytes, vec![3, 0, 0, 0, 0xCA, 0xB5, 0x9F, 0x9A, 0xF9, 0x93, 0xDD, 0x01]);
+            assert!(startup_approved_disabled(&bytes));
+        }
+
+        #[test]
+        fn enabled_startup_approved_is_not_disabled() {
+            let output = "    SolarHub.vbs    REG_BINARY    0200000000000000\r\n";
+            let bytes = parse_reg_binary(output, "SolarHub.vbs").expect("bytes");
+            assert!(!startup_approved_disabled(&bytes));
+        }
+
+        #[test]
+        fn parse_reg_binary_accepts_space_separated_bytes() {
+            let output = "    SolarHub.vbs    REG_BINARY    03 00 00 00\r\n";
+            let bytes = parse_reg_binary(output, "SolarHub.vbs").expect("bytes");
+            assert_eq!(bytes, vec![3, 0, 0, 0]);
+        }
+
+        #[test]
+        fn missing_reg_value_is_not_disabled() {
+            assert!(parse_reg_binary("ERROR: The system was unable to find the specified registry key or value.", "SolarHub.vbs").is_none());
+            assert!(!startup_approved_disabled(&[]));
+        }
     }
 }
 

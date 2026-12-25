@@ -37,6 +37,14 @@ commands (`solarhub status`, `solarhub service ...`, `solarhub integrate ...`)
 work as before. `solarhub service status` reports both the hub process and the
 tray supervisor; `solarhub service disable`/`toggle` stop/start both.
 
+`status` also inspects the Startup entry itself: it shows the entry path and
+launcher/tray helper state, and reports `disabled in Windows` when the entry is
+switched off in **Task Manager > Startup apps** (Windows stores that switch in
+`StartupApproved\StartupFolder`). `solarhub service enable` repairs missing
+launcher scripts and clears that switch; re-running `install.ps1` does the same.
+It also warns about a leftover legacy `SolarHub.cmd` entry or a duplicate
+`SolarHub` scheduled task.
+
 Everyday commands in any new terminal:
 
 ```powershell

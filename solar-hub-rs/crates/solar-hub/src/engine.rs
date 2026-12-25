@@ -1080,7 +1080,10 @@ name = "Slow"
 kind = "simulated"
 poll_interval_secs = 3600
 "#;
-        let dir = std::env::temp_dir().join(format!("solarhub-h1-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!(
+            "solarhub-h1-interval-{}",
+            std::process::id()
+        ));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("config.toml");
@@ -1124,7 +1127,10 @@ name = "B"
 kind = "simulated"
 poll_interval_secs = 60
 "#;
-        let dir = std::env::temp_dir().join(format!("solarhub-h1-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!(
+            "solarhub-h1-first-{}",
+            std::process::id()
+        ));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("config.toml");

@@ -142,6 +142,11 @@ if (-not $NoAutostart) {
     $startupVbs = 'Set sh = CreateObject("WScript.Shell")' + "`r`n" +
         'sh.Run "wscript.exe ""' + $startVbs + '""", 0, False' + "`r`n"
     Set-Content -Path $startup -Value $startupVbs -Encoding ASCII
+    # Clear a previous "disabled" switch in Task Manager > Startup apps so the
+    # entry actually runs at the next logon.
+    try {
+        Remove-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder" -Name "SolarHub.vbs" -ErrorAction SilentlyContinue
+    } catch { }
     Write-Host "==> Auto-start at logon enabled (hidden tray): $startup"
 }
 
