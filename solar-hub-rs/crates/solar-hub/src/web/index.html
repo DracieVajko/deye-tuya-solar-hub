@@ -737,6 +737,12 @@
     .topbar-right { align-self: flex-start; }
     .sidebar-scrim { display: block; position: fixed; inset: 0; background: rgba(5,15,13,.45); z-index: 60; opacity: 0; pointer-events: none; transition: opacity .2s; }
     .sidebar-scrim.open { opacity: 1; pointer-events: auto; }
+    /* Mobile drawer: keep the section menu vertical and comfortably tappable
+       (an earlier rule forced .nav into a horizontal scroller). */
+    .sidebar { width: min(84vw, 280px); height: 100dvh; max-height: 100dvh; overflow-y: auto; padding: 16px 14px; gap: 14px; }
+    .nav { flex-direction: column; flex-wrap: nowrap; overflow-x: visible; overflow-y: visible; padding-bottom: 0; gap: 4px; }
+    .nav a { white-space: normal; padding: 11px 12px; min-height: 44px; font-size: 14px; }
+    .sidebar-foot { display: flex; }
   }
   @media (max-width: 620px) {
     .topbar-right .lang-select { max-width: 130px; }
@@ -853,7 +859,8 @@
     .card .label { font-size: 10px; padding-right: 30px; }
     .card .card-ico { width: 26px; height: 26px; top: 10px; right: 10px; border-radius: 8px; }
     .card .card-ico svg { width: 14px; height: 14px; }
-    .settings-jump { position: static; }
+    .settings-jump { position: static; display: grid; grid-template-columns: 1fr; gap: 4px; overflow: visible; padding: 8px; }
+    .settings-jump button { width: 100%; text-align: left; border-radius: 10px; padding: 10px 12px; min-height: 44px; border-color: var(--border); background: var(--surface); }
     .device-stat { padding: 6px 9px; }
     .ai-box { min-height: auto; padding: 13px; }
     .ai-chat-log { min-height: 220px; }

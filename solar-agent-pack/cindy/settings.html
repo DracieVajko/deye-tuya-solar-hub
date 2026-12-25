@@ -78,6 +78,11 @@
   .segmented label:has(input:checked) { border-color: var(--sh-accent); background: color-mix(in srgb, var(--sh-accent) 10%, var(--surface, #fff)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--sh-accent) 18%, transparent); }
   .segmented label:has(input:focus-visible) { outline: 2px solid var(--sh-accent); outline-offset: 2px; }
   @media (max-width: 420px) { .segmented { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 520px) {
+    /* Narrow screens: list the sections vertically so every item is reachable. */
+    .nav { flex-direction: column; overflow-x: visible; position: static; padding: 0; margin: 0 0 10px; background: transparent; backdrop-filter: none; }
+    .nav button { width: 100%; text-align: left; border-radius: 10px; padding: 10px 12px; min-height: 44px; }
+  }
 
   /* Monitor */
   .mon-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; }
