@@ -1,5 +1,9 @@
 # Changelog — Deye & Tuya Solar Hub (standalone)
 
+## Unreleased
+
+- **Web UI — translations:** the electricity grid is no longer called a mesh, grille or lattice in 18 languages (live view, totals, savings, frequency and the power-flow note).
+
 ## 1.0.9 — 2026-12-25
 
 - **Web UI — browser translation blocked:** the page opts out of automatic browser translation, which could rewrite live values and units such as `W`.
