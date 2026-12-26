@@ -1,5 +1,9 @@
 # Audit, kvalita, testovanie a bezpečnostná správa — Deye & Tuya Solar Hub
 
+> **Opakovaná kontrola 2026-12-26 (verzia 1.0.10):** Trivy 0 HIGH/CRITICAL; OSV-Scanner len `RUSTSEC-2026-0543` (`chrono` bez údržby, bez opravenej verzie);
+> Semgrep 10 informatívnych nálezov (`temp_dir` v testoch, `current_exe` v aktualizácii), žiadny skutočný problém; Gitleaks v histórii 3 falošné poplachy
+> (text v dokumente a verejná stránka Deye). Testované len na localhoste so simulovanými zariadeniami.
+
 Dátum: 2026-12-22/23 · Vetva: `deye-tuya-solar-hub-clean` (sleduje `origin/main`) · HEAD auditu: `74189f7` + záverečný report commit · PUSH: **nie** (lokálne commity, bez pushu) · Aktívny pentest: **nie** (`ACTIVE_PENTEST=no`) · Jazyk: SK
 
 ## A. Executive summary

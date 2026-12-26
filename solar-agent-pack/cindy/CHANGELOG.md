@@ -1,5 +1,9 @@
 # Changelog — Deye & Tuya Solar Hub (Cindy plugin)
 
+## 1.0.10 — 2026-12-26 (unified with standalone hub 1.0.10)
+
+- Version unified with hub 1.0.10, which corrects the word for the electricity grid in 18 languages. No plugin behavior changes.
+
 ## 1.0.9 — 2026-12-25 (unified with standalone hub 1.0.9)
 
 - The panel and settings pages opt out of automatic browser translation, which could rewrite live values and units such as `W`.

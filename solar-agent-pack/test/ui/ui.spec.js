@@ -675,12 +675,21 @@ test.describe('Solar Hub dashboard', () => {
     await expect(page.locator('#ai-chat-log')).toContainText('Demo boiler');
   });
 
+  test('logger user placeholder follows the language and flow labels line up', async ({ page }) => {
+    await page.goto(HUB_URL);
+    await page.locator('#lang, #language, header select').first().selectOption('sk');
+    const node = page.locator('.flow-node').first();
+    await expect(node).toHaveCSS('text-align', 'start');
+    await page.locator('[data-nav="settings"]').click();
+    await expect(page.locator('#cfg-deye-logger-user')).toHaveAttribute('placeholder', 'nenastavené');
+  });
+
   test('sorts devices by room, edits rooms, hides/restores and reorders cards', async ({ page, request }) => {
     await page.goto(HUB_URL);
     await page.locator('[data-nav="devices"]').click();
     await page.locator('#room-demo-boiler').fill('Kúpeľňa');
     await page.locator('[data-action="save-room"][data-device="demo-boiler"]').click();
-    await expect(page.locator('#toast')).toContainText('Saved room');
+    await expect(page.locator('#toast')).toContainText('Saved · Room: Kúpeľňa');
     const devices = await (await request.get(HUB_URL + '/api/v1/devices')).json();
     expect(devices.find((d) => d.id === 'demo-boiler').room).toBe('Kúpeľňa');
     await page.locator('#device-sort').selectOption('room');

@@ -1,5 +1,10 @@
 # UI Test Report — Deye & Tuya Solar Hub 1.0.7 / Cindy plugin 1.0.7
 
+> **Update 2026-12-26, hub 1.0.10 / plugin 1.0.10** (demo hub with simulated devices, dry run): Playwright 40 tests in
+> Chromium, Firefox and WebKit = 120 runs, axe WCAG 2.2 AA included; plugin harness 12/12; Rust 123/123 (46 + 25 + 52); clippy without warnings.
+> One test expected the English text "Saved room"; since 1.0.9 the message is translated, so the test now checks the exact new text.
+> The sections below describe the 1.0.7 run.
+
 Date: 2026-12-22 (audit update 2026-12-23)
 Snapshot tested: 1.0.7 devices refresh persistence fix (hub 1.0.7 / plugin 1.0.7), 2026-12-23
 Scope: standalone Web UI (`solar-hub-rs/crates/solar-hub/src/web/index.html`), Cindy plugin panel/settings (`solar-agent-pack/cindy`), live Raspberry Pi hub read-only smoke.

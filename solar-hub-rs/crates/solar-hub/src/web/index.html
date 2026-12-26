@@ -651,7 +651,7 @@
   .section-title h3 { font-size: 15px; letter-spacing: -.02em; font-weight: 680; }
   .section-title .pill { font-size: 10px; font-weight: 700; }
   .flow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 2px; }
-  .flow-node { display: flex; align-items: center; gap: 10px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); padding: 10px; min-width: 0; }
+  .flow-node { display: flex; align-items: center; gap: 10px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); padding: 10px; min-width: 0; text-align: start; }
   .flow-node .flow-ico { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: none; background: var(--surface-2); color: var(--accent); }
   .flow-node .flow-ico svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
   .flow-node.pv .flow-ico { background: color-mix(in srgb, #f59e0b 16%, transparent); color: #b45309; }
@@ -18956,7 +18956,9 @@ function fillCredentials(cfg) {
   document.getElementById('cfg-deye-modbus-port').value = c.deye_modbus_port || '';
   document.getElementById('cfg-deye-solarman-port').value = c.deye_solarman_port || '';
   document.getElementById('cfg-deye-logger-url').value = c.deye_logger_url || '';
-  document.getElementById('cfg-deye-logger-user').value = c.deye_logger_user || '';
+  const loggerUser = document.getElementById('cfg-deye-logger-user');
+  loggerUser.value = c.deye_logger_user || '';
+  loggerUser.placeholder = t('not_set');
   const regions = cfg.regions || {};
   document.getElementById('cfg-deye-region').value = ['eu', 'us', 'india'].includes(regions.deye) ? regions.deye : '';
   document.getElementById('cfg-tuya-region').value = ['eu', 'us', 'cn', 'in', 'sg'].includes(regions.tuya) ? regions.tuya : '';
