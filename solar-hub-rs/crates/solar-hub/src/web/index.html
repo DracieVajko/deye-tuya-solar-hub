@@ -246,6 +246,7 @@
   .pv-arrays + .actions { margin: 0 0 14px; }
   #settings-pv > .check { margin-top: 14px; }
   .pv-chart + .sub { margin-top: 12px; }
+  @media (max-width: 480px) { #pv-result .pv-chart > div { font-size: 9px; } }
   .pv-facts { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 14px 0 10px; }
   .pv-facts strong { display: block; font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
   .pv-chart { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; align-items: end; margin-top: 8px; }
@@ -19099,6 +19100,7 @@ function fillPv(cfg) {
   set('cfg-pv-lat', pv.latitude);
   set('cfg-pv-lon', pv.longitude);
   document.getElementById('cfg-pv-enabled').checked = !!pv.pvgis_enabled;
+  document.getElementById('pv-refresh').disabled = !pv.pvgis_enabled;
   state.pvArrays = pv.arrays || [];
   renderPvArrays();
   api('/api/v1/pv/system').then(renderPvResult).catch(() => {});
@@ -19130,8 +19132,8 @@ async function refreshPvgis() {
   try {
     const answer = await api('/api/v1/pv/pvgis/refresh', { method: 'POST' });
     renderPvResult(answer.system);
-    const text = { unavailable: 'pv_unavailable', rejected: 'pv_rejected', incomplete: 'pv_incomplete', disabled: 'pv_enable' };
-    setStatusText('pv-status', answer.ok ? '' : t(text[answer.error.code] || 'pv_unavailable'), !answer.ok);
+    const text = { unavailable: 'pv_unavailable', rejected: 'pv_rejected', incomplete: 'pv_incomplete' };
+    setStatusText('pv-status', answer.ok ? '' : t(text[answer.error.code] || 'pv_unavailable'));
   } catch (error) {
     setStatusText('pv-status', error.message, true);
   }
@@ -19201,8 +19203,10 @@ async function saveSection(section, body, statusId) {
     if (section === 'ai') await refreshModelPicker();
     setStatusText(statusId, t('saved'));
     toast(t('settings_saved'));
+    return true;
   } catch (error) {
     setStatusText(statusId, error.message, true);
+    return false;
   }
 }
 document.getElementById('settings-general').addEventListener('submit', (event) => {
@@ -19268,7 +19272,7 @@ document.getElementById('pv-refresh').addEventListener('click', refreshPvgis);
 document.getElementById('settings-pv').addEventListener('submit', async (event) => {
   event.preventDefault();
   const optional = (id) => { const v = document.getElementById(id).value; return v === '' ? null : Number(v); };
-  await saveSection('pv', {
+  const saved = await saveSection('pv', {
     optimizers: document.getElementById('cfg-pv-optimizers').value,
     shading: document.getElementById('cfg-pv-shading').value,
     inverter_kw: optional('cfg-pv-inverter'), battery_kwh: optional('cfg-pv-battery'),
@@ -19277,6 +19281,8 @@ document.getElementById('settings-pv').addEventListener('submit', async (event) 
     pvgis_enabled: document.getElementById('cfg-pv-enabled').checked,
     arrays: readPvArrays(),
   }, 'pv-status');
+  // Enabled only by a successful save with PVGIS turned on.
+  if (saved && !document.getElementById('pv-refresh').disabled) await refreshPvgis();
 });
 document.getElementById('settings-energy').addEventListener('submit', (event) => {
   event.preventDefault();
