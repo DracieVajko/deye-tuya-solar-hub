@@ -9,6 +9,7 @@
   and shows a notification-area icon with Open dashboard / Start / Stop / Restart /
   Auto-start / Exit. No cmd.exe console window is left open.
 - Launch shim: `%LOCALAPPDATA%\solarhub\solarhub-start.vbs` (wscript launches the hidden tray helper)
+- Start menu entry: `Solar Hub` (starts the tray helper again after Exit)
 - Auto-start at user logon: `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\SolarHub.vbs`
   (replaces the old `SolarHub.cmd`; no Administrator rights needed; toggle with
   `solarhub service toggle` or the tray menu)

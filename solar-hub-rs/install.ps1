@@ -114,6 +114,29 @@ $oldStartCmd = Join-Path $installDir "solarhub-start.cmd"
 if (Test-Path $oldStartCmd) { Remove-Item -Path $oldStartCmd -Force -ErrorAction SilentlyContinue }
 Write-Host "==> Installed background tray helper: $trayPs1"
 
+# Icon for the tray and the Start menu. The hub works without it.
+$iconPath = Join-Path $installDir "solarhub.ico"
+$iconSrc = @(
+    (Join-Path $ScriptDir "solarhub.ico"),
+    (Join-Path $ScriptDir "deploy\windows\solarhub.ico")
+) | Where-Object { Test-Path $_ } | Select-Object -First 1
+if ($iconSrc) { Copy-Item -Path $iconSrc -Destination $iconPath -Force }
+
+# Start menu entry: starts the hub again after Exit in the tray menu.
+$startMenuLink = Join-Path ([Environment]::GetFolderPath("Programs")) "Solar Hub.lnk"
+try {
+    $link = (New-Object -ComObject WScript.Shell).CreateShortcut($startMenuLink)
+    $link.TargetPath = Join-Path $env:SystemRoot "System32\wscript.exe"
+    $link.Arguments = "`"$startVbs`""
+    $link.WorkingDirectory = $installDir
+    $link.Description = "Solar Hub"
+    if (Test-Path $iconPath) { $link.IconLocation = "$iconPath,0" }
+    $link.Save()
+    Write-Host "==> Start menu entry: $startMenuLink"
+} catch {
+    Write-Warning "Start menu entry was not created: $($_.Exception.Message)"
+}
+
 if (-not $NoPath) {
     $winApps = Join-Path $env:LOCALAPPDATA "Microsoft\WindowsApps"
     New-Item -ItemType Directory -Force -Path $winApps | Out-Null

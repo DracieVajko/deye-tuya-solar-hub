@@ -1,5 +1,9 @@
 # Changelog — Deye & Tuya Solar Hub (standalone)
 
+## Unreleased
+
+- **Windows installer:** adds *Solar Hub* to the Start menu, so the hub can be started again after Exit in the tray menu, and installs the icon the tray looks for.
+
 ## 1.0.10 — 2026-12-26
 
 - **Web UI — translations:** the electricity grid is no longer called a mesh, grille or lattice in 18 languages (live view, totals, savings, frequency and the power-flow note).
