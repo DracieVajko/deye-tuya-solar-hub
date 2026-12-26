@@ -18,7 +18,8 @@ description: Optimize on-grid, off-grid and hybrid solar systems using PV surplu
 - Prices: import, export, low-tariff window, grid fee, timezone offset (Settings → Energy prices).
 - Device roles and usage: boiler, ev_charger, smart_plug, pool_pump, heat_pump, water_heater.
 - Inverter mode/TOU and cached settings snapshot.
-- Weather/season context is not assumed; use actual history and note uncertainty.
+- Described PV system, PVGIS expected production and sourced topics: `/api/v1/pv/system`, `/api/v1/ai/knowledge` (MCP `get_pv_system`, `get_solar_knowledge`).
+- Weather is not known. PVGIS is a long-term average, not a forecast; use actual history and note uncertainty.
 
 ## Scheduling heuristics
 - On-grid hybrid: use PV surplus first for boiler/EV; keep battery SOC > 20–30%; use low tariff for grid charging only when needed; export surplus when feed-in price is worthwhile.

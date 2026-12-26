@@ -41,6 +41,12 @@ Only the current state, never credentials:
 The answer is **advice only**. Nothing the model says changes a device; real
 writes still go through the safety gate (allowlist, confirmation, audit).
 
+## Sourced knowledge
+
+`skills/pv-optimization-sources.md` holds short topics about panels, optimizers, dirt, battery care, inverter modes, EV charging, hot water, heat pumps and smart plugs. Every topic links to its sources. The advisor gets at most three topics that match the question, together with the described PV system, so small local models keep enough room. Other agents read the same text from `GET /api/v1/ai/knowledge?q=...` or with the MCP tools `get_solar_knowledge` and `get_pv_system`.
+
+To add a fact, add or extend a `## id: Title` section with a `Keywords:` line (word beginnings, lower case, no accents; `ev=` asks for the whole word) and a link to the source. A test refuses topics without a source.
+
 ## Use
 
 ```bash

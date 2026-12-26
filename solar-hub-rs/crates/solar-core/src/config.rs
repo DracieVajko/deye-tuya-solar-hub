@@ -16,6 +16,7 @@ pub struct Config {
     pub mqtt: Option<MqttConfig>,
     pub ai: AiConfig,
     pub energy: EnergyConfig,
+    pub pv_system: PvSystemConfig,
     pub devices: Vec<DeviceConfig>,
     pub rules: Vec<RuleConfig>,
 }
@@ -139,6 +140,78 @@ impl Default for EnergyConfig {
             timezone_offset_minutes: 60,
             co2_kg_per_kwh: 0.15,
             season_mode: "auto".into(),
+        }
+    }
+}
+
+/// The owner's description of the panels, for the expected production and the
+/// AI advisor. Empty fields mean "not filled in".
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PvSystemConfig {
+    /// Rounded to about one kilometre when it is saved from the page.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub latitude: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub longitude: Option<f64>,
+    /// Largest AC output of the inverter in kW.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub inverter_kw: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub battery_kwh: Option<f64>,
+    /// Panel optimizers: unknown | yes | no | partial.
+    pub optimizers: String,
+    /// Shade on the panels: unknown | none | light | strong.
+    pub shading: String,
+    /// Cables, inverter, dirt and mismatch together; PVGIS suggests 14 %.
+    pub loss_percent: f64,
+    /// Ask the European PVGIS service for the expected production. Sends the
+    /// rounded position and the panel data, so it is off until turned on.
+    pub pvgis_enabled: bool,
+    pub arrays: Vec<PvArrayConfig>,
+}
+
+impl Default for PvSystemConfig {
+    fn default() -> Self {
+        Self {
+            latitude: None,
+            longitude: None,
+            inverter_kw: None,
+            battery_kwh: None,
+            optimizers: "unknown".into(),
+            shading: "unknown".into(),
+            loss_percent: 14.0,
+            pvgis_enabled: false,
+            arrays: Vec::new(),
+        }
+    }
+}
+
+/// Panels with the same tilt and direction.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PvArrayConfig {
+    pub name: String,
+    pub peak_kwp: f64,
+    /// Degrees from horizontal.
+    pub tilt: f64,
+    /// 0 = south, -90 = east, 90 = west (the PVGIS convention).
+    pub azimuth: f64,
+    /// free = air behind the panels, building = built into the roof.
+    pub mounting: String,
+    /// Inverter input (MPPT) the panels are connected to; 0 = not known.
+    pub mppt: u8,
+}
+
+impl Default for PvArrayConfig {
+    fn default() -> Self {
+        Self {
+            name: String::new(),
+            peak_kwp: 0.0,
+            tilt: 35.0,
+            azimuth: 0.0,
+            mounting: "free".into(),
+            mppt: 0,
         }
     }
 }

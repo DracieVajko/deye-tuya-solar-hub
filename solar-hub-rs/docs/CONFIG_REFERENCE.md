@@ -211,6 +211,34 @@ the hub binding to `127.0.0.1`.
 - `PUT /api/v1/config/credentials` — extended with Deye local Modbus host/port, Solarman port, logger URL/user/password, Tuya UID/region (plus previous cloud keys).
 - Rule action `{"type":"command_role","role":"smart_plug","command":"switch_1","value":false}` — runs the command for every device marked with that role, still through the safety gate.
 
+## `[pv_system]` — panels, optimizers and expected production
+
+Filled in on the page under Settings → Solar panels & expected production (`PUT /api/v1/config/pv`). Every value may be left out; the AI advisor then asks for it instead of guessing.
+
+```toml
+[pv_system]
+latitude = 48.72          # rounded to 2 decimals (about 1 km) when saved from the page
+longitude = 19.15
+optimizers = "no"         # unknown | yes | no | partial
+shading = "light"         # unknown | none | light | strong
+inverter_kw = 10.0
+battery_kwh = 10.0
+loss_percent = 14.0       # cables, inverter, dirt and mismatch together
+pvgis_enabled = false     # true: ask PVGIS for the expected production
+
+[[pv_system.arrays]]      # one block for panels with the same tilt and direction
+name = "South roof"
+peak_kwp = 5.0
+tilt = 35.0
+azimuth = 0.0             # 0 south, -90 east, 90 west
+mounting = "free"         # free = air behind the panels, building = built into the roof
+mppt = 1                  # inverter input; 0 = not known
+```
+
+- `GET /api/v1/pv/system` returns the description, the expected production, the comparison with the measurements and findings. It never contains the position, because agents that read it may run in a cloud.
+- **PVGIS** is a free service of the European Commission's Joint Research Centre. With `pvgis_enabled = true` the hub sends it the rounded position and the panel data over HTTPS, and nothing else. The answer is kept in `pvgis-cache.json` next to `config.toml` and refreshed after 30 days, when the description changes or with `POST /api/v1/pv/pvgis/refresh`. During an outage the last answer stays in use and the hub tries again every 6 hours.
+- The comparison covers the last 31 days and counts only days with a measurement in every hour from 7 to 19. A percentage appears after 14 such days. PVGIS gives a long-term average, so a cloudy or snowy month is well below 100 % without any fault.
+
 ## `[energy]` — electricity prices, tariff and cost model
 
 Used by `/api/v1/ai/analysis`, `/api/v1/ai/dataset`, `/api/v1/export/xlsx`, the AI advisor context and the Settings → Energy prices panel (`PUT /api/v1/config/energy`).

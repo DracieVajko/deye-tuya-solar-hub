@@ -10,8 +10,10 @@ mod config_save;
 mod engine;
 mod export;
 mod integrate;
+mod knowledge;
 mod logs;
 mod mcp;
+mod pv;
 mod safety;
 mod service;
 mod setup;
@@ -614,6 +616,7 @@ async fn main() -> anyhow::Result<()> {
             );
             runtime.spawn_scheduler();
             runtime.spawn_watcher();
+            pv::spawn_refresher(runtime.clone());
             let router = api::router(runtime.clone());
             let listener = tokio::net::TcpListener::bind((host.as_str(), port)).await?;
             println!("Solar Hub listening on http://{host}:{port}");

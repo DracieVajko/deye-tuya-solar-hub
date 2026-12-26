@@ -4,7 +4,9 @@ use crate::agent;
 use crate::ai::AiClient;
 use crate::analysis;
 use crate::engine::HubRuntime;
+use crate::knowledge;
 use crate::mcp::McpServer;
+use crate::pv;
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 use axum::extract::{Path, Query, Request, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
@@ -104,6 +106,10 @@ pub fn router(runtime: AppState) -> Router {
         .route("/api/v1/config/ai", axum::routing::put(config_ai))
         .route("/api/v1/config/safety", axum::routing::put(config_safety))
         .route("/api/v1/config/energy", axum::routing::put(config_energy))
+        .route("/api/v1/config/pv", axum::routing::put(config_pv))
+        .route("/api/v1/pv/system", get(pv_system))
+        .route("/api/v1/pv/pvgis/refresh", post(pvgis_refresh))
+        .route("/api/v1/ai/knowledge", get(ai_knowledge))
         .route("/api/v1/config/credentials", axum::routing::put(config_credentials))
         .route("/api/v1/ai/ask", post(ai_ask))
         .route("/api/v1/ai/chat", post(ai_chat))
@@ -1059,6 +1065,40 @@ async fn config_energy(
         .map_err(ApiError::bad_request)
 }
 
+async fn config_pv(
+    State(runtime): State<AppState>,
+    Json(body): Json<Value>,
+) -> Result<Json<Value>, ApiError> {
+    crate::config_api::update_pv_system(&runtime, &body)
+        .await
+        .map(Json)
+        .map_err(ApiError::bad_request)
+}
+
+async fn pv_system(State(runtime): State<AppState>) -> Json<Value> {
+    Json(pv::status(&runtime).await)
+}
+
+/// Ask PVGIS now. A failure is an answer too: the page explains `error.code`.
+async fn pvgis_refresh(State(runtime): State<AppState>) -> Json<Value> {
+    let error = pv::refresh(&runtime).await.err();
+    Json(json!({"ok": error.is_none(), "error": error, "system": pv::status(&runtime).await}))
+}
+
+#[derive(Deserialize)]
+struct KnowledgeQuery {
+    /// Topic id, or words to look for. Everything when missing.
+    q: Option<String>,
+}
+
+async fn ai_knowledge(Query(query): Query<KnowledgeQuery>) -> Json<Value> {
+    let topics = match query.q.as_deref().map(str::trim).filter(|q| !q.is_empty()) {
+        Some(q) => knowledge::find(q, 6),
+        None => knowledge::topics(),
+    };
+    Json(json!({"topics": topics, "all_topic_ids": knowledge::topics().iter().map(|t| t.id).collect::<Vec<_>>()}))
+}
+
 async fn config_credentials(
     State(runtime): State<AppState>,
     Json(body): Json<Value>,
@@ -1222,6 +1262,7 @@ async fn openai_chat(
         context.push('\n');
         context.push_str(&analysis::analysis_summary(&analysis));
     }
+    context.push_str(&pv::context(&runtime).await);
     let cached_settings = runtime.store.list_cached_settings().unwrap_or_default();
     if !cached_settings.is_empty() {
         context.push_str("\nCached device settings / Tuya DP snapshots:\n");
@@ -1303,7 +1344,9 @@ async fn ai_ask(
     } else {
         Vec::new()
     };
-    let context = AiClient::build_context(&overview, &devices, include_devices);
+    let mut context = AiClient::build_context(&overview, &devices, include_devices);
+    context.push_str(&pv::context(&runtime).await);
+    context.push_str(&knowledge::context(&question));
     let client = AiClient::new(config.ai.clone());
     let answer = client
         .ask(&context, &question)
@@ -1372,6 +1415,8 @@ async fn ai_skills() -> Json<Value> {
             "analysis": "/api/v1/ai/analysis?hours=72",
             "dataset": "/api/v1/ai/dataset?hours=168",
             "excel": "/api/v1/export/xlsx?hours=168",
+            "pv_system": "/api/v1/pv/system",
+            "knowledge": "/api/v1/ai/knowledge?q=optimizers",
             "report": "/api/v1/energy/report?hours=24&metrics=pv_power,load_power,grid_power,battery_soc",
         },
     }))
@@ -1606,6 +1651,8 @@ async fn ai_chat(
         context.push('\n');
         context.push_str(&analysis::analysis_summary(analysis));
     }
+    context.push_str(&pv::context(&runtime).await);
+    context.push_str(&knowledge::context(&last_user));
     context.push_str("\nCached device settings / Tuya DP snapshots (last read via settings API):\n");
     let cached_settings = runtime.store.list_cached_settings().unwrap_or_default();
     if cached_settings.is_empty() {

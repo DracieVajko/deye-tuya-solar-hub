@@ -4,7 +4,7 @@
 use crate::config_save::plan_save;
 use crate::engine::HubRuntime;
 use serde_json::{Value, json};
-use solar_core::config::{Config, TransportConfig, env_map, parse_env_text, quote_env_value};
+use solar_core::config::{Config, PvSystemConfig, TransportConfig, env_map, parse_env_text, quote_env_value};
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
@@ -204,6 +204,7 @@ pub async fn get_settings(runtime: &HubRuntime) -> Value {
         },
         "mqtt": mqtt,
         "energy": config.energy,
+        "pv_system": config.pv_system,
         "safety": config.safety,
         "ai": {
             "enabled": config.ai.enabled,
@@ -390,6 +391,80 @@ pub async fn update_mqtt(runtime: &HubRuntime, body: &Value) -> Result<Value, St
     let reloaded = save_and_load(runtime, &config, &env)?;
     runtime.apply_config(reloaded).await.map_err(|e| e.to_string())?;
     Ok(get_settings(runtime).await)
+}
+
+/// Replace the description of the PV system.
+pub async fn update_pv_system(runtime: &HubRuntime, body: &Value) -> Result<Value, String> {
+    let mut pv: PvSystemConfig =
+        serde_json::from_value(body.clone()).map_err(|e| format!("invalid PV system: {e}"))?;
+    check_pv_system(&mut pv)?;
+    let mut config = (*runtime.config_snapshot().await).clone();
+    config.pv_system = pv;
+    let reloaded = save_and_load(runtime, &config, &HashMap::new())?;
+    runtime.apply_config(reloaded).await.map_err(|e| e.to_string())?;
+    Ok(get_settings(runtime).await)
+}
+
+pub fn check_pv_system(pv: &mut PvSystemConfig) -> Result<(), String> {
+    fn range(name: &str, value: f64, min: f64, max: f64) -> Result<(), String> {
+        if value.is_finite() && (min..=max).contains(&value) {
+            Ok(())
+        } else {
+            Err(format!("{name} must be between {min} and {max}"))
+        }
+    }
+    if pv.latitude.is_some() != pv.longitude.is_some() {
+        return Err("latitude and longitude belong together".into());
+    }
+    for (name, value, max) in [
+        ("latitude", &mut pv.latitude, 90.0),
+        ("longitude", &mut pv.longitude, 180.0),
+    ] {
+        if let Some(value) = value {
+            range(name, *value, -max, max)?;
+            // A kilometre is enough for the sun and does not show the house.
+            *value = (*value * 100.0).round() / 100.0;
+        }
+    }
+    for (name, value) in [("inverter_kw", pv.inverter_kw), ("battery_kwh", pv.battery_kwh)] {
+        if let Some(value) = value {
+            range(name, value, 0.0, 1000.0)?;
+        }
+    }
+    range("loss_percent", pv.loss_percent, 0.0, 60.0)?;
+    if !matches!(pv.optimizers.as_str(), "unknown" | "yes" | "no" | "partial") {
+        return Err("optimizers must be unknown, yes, no or partial".into());
+    }
+    if !matches!(pv.shading.as_str(), "unknown" | "none" | "light" | "strong") {
+        return Err("shading must be unknown, none, light or strong".into());
+    }
+    if pv.arrays.len() > crate::pv::MAX_ARRAYS {
+        return Err(format!("at most {} panel groups", crate::pv::MAX_ARRAYS));
+    }
+    for (index, array) in pv.arrays.iter_mut().enumerate() {
+        // The name reaches the AI prompt: one short line without control characters.
+        array.name = array
+            .name
+            .chars()
+            .filter(|c| !c.is_control())
+            .take(40)
+            .collect::<String>()
+            .trim()
+            .to_string();
+        if array.name.is_empty() {
+            array.name = format!("{}", index + 1);
+        }
+        range("peak_kwp", array.peak_kwp, 0.05, 1000.0)?;
+        range("tilt", array.tilt, 0.0, 90.0)?;
+        range("azimuth", array.azimuth, -180.0, 180.0)?;
+        if array.mppt > 12 {
+            return Err("mppt must be between 0 and 12".into());
+        }
+        if !matches!(array.mounting.as_str(), "free" | "building") {
+            return Err("mounting must be free or building".into());
+        }
+    }
+    Ok(())
 }
 
 pub async fn update_energy(runtime: &HubRuntime, body: &Value) -> Result<Value, String> {

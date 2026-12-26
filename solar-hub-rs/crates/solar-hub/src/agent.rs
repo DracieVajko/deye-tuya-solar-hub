@@ -39,6 +39,12 @@ pub const AGENT_SKILLS: &[AgentSkill] = &[
         description: "Use reports, AI analysis, datasets and Excel exports to analyze behavior, costs and device usage and build schedules.",
         content: include_str!("../skills/energy-data-analysis.md"),
     },
+    AgentSkill {
+        id: "pv-optimization-sources",
+        name: "Solar optimization with sources",
+        description: "Sourced facts about panels, optimizers, dirt, battery care, inverter modes, EV, hot water, heat pumps and smart plugs.",
+        content: include_str!("../skills/pv-optimization-sources.md"),
+    },
 ];
 
 pub const AGENT_SKILL: &str = "Deye & Tuya Solar Hub Agent — energy advisor and safe operator.\n\
@@ -48,7 +54,8 @@ Skills (full guides are in /api/v1/ai/skills):\n\
 3. solar-system-optimization: optimize on-grid, off-grid and hybrid systems — maximize self-consumption, keep battery reserve, shift flexible loads to PV surplus or low-tariff windows, export only surplus, propose incremental changes and dry-run rules.\n\
 4. energy-data-analysis: use /api/v1/energy/report, /api/v1/ai/analysis, /api/v1/ai/dataset, /api/v1/export/xlsx, cached settings snapshots and history; compute kWh, costs, savings, self-consumption/self-sufficiency and hourly profiles; build rules from canonical metrics and confirm before saving.\n\
 5. Explain live PV, grid, battery and load state, call out stale data, and answer in the user's language with units and one concrete next step.\n\
-6. Diagnose errors and failures using recent hub logs, events, command audit and UI/API errors in the context; explain the error code, likely cause and next step.";
+6. Diagnose errors and failures using recent hub logs, events, command audit and UI/API errors in the context; explain the error code, likely cause and next step.\n\
+7. pv-optimization-sources: compare the described PV system (power, tilt, direction, optimizers yes/no, shade) and its PVGIS expected production with the measured production, and use the sourced topics (/api/v1/ai/knowledge) for physical, hardware and software improvements.";
 
 pub const AGENT_RULES: &[&str] = &[
     "Never invent device ids, commands, DP codes, numbers or automation results.",
@@ -62,6 +69,8 @@ pub const AGENT_RULES: &[&str] = &[
     "When diagnosing an error, quote its code/start, explain the likely cause and fix, and mention the raw detail is available for copying if needed.",
     "When proposing schedules or optimization, base them on measured history, electricity prices, device usage and inverter settings; state assumptions and expected savings, respect battery reserve/SOC and device limits, and dry-run first when uncertain.",
     "Distinguish on-grid, off-grid and hybrid modes: off-grid prioritizes battery reserve and critical loads; on-grid hybrid prioritizes self-consumption and export value; confirm before changing TOU/work mode/battery limits.",
+    "Judge PV production only against the PVGIS estimate in the context and only from full days; without an estimate say what is missing. Name the source of every general number you use.",
+    "Work on a roof, on DC cables or inside the inverter and battery belongs to a qualified installer; never describe it as a do-it-yourself step.",
     "Inspect cached Deye/Tuya settings snapshots and current controls before recommending setpoints; prefer small incremental changes (e.g. EV current in steps) and mention the verification step.",
 ];
 

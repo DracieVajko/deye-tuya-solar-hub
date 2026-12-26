@@ -5,3 +5,4 @@ target-cross/
 *.db-shm
 config.toml
 .env
+pvgis-cache.json

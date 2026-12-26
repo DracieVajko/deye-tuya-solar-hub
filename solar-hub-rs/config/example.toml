@@ -90,6 +90,25 @@ retention_days = 365
 #local_key = "${BOJLER_LOCAL_KEY}"
 #version = "3.3"
 
+# --- Panels (Settings > Solar panels) --------------------------------------
+#[pv_system]
+#latitude = 48.72          # rounded to 2 decimals (about 1 km) when saved from the page
+#longitude = 19.15
+#optimizers = "no"         # unknown | yes | no | partial
+#shading = "light"         # unknown | none | light | strong
+#inverter_kw = 10.0
+#battery_kwh = 10.0
+#loss_percent = 14.0       # cables, inverter, dirt and mismatch together
+#pvgis_enabled = false     # true: ask PVGIS for the expected production
+
+#[[pv_system.arrays]]      # one block for panels with the same tilt and direction
+#name = "South roof"
+#peak_kwp = 5.0
+#tilt = 35.0
+#azimuth = 0.0             # 0 south, -90 east, 90 west
+#mounting = "free"         # free = air behind the panels, building = built into the roof
+#mppt = 1                  # inverter input; 0 = not known
+
 # --- Rules -----------------------------------------------------------------
 #[[rules]]
 #id = "surplus-to-boiler"

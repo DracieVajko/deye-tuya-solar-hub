@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **PV system description:** new Settings section for panel power, tilt, direction, optimizers (yes / no / only some), shade, inverter power and battery capacity, in all 34 languages (`[pv_system]`, `PUT /api/v1/config/pv`).
+- **PVGIS:** expected production per month and year from the European Commission's calculator, and a comparison with the measured production from complete days only. Off until turned on; only the panel data and the position rounded to about 1 km are sent.
+- **AI advisor:** knows the described system, its expected production and findings, and gets sourced knowledge about physical, hardware and software optimization that matches the question. New MCP tools `get_pv_system` and `get_solar_knowledge`, new endpoints `/api/v1/pv/system` and `/api/v1/ai/knowledge`.
 - **Windows installer:** adds *Solar Hub* to the Start menu, so the hub can be started again after Exit in the tray menu, and installs the icon the tray looks for.
 
 ## 1.0.10 — 2026-12-26

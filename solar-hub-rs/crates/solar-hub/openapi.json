@@ -411,6 +411,38 @@
         }
       }
     },
+    "/api/v1/pv/system": {
+      "get": {
+        "operationId": "getPvSystem",
+        "summary": "Described PV system (power, tilt, direction, optimizers), PVGIS expected production, comparison with measurements and findings",
+        "responses": { "200": { "description": "PV system status" } }
+      }
+    },
+    "/api/v1/pv/pvgis/refresh": {
+      "post": {
+        "operationId": "refreshPvgisEstimate",
+        "summary": "Ask PVGIS for the expected production now; error.code explains a failure",
+        "responses": { "200": { "description": "Result and the PV system status" } }
+      }
+    },
+    "/api/v1/ai/knowledge": {
+      "get": {
+        "operationId": "getSolarKnowledge",
+        "summary": "Sourced facts about improving a solar system",
+        "parameters": [
+          { "name": "q", "in": "query", "required": false, "description": "Topic id or words to look for; everything when missing", "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "Topics with their sources" } }
+      }
+    },
+    "/api/v1/config/pv": {
+      "put": {
+        "operationId": "updatePvSystem",
+        "summary": "Replace the description of the PV system",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object" } } } },
+        "responses": { "200": { "description": "Updated settings" }, "400": { "description": "A value is out of range" } }
+      }
+    },
     "/api/v1/config": {
       "get": {
         "operationId": "getConfig",

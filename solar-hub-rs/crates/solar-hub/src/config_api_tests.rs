@@ -423,3 +423,47 @@ fn both_env_parsers_agree() {
         assert_eq!(parse_env_text(&line)["KEY"], value, "{line}");
     }
 }
+
+#[tokio::test]
+async fn pv_system_is_checked_rounded_and_survives_a_restart() {
+    let hub = TestHub::start("[hub]\nport = 8787\n", "").await;
+    let body = json!({
+        "latitude": 48.148_598, "longitude": 17.107_748, "optimizers": "yes",
+        "shading": "light", "pvgis_enabled": true, "inverter_kw": null,
+        "arrays": [{"name": " Roof\n", "peak_kwp": 5.2, "tilt": 35, "azimuth": -90, "mppt": 1}],
+    });
+    let settings = update_pv_system(&hub.runtime, &body).await.unwrap();
+    assert_eq!(settings["pv_system"]["latitude"], 48.15);
+    let saved = hub.reload().pv_system;
+    assert_eq!(saved.optimizers, "yes");
+    assert_eq!(saved.arrays[0].name, "Roof");
+    assert_eq!(saved.arrays[0].azimuth, -90.0);
+    assert!(!hub.toml().contains("48.148"));
+
+    // Agents may run elsewhere, so the status keeps the position to itself.
+    let status = crate::pv::status(&hub.runtime).await.to_string();
+    assert!(!status.contains("48.15") && !status.contains("latitude"));
+    assert!(crate::pv::context(&hub.runtime).await.contains("optimizers: \"yes\""));
+
+    for (field, value) in [
+        ("latitude", json!(120.0)),
+        ("longitude", Value::Null),
+        ("optimizers", json!("maybe")),
+        ("loss_percent", json!(99)),
+        ("arrays", json!([{"peak_kwp": -1.0}])),
+        ("arrays", json!([{"peak_kwp": 5.0, "mounting": "free&lat=1"}])),
+    ] {
+        let mut bad = body.clone();
+        bad[field] = value;
+        assert!(update_pv_system(&hub.runtime, &bad).await.is_err(), "{field}");
+    }
+    assert_eq!(hub.reload().pv_system, saved);
+}
+
+#[tokio::test]
+async fn pvgis_is_not_asked_before_it_is_turned_on() {
+    let hub = TestHub::start("[hub]\nport = 8787\n", "").await;
+    assert_eq!(crate::pv::refresh(&hub.runtime).await.unwrap_err().code, "disabled");
+    update_pv_system(&hub.runtime, &json!({"pvgis_enabled": true})).await.unwrap();
+    assert_eq!(crate::pv::refresh(&hub.runtime).await.unwrap_err().code, "incomplete");
+}

@@ -97,6 +97,19 @@ impl McpServer {
                 }),
             ),
             tool(
+                "get_pv_system",
+                "The described PV system: power, tilt, direction, optimizers yes/no, shade, PVGIS expected production, comparison with the measured production and findings.",
+                json!({"type": "object", "properties": {}}),
+            ),
+            tool(
+                "get_solar_knowledge",
+                "Sourced facts about improving a solar system: panels, optimizers, dirt, battery, inverter modes, EV, hot water, heat pump, smart plugs. Every topic has links to its sources.",
+                json!({
+                    "type": "object",
+                    "properties": {"question": {"type": "string", "description": "words to look for or a topic id; leave out for everything"}}
+                }),
+            ),
+            tool(
                 "get_source_health",
                 "Health of every connector (local, cloud, HTTP, MQTT).",
                 json!({"type": "object", "properties": {}}),
@@ -256,6 +269,17 @@ impl McpServer {
                 self.call(
                     reqwest::Method::GET,
                     &format!("/api/v1/energy/history?{}", query.join("&")),
+                    None,
+                )
+                .await
+                .map(pretty)
+            }
+            "get_pv_system" => self.call(reqwest::Method::GET, "/api/v1/pv/system", None).await.map(pretty),
+            "get_solar_knowledge" => {
+                let question = args.get("question").and_then(Value::as_str).unwrap_or_default();
+                self.call(
+                    reqwest::Method::GET,
+                    &format!("/api/v1/ai/knowledge?q={}", urlencode(question)),
                     None,
                 )
                 .await
