@@ -1,0 +1,10 @@
+# Watches for the request file the web page writes. Only its time stamp is used.
+[Unit]
+Description=Watch for a Solar Hub update requested in the web page
+
+[Path]
+PathModified=/run/solarhub/update-request
+Unit=solarhub-update.service
+
+[Install]
+WantedBy=multi-user.target

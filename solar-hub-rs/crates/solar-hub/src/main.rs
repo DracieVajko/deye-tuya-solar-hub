@@ -147,6 +147,15 @@ enum Commands {
         /// GitHub repository owner/name override.
         #[arg(long)]
         repo: Option<String>,
+        /// Linux: let the web page install updates (run once with sudo).
+        #[arg(long)]
+        enable_ui: bool,
+        /// Started by the web page.
+        #[arg(long, hide = true)]
+        from_ui: bool,
+        /// Started by the systemd unit solarhub-update.service.
+        #[arg(long, hide = true)]
+        helper: bool,
     },
     /// Configure or print MCP/OpenAI integration for Claude, Codex, OpenCode, Cursor, Cindy, Hermes, Claw, ChatGPT...
     Integrate {
@@ -518,7 +527,23 @@ async fn main() -> anyhow::Result<()> {
             tag,
             yes,
             repo,
+            enable_ui,
+            from_ui,
+            helper,
         } => {
+            if *from_ui {
+                return update::run_from_ui().await;
+            }
+            if *enable_ui || *helper {
+                #[cfg(target_os = "linux")]
+                return if *helper {
+                    update::helper::run().await
+                } else {
+                    update::helper::enable()
+                };
+                #[cfg(not(target_os = "linux"))]
+                anyhow::bail!("only needed on Linux; here the web page can already install updates");
+            }
             update::run(update::UpdateOptions {
                 check: *check,
                 force: *force,

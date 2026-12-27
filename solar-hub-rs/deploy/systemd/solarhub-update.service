@@ -1,0 +1,23 @@
+# Installs the newest official release when the web page asks for it.
+# Written by `sudo solarhub update --enable-ui`; @EXE@ is the installed binary.
+[Unit]
+Description=Install a Solar Hub update requested in the web page
+
+[Service]
+Type=oneshot
+ExecStart=@EXE@ update --helper
+TimeoutStartSec=30min
+RuntimeDirectory=solarhub-update
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
+# Runs as root because it replaces the program and restarts the service.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=@DIR@
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true

@@ -58,8 +58,12 @@ jobs:
             cp "solar-hub-rs/target/${{ matrix.target }}/release/solarhub" dist/solarhub
             strip dist/solarhub || true
             cp solar-hub-rs/install.sh dist/install.sh
+            # install.sh needs the systemd units next to it.
+            mkdir -p dist/deploy/systemd
+            cp solar-hub-rs/deploy/install.sh dist/deploy/
+            cp solar-hub-rs/deploy/systemd/* dist/deploy/systemd/
             chmod +x dist/solarhub dist/install.sh
-            tar -czf "$ASSET" -C dist solarhub install.sh
+            tar -czf "$ASSET" -C dist solarhub install.sh deploy
           fi
           if command -v sha256sum >/dev/null 2>&1; then
             HASH=$(sha256sum "$ASSET" | awk '{print $1}')

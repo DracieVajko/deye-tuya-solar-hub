@@ -100,6 +100,7 @@ pub fn router(runtime: AppState) -> Router {
         .route("/v1/chat/completions", post(openai_chat))
         .route("/api/v1/update/check", get(update_check))
         .route("/api/v1/update/apply", post(update_apply))
+        .route("/api/v1/update/status", get(update_status))
         .route("/api/v1/config", get(config_get))
         .route("/api/v1/config/hub", axum::routing::put(config_hub))
         .route("/api/v1/config/mqtt", axum::routing::put(config_mqtt))
@@ -915,7 +916,8 @@ async fn tuya_discover(
 
 async fn update_check() -> Json<Value> {
     let current = crate::update::current_version();
-    let can_apply = crate::update::can_self_update();
+    let can_apply = crate::update::method() != crate::update::Method::Manual;
+    let enable_command = crate::update::enable_command();
     match crate::update::check_latest(None, None).await {
         Ok(release) => {
             let asset = crate::update::platform_asset_name();
@@ -933,6 +935,7 @@ async fn update_check() -> Json<Value> {
                 "asset": asset,
                 "asset_available": asset_available,
                 "can_apply": can_apply,
+                "enable_command": enable_command,
                 "releases_url": crate::update::RELEASES_URL,
             }))
         }
@@ -945,24 +948,31 @@ async fn update_check() -> Json<Value> {
     }
 }
 
-async fn update_apply() -> Result<Json<Value>, ApiError> {
-    if !crate::update::can_self_update() {
-        return Err(ApiError::bad_request(
-            "Automatic in-app update is not available for this installation (binary directory is not writable). Run `sudo solarhub update` on Linux/Raspberry Pi, or `solarhub update` in a terminal.",
-        ));
+/// A page of another site may not start an update through the visitor's browser.
+fn same_origin(headers: &axum::http::HeaderMap) -> bool {
+    let text = |name| headers.get(name).and_then(|value| value.to_str().ok());
+    match (text(header::ORIGIN), text(header::HOST)) {
+        (None, _) => true,
+        (Some(origin), Some(host)) => origin
+            .split_once("://")
+            .is_some_and(|(_, from)| from.eq_ignore_ascii_case(host)),
+        _ => false,
     }
-    let exe = std::env::current_exe().map_err(|e| ApiError::internal(e.to_string()))?;
-    std::process::Command::new(exe)
-        .args(["update", "--yes"])
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .spawn()
-        .map_err(|e| ApiError::internal(format!("cannot start updater: {e}")))?;
+}
+
+async fn update_apply(headers: axum::http::HeaderMap) -> Result<Json<Value>, ApiError> {
+    if !same_origin(&headers) {
+        return Err(ApiError::bad_request("updates can be started only from the hub's own page"));
+    }
+    crate::update::start().map_err(|error| ApiError::bad_request(format!("{error:#}")))?;
     Ok(Json(json!({
         "started": true,
         "message": "Update started. The hub will restart automatically; this page will reconnect.",
     })))
+}
+
+async fn update_status() -> Json<Value> {
+    Json(crate::update::status())
 }
 
 async fn config_get(State(runtime): State<AppState>) -> Json<Value> {

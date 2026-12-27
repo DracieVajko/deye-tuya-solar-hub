@@ -122,9 +122,18 @@ solarhub update --force     # reinstall current latest release
   Software update also has a Check / Install button. The updater stages the new
   `.exe`, waits for the CLI to exit, stops the tray/hub, replaces the binary and
   restarts the tray hidden.
-- Linux / Raspberry Pi: replaces `/usr/local/bin/solarhub` (uses `sudo` when
-  needed) and restarts the systemd service; in the Web UI the button shows
-  `sudo solarhub update` when the service user cannot write the binary.
+- Linux / Raspberry Pi: **Settings → Software update** in the Web UI installs the
+  update. New installations have it on. An older one needs this once:
+
+  ```bash
+  sudo solarhub update --enable-ui
+  ```
+
+  The hub user cannot change its own program. It only writes a request file; the
+  root service `solarhub-update` then installs the newest official release and
+  puts the previous version back when the new one does not start. Anyone who may
+  open the Web UI can start an update, so set `api_token` on a shared network.
+  Turn it off with `sudo systemctl disable --now solarhub-update.path`.
 - macOS: replaces `~/.local/bin/solarhub` and restarts the LaunchAgent.
 - Release assets are `solarhub-<os>-<arch>.tar.gz` / `.zip` plus `.sha256`
   checksum files (built by `.github/workflows/solarhub-release.yml` for Linux x86_64/aarch64, Windows x86_64, macOS x86_64/aarch64); the

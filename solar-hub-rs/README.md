@@ -243,7 +243,7 @@ GET  /api/v1/events
 GET  /api/v1/audit/commands
 POST /api/v1/scan
 GET  /api/v1/tuya/discover
-GET  /api/v1/update/check            # POST /api/v1/update/apply
+GET  /api/v1/update/check            # POST /api/v1/update/apply, GET /api/v1/update/status
 GET  /api/v1/ai/status|models|skills # POST /api/v1/ai/ask|chat
 GET  /v1/models                      # OpenAI-compatible POST /v1/chat/completions
 POST /mcp                            # JSON-RPC MCP HTTP

@@ -9,6 +9,10 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 
+#[cfg(target_os = "linux")]
+#[path = "update_helper.rs"]
+pub mod helper;
+
 pub const DEFAULT_REPO: &str = "DracieVajko/deye-tuya-solar-hub";
 pub const RELEASES_URL: &str = "https://github.com/DracieVajko/deye-tuya-solar-hub/releases";
 
@@ -152,6 +156,130 @@ pub async fn check_latest(repo: Option<&str>, tag: Option<&str>) -> Result<Relea
         html_url,
         assets,
     })
+}
+
+/// Turns on updates from the web page on Linux; needed once.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub const ENABLE_COMMAND: &str = "sudo solarhub update --enable-ui";
+
+/// How the web page can install an update on this computer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Method {
+    /// The hub may replace its own program.
+    Direct,
+    /// A root service does it (Linux with systemd).
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+    Helper,
+    Manual,
+}
+
+pub fn method() -> Method {
+    #[cfg(target_os = "linux")]
+    if helper::ready() {
+        return Method::Helper;
+    }
+    if can_self_update() {
+        Method::Direct
+    } else {
+        Method::Manual
+    }
+}
+
+/// Command that lets the web page install updates, when one is needed.
+pub fn enable_command() -> Option<&'static str> {
+    #[cfg(target_os = "linux")]
+    if method() == Method::Manual && helper::possible() {
+        return Some(ENABLE_COMMAND);
+    }
+    None
+}
+
+fn now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |time| time.as_secs())
+}
+
+fn status_path() -> PathBuf {
+    #[cfg(target_os = "linux")]
+    if helper::ready() {
+        return PathBuf::from(helper::STATUS);
+    }
+    solar_core::config::data_dir().join("update-status.json")
+}
+
+/// `state` is running, done or failed; `message` is the version or the error.
+fn write_status(path: &Path, state: &str, message: &str) {
+    let text = serde_json::json!({"state": state, "message": message, "at": now()}).to_string();
+    let part = path.with_extension("part");
+    if let Some(dir) = path.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    if std::fs::write(&part, text).is_ok() {
+        let _ = std::fs::rename(&part, path);
+    }
+}
+
+/// Last update started from the web page.
+pub fn status() -> Value {
+    let last: Value = std::fs::read(status_path())
+        .ok()
+        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+        .unwrap_or_else(|| serde_json::json!({"state": "none"}));
+    // On Windows the file is swapped after the updater ends, so the new
+    // version itself is the proof.
+    if cfg!(windows) && last["state"] == "running" && last["message"] != current_version() {
+        return serde_json::json!({"state": "done", "message": current_version()});
+    }
+    last
+}
+
+/// Start the update asked for in the web page.
+pub fn start() -> Result<()> {
+    let last = status();
+    let age = now().saturating_sub(last["at"].as_u64().unwrap_or(0));
+    if last["state"] == "running" && age < 30 * 60 {
+        bail!("an update is already running");
+    }
+    match method() {
+        #[cfg(target_os = "linux")]
+        Method::Helper => helper::request(),
+        Method::Direct => {
+            write_status(&status_path(), "running", current_version());
+            let mut command = Command::new(std::env::current_exe()?);
+            command.args(["update", "--from-ui"]);
+            // Restarting the hub must not stop the updater as well.
+            #[cfg(unix)]
+            {
+                use std::os::unix::process::CommandExt;
+                command.process_group(0);
+            }
+            command
+                .stdin(std::process::Stdio::null())
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .spawn()
+                .context("cannot start the updater")?;
+            Ok(())
+        }
+        _ => match enable_command() {
+            Some(command) => bail!("run once in a terminal: {command}"),
+            None => bail!("this installation is updated with `solarhub update` in a terminal"),
+        },
+    }
+}
+
+/// `solarhub update --from-ui`: the updater started by [`start`].
+pub async fn run_from_ui() -> Result<()> {
+    let options = UpdateOptions { check: false, force: false, tag: None, yes: true, repo: None };
+    let result = run(options).await;
+    match &result {
+        // On Windows a helper swaps the file after this process ends.
+        Ok(()) if cfg!(windows) => {}
+        Ok(()) => write_status(&status_path(), "done", ""),
+        Err(error) => write_status(&status_path(), "failed", &format!("{error:#}")),
+    }
+    result
 }
 
 /// Whether this installation can replace its own binary and restart in place.
@@ -473,6 +601,15 @@ fn restart_unix() -> Result<()> {
         .output()
         .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
         .unwrap_or_else(|_| "501".into());
+    // One step, so the hub comes back even if this updater is stopped with it.
+    let restarted = Command::new("launchctl")
+        .args(["kickstart", "-k", &format!("gui/{uid}/com.solarhub")])
+        .status()
+        .is_ok_and(|status| status.success());
+    if restarted {
+        println!("LaunchAgent restarted with the new version.");
+        return Ok(());
+    }
     let _ = Command::new("launchctl")
         .args(["bootout", &format!("gui/{uid}/com.solarhub")])
         .status();
@@ -544,7 +681,23 @@ for ($i = 0; $i -lt 240; $i++) {
     if (-not (Get-Process -Id $waitPid -ErrorAction SilentlyContinue)) { break }
     Start-Sleep -Milliseconds 250
 }
-Log "updater exited; stopping tray/hub"
+# A running program can be renamed, but not replaced. Renaming first also
+# works when a service manager starts the hub again at once.
+$old = "$target.old"
+Remove-Item -Force -Path $old -ErrorAction SilentlyContinue
+$moved = $false
+try {
+    Move-Item -Force -Path $target -Destination $old -ErrorAction Stop
+    try {
+        Move-Item -Force -Path $newExe -Destination $target -ErrorAction Stop
+        $moved = $true
+        Log "replaced binary"
+    } catch {
+        Log "move failed: $_"
+        Move-Item -Force -Path $old -Destination $target
+    }
+} catch { Log "rename failed: $_" }
+Log "stopping tray/hub"
 $trayPidFile = Join-Path $dir 'tray.pid'
 if (Test-Path $trayPidFile) {
     try {
@@ -560,14 +713,7 @@ try {
 Get-Process -Name 'solarhub' -ErrorAction SilentlyContinue |
     ForEach-Object { Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue }
 Start-Sleep -Milliseconds 900
-$moved = $false
-try {
-    Move-Item -Force -Path $newExe -Destination $target -ErrorAction Stop
-    $moved = $true
-    Log "replaced binary"
-} catch {
-    Log "move failed: $_"
-}
+Remove-Item -Force -Path $old -ErrorAction SilentlyContinue
 if (-not $moved) {
     try {
         Copy-Item -Force -Path $newExe -Destination $target -ErrorAction Stop
@@ -617,6 +763,60 @@ Remove-Item -Force $PSCommandPath -ErrorAction SilentlyContinue
     Ok(())
 }
 
+/// A downloaded, checked and unpacked release.
+struct Download {
+    folder: PathBuf,
+    binary: PathBuf,
+}
+
+/// The new program has to start here before it replaces the old one.
+fn check_runs(binary: &Path, version: &str) -> Result<()> {
+    let output = Command::new(binary)
+        .arg("--version")
+        .output()
+        .context("the new version cannot run on this computer")?;
+    let text = String::from_utf8_lossy(&output.stdout);
+    if !output.status.success() || text.split_whitespace().last() != Some(version) {
+        bail!(
+            "the new version cannot run on this computer: {}",
+            String::from_utf8_lossy(&output.stderr).trim()
+        );
+    }
+    Ok(())
+}
+
+async fn download_release(release: &ReleaseInfo) -> Result<Download> {
+    let asset = platform_asset_name()
+        .ok_or_else(|| anyhow!("automatic update is not supported for this OS/architecture"))?;
+    let asset_url = release
+        .assets
+        .get(&asset)
+        .ok_or_else(|| anyhow!("release {} has no {asset}", release.tag))?;
+    let client = github_client()?;
+    let bytes = download_bytes(&client, asset_url).await?;
+    let checksum_name = format!("{asset}.sha256");
+    let checksum_url = release.assets.get(&checksum_name).ok_or_else(|| {
+        anyhow::anyhow!(
+            "release has no {checksum_name}; refusing to install an unverified update"
+        )
+    })?;
+    let checksum_bytes = download_bytes(&client, checksum_url).await?;
+    let checksum_text = String::from_utf8_lossy(&checksum_bytes);
+    verify_checksum(&bytes, &checksum_text)?;
+    let temp_base = private_temp_dir("solarhub-update")?;
+    let archive = temp_base.join(&asset);
+    std::fs::write(&archive, &bytes)?;
+    let extract_dir = temp_base.join("extracted");
+    let exe_name = if cfg!(target_os = "windows") {
+        "solarhub.exe"
+    } else {
+        "solarhub"
+    };
+    let new_bin = extract_archive(&archive, &extract_dir, exe_name)?;
+    check_runs(&new_bin, &release.version)?;
+    Ok(Download { folder: temp_base, binary: new_bin })
+}
+
 pub async fn run(options: UpdateOptions) -> Result<()> {
     let current = current_version();
     println!("Current Solar Hub version: {current}");
@@ -636,7 +836,7 @@ pub async fn run(options: UpdateOptions) -> Result<()> {
     }
     let asset = platform_asset_name()
         .ok_or_else(|| anyhow!("automatic update is not supported for this OS/architecture"))?;
-    let Some(asset_url) = release.assets.get(&asset) else {
+    if !release.assets.contains_key(&asset) {
         let mut names: Vec<&String> = release.assets.keys().collect();
         names.sort();
         bail!(
@@ -648,7 +848,7 @@ pub async fn run(options: UpdateOptions) -> Result<()> {
                 names.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", ")
             }
         );
-    };
+    }
     if options.check {
         if newer {
             println!("Update available: {current} -> {} ({asset})", release.version);
@@ -677,28 +877,8 @@ pub async fn run(options: UpdateOptions) -> Result<()> {
         }
     }
     println!("Downloading {asset}...");
-    let client = github_client()?;
-    let bytes = download_bytes(&client, asset_url).await?;
-    let checksum_name = format!("{asset}.sha256");
-    let checksum_url = release.assets.get(&checksum_name).ok_or_else(|| {
-        anyhow::anyhow!(
-            "release has no {checksum_name}; refusing to install an unverified update"
-        )
-    })?;
-    let checksum_bytes = download_bytes(&client, checksum_url).await?;
-    let checksum_text = String::from_utf8_lossy(&checksum_bytes);
-    verify_checksum(&bytes, &checksum_text)?;
+    let Download { folder: temp_base, binary: new_bin } = download_release(&release).await?;
     println!("Checksum verified (SHA-256).");
-    let temp_base = private_temp_dir("solarhub-update")?;
-    let archive = temp_base.join(&asset);
-    std::fs::write(&archive, &bytes)?;
-    let extract_dir = temp_base.join("extracted");
-    let exe_name = if cfg!(target_os = "windows") {
-        "solarhub.exe"
-    } else {
-        "solarhub"
-    };
-    let new_bin = extract_archive(&archive, &extract_dir, exe_name)?;
     #[cfg(target_os = "windows")]
     {
         install_windows(&new_bin)?;

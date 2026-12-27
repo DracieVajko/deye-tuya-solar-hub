@@ -55,6 +55,8 @@ if [ -f "$CONFIG_DIR/.env" ]; then chmod 600 "$CONFIG_DIR/.env"; fi
 install -m 644 "$SCRIPT_DIR/systemd/solarhub.service" "/etc/systemd/system/$SERVICE_NAME.service"
 systemctl daemon-reload
 systemctl enable --now "$SERVICE_NAME"
+# Lets the web page install updates without a terminal.
+/usr/local/bin/solarhub update --enable-ui || echo "Updates from the web page stay off."
 
 echo
 echo "Solar Hub installed and started as systemd service '$SERVICE_NAME' (auto-start at boot)."

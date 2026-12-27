@@ -16193,6 +16193,42 @@ const ENERGY_I18N = {
   ur: {"export_xlsx": "ایکسل برآمد کریں۔", "export_xlsx_done": "ایکسل ورک بک ڈاؤن لوڈ ہو گئی۔", "energy_h3": "توانائی کی قیمتیں اور ٹیرف", "energy_prices_pill": "لاگت اور بچت", "energy_hint": "لاگت/بچت کے تجزیے، AI آپٹیمائزیشن سیاق و سباق اور ایکسل برآمدات کے لیے استعمال کیا جاتا ہے۔ کم ٹیرف راتوں رات ونڈوز کو سپورٹ کرتا ہے جیسے 22:00–06:00۔", "energy_currency": "کرنسی", "energy_import_price": "درآمدی قیمت فی کلو واٹ گھنٹہ", "energy_export_price": "برآمدی قیمت فی کلو واٹ گھنٹہ", "energy_grid_fee": "گرڈ فیس فی دن", "energy_low_import": "کم ٹیرف درآمدی قیمت فی کلو واٹ گھنٹہ", "energy_low_export": "کم ٹیرف برآمدی قیمت فی کلو واٹ گھنٹہ", "energy_low_start": "کم ٹیرف شروع (HH:MM)", "energy_low_end": "کم ٹیرف اختتام (HH:MM)", "energy_offset": "ٹائم زون آفسیٹ (منٹ)", "energy_co2": "گرڈ CO₂ کی شدت (kg/kWh)", "energy_low_enabled": "کم ٹیرف ونڈو استعمال کریں۔", "save_energy": "توانائی کی قیمتوں کو بچائیں۔", "ai_analysis_title": "AI کی اصلاح کا تجزیہ", "ai_analysis_btn": "تجزیہ کریں اور شیڈول تجویز کریں۔", "ai_analysis_hint": "نظام الاوقات اور بچت تجویز کرنے کے لیے تاریخ، بجلی کی قیمتیں، ڈیوائس کے استعمال اور انورٹر کی ترتیبات کا استعمال کرتا ہے۔ تصدیق ہونے تک تجاویز صرف پڑھنے کے لیے ہیں۔", "ai_analysis_empty": "منتخب مدت سے لاگت، استعمال اور شیڈول کی تجویز بنانے کے لیے تجزیہ پر کلک کریں۔", "ai_plan_agent": "ایجنٹ میں شیڈول تجویز کریں۔", "ai_optimize_prompt": "میرے سسٹم کو بہتر بنائیں اور پیمائش کی گئی تاریخ، قیمتوں، ڈیوائس کے استعمال اور انورٹر کی ترتیبات سے ایک شیڈول تجویز کریں۔", "metric_totals_pv": "پی وی کی پیداوار", "metric_totals_load": "کل بوجھ", "metric_totals_import": "گرڈ درآمد", "metric_totals_export": "گرڈ ایکسپورٹ", "analysis_import_cost": "درآمدی لاگت", "analysis_export_revenue": "برآمد آمدنی", "analysis_net_cost": "نیٹ گرڈ لاگت", "analysis_savings": "بچت بمقابلہ گرڈ", "analysis_self_sufficiency": "خود کفالت", "analysis_peak_pv": "چوٹی PV گھنٹے", "analysis_window": "کھڑکی", "analysis_template": "پالیسی ٹیمپلیٹ", "energy_season": "سیزن موڈ", "season_auto": "آٹو", "season_winter": "موسم سرما", "season_summer": "موسم گرما", "season_off": "آف"}
 };
 Object.entries(ENERGY_I18N).forEach(([lang, table]) => { I18N[lang] = Object.assign(I18N[lang] || {}, table); });
+const UPDATE_I18N = {
+  sk: {"update_enable_hint": "Aktualizácie z tejto stránky zapnite raz príkazom na zariadení s hubom:", "update_install_failed": "Aktualizácia sa nenainštalovala"},
+  en: {"update_enable_hint": "Turn on updates from this page once with this command on the hub machine:", "update_install_failed": "The update was not installed"},
+  cs: {"update_enable_hint": "Aktualizace z této stránky zapněte jednou příkazem na zařízení s hubem:", "update_install_failed": "Aktualizace se nenainstalovala"},
+  pl: {"update_enable_hint": "Włącz aktualizacje z tej strony jednorazowo tym poleceniem na urządzeniu z hubem:", "update_install_failed": "Aktualizacja nie została zainstalowana"},
+  hu: {"update_enable_hint": "Az oldalról indított frissítést egyszer kapcsolja be ezzel a paranccsal a hub gépén:", "update_install_failed": "A frissítés nem települt"},
+  de: {"update_enable_hint": "Updates über diese Seite einmalig mit diesem Befehl auf dem Hub-Gerät einschalten:", "update_install_failed": "Das Update wurde nicht installiert"},
+  fr: {"update_enable_hint": "Activez une fois les mises à jour depuis cette page avec cette commande sur la machine du hub :", "update_install_failed": "La mise à jour n’a pas été installée"},
+  es: {"update_enable_hint": "Active una vez las actualizaciones desde esta página con este comando en el equipo del hub:", "update_install_failed": "La actualización no se instaló"},
+  it: {"update_enable_hint": "Attivare una volta gli aggiornamenti da questa pagina con questo comando sul dispositivo dell’hub:", "update_install_failed": "L’aggiornamento non è stato installato"},
+  pt: {"update_enable_hint": "Ative uma vez as atualizações a partir desta página com este comando na máquina do hub:", "update_install_failed": "A atualização não foi instalada"},
+  nl: {"update_enable_hint": "Schakel updates via deze pagina eenmalig in met deze opdracht op het hub-apparaat:", "update_install_failed": "De update is niet geïnstalleerd"},
+  ro: {"update_enable_hint": "Activați o singură dată actualizările din această pagină cu această comandă pe dispozitivul hubului:", "update_install_failed": "Actualizarea nu a fost instalată"},
+  uk: {"update_enable_hint": "Один раз увімкніть оновлення з цієї сторінки цією командою на пристрої з хабом:", "update_install_failed": "Оновлення не встановлено"},
+  ru: {"update_enable_hint": "Один раз включите обновления с этой страницы этой командой на устройстве с хабом:", "update_install_failed": "Обновление не установлено"},
+  tr: {"update_enable_hint": "Bu sayfadan güncellemeyi hub cihazında bu komutla bir kez açın:", "update_install_failed": "Güncelleme yüklenmedi"},
+  el: {"update_enable_hint": "Ενεργοποιήστε μία φορά τις ενημερώσεις από αυτή τη σελίδα με αυτή την εντολή στη συσκευή του hub:", "update_install_failed": "Η ενημέρωση δεν εγκαταστάθηκε"},
+  sv: {"update_enable_hint": "Slå på uppdateringar från den här sidan en gång med detta kommando på hubbens enhet:", "update_install_failed": "Uppdateringen installerades inte"},
+  no: {"update_enable_hint": "Slå på oppdateringer fra denne siden én gang med denne kommandoen på hub-enheten:", "update_install_failed": "Oppdateringen ble ikke installert"},
+  da: {"update_enable_hint": "Slå opdateringer fra denne side til én gang med denne kommando på hub-enheden:", "update_install_failed": "Opdateringen blev ikke installeret"},
+  fi: {"update_enable_hint": "Ota tältä sivulta tehtävät päivitykset käyttöön kerran tällä komennolla hubin laitteessa:", "update_install_failed": "Päivitystä ei asennettu"},
+  hr: {"update_enable_hint": "Ažuriranja s ove stranice uključite jednom ovom naredbom na uređaju s hubom:", "update_install_failed": "Ažuriranje nije instalirano"},
+  sr: {"update_enable_hint": "Ажурирања са ове странице укључите једном овом командом на уређају са хабом:", "update_install_failed": "Ажурирање није инсталирано"},
+  bg: {"update_enable_hint": "Включете веднъж актуализациите от тази страница с тази команда на устройството с хъба:", "update_install_failed": "Актуализацията не е инсталирана"},
+  zh: {"update_enable_hint": "请在 hub 设备上运行一次此命令，以启用从本页面更新：", "update_install_failed": "更新未安装"},
+  ja: {"update_enable_hint": "このページからの更新を有効にするには、ハブの機器で次のコマンドを一度実行してください：", "update_install_failed": "更新はインストールされませんでした"},
+  ko: {"update_enable_hint": "이 페이지에서 업데이트하려면 허브 기기에서 이 명령을 한 번 실행하세요:", "update_install_failed": "업데이트가 설치되지 않았습니다"},
+  ar: {"update_enable_hint": "فعّل التحديثات من هذه الصفحة مرة واحدة بهذا الأمر على جهاز المركز:", "update_install_failed": "لم يتم تثبيت التحديث"},
+  he: {"update_enable_hint": "הפעילו פעם אחת עדכונים מדף זה באמצעות פקודה זו במכשיר של הרכזת:", "update_install_failed": "העדכון לא הותקן"},
+  hi: {"update_enable_hint": "इस पेज से अपडेट चालू करने के लिए हब डिवाइस पर यह कमांड एक बार चलाएँ:", "update_install_failed": "अपडेट इंस्टॉल नहीं हुआ"},
+  id: {"update_enable_hint": "Aktifkan pembaruan dari halaman ini sekali dengan perintah ini di perangkat hub:", "update_install_failed": "Pembaruan tidak terpasang"},
+  vi: {"update_enable_hint": "Bật cập nhật từ trang này một lần bằng lệnh sau trên thiết bị hub:", "update_install_failed": "Bản cập nhật chưa được cài đặt"},
+  th: {"update_enable_hint": "เปิดการอัปเดตจากหน้านี้หนึ่งครั้งด้วยคำสั่งนี้บนอุปกรณ์ฮับ:", "update_install_failed": "ไม่ได้ติดตั้งการอัปเดต"},
+  fa: {"update_enable_hint": "به‌روزرسانی از این صفحه را یک بار با این فرمان روی دستگاه هاب فعال کنید:", "update_install_failed": "به‌روزرسانی نصب نشد"},
+  ur: {"update_enable_hint": "اس صفحے سے اپ ڈیٹس کو ہب ڈیوائس پر اس کمانڈ سے ایک بار فعال کریں:", "update_install_failed": "اپ ڈیٹ انسٹال نہیں ہوئی"},
+};
 const PV_I18N = {
   sk: {"pv_h3": "Solárne panely a očakávaná výroba", "pv_hint": "Opíšte svoje panely. AI poradca s týmito údajmi pracuje a hub porovnáva skutočnú výrobu s dlhodobým priemerom.", "pv_optimizers": "Optimizéry na paneloch", "pv_yes": "Áno", "pv_no": "Nie", "pv_partial": "Len na niektorých paneloch", "pv_unknown": "Neviem", "pv_shading": "Tieň na paneloch", "pv_shade_none": "Žiadny", "pv_shade_light": "Časť dňa", "pv_shade_strong": "Väčšinu dňa", "pv_inverter_kw": "Výkon meniča (kW)", "pv_battery_kwh": "Kapacita batérie (kWh)", "pv_loss": "Straty systému (%)", "pv_lat": "Zemepisná šírka", "pv_lon": "Zemepisná dĺžka", "pv_group": "Skupina panelov", "pv_kwp": "Výkon panelov (kWp)", "pv_tilt": "Sklon (°)", "pv_direction": "Smer (°): 0 juh, −90 východ, 90 západ", "pv_mppt": "Vstup meniča (0 = neviem)", "pv_in_roof": "Zabudované v streche, za panelmi neprúdi vzduch", "pv_enable": "Zisťovať očakávanú výrobu z PVGIS", "pv_privacy": "PVGIS je bezplatná služba Európskej komisie. Dostane len údaje o paneloch a polohu zaokrúhlenú asi na 1 km.", "pv_save": "Uložiť panely", "pv_refresh": "Získať odhad", "pv_year": "Očakávaná výroba za rok", "pv_day": "Priemerný deň v tomto mesiaci", "pv_compare": "{percent} % priemeru: namerané {measured} kWh z {expected} kWh za {days} celých dní", "pv_compare_wait": "Na porovnanie treba {min} dní s úplným meraním, zatiaľ ich je {days}.", "pv_unavailable": "PVGIS teraz nie je dostupný. Hub to neskôr skúsi sám.", "pv_rejected": "PVGIS hodnoty odmietol. Skontrolujte polohu a údaje o paneloch.", "pv_incomplete": "Vyplňte polohu a aspoň jednu skupinu panelov.", "pv_chart": "Očakávaná výroba po mesiacoch (kWh)"},
   en: {"pv_h3": "Solar panels & expected production", "pv_hint": "Describe your panels. The AI advisor works with these facts and the hub compares real production with the long-term average.", "pv_optimizers": "Panel optimizers", "pv_yes": "Yes", "pv_no": "No", "pv_partial": "Only on some panels", "pv_unknown": "I don't know", "pv_shading": "Shade on the panels", "pv_shade_none": "None", "pv_shade_light": "Part of the day", "pv_shade_strong": "Most of the day", "pv_inverter_kw": "Inverter power (kW)", "pv_battery_kwh": "Battery capacity (kWh)", "pv_loss": "System losses (%)", "pv_lat": "Latitude", "pv_lon": "Longitude", "pv_group": "Panel group", "pv_kwp": "Panel power (kWp)", "pv_tilt": "Tilt (°)", "pv_direction": "Direction (°): 0 south, −90 east, 90 west", "pv_mppt": "Inverter input (0 = I don't know)", "pv_in_roof": "Built into the roof, no air behind the panels", "pv_enable": "Ask PVGIS for the expected production", "pv_privacy": "PVGIS is a free service of the European Commission. It receives only the panel data and the position rounded to about 1 km.", "pv_save": "Save panels", "pv_refresh": "Get estimate", "pv_year": "Expected per year", "pv_day": "Average day this month", "pv_compare": "{percent} % of the average: measured {measured} kWh of {expected} kWh in {days} full days", "pv_compare_wait": "The comparison needs {min} days with complete measurements, {days} so far.", "pv_unavailable": "PVGIS is not available right now. The hub will try again by itself.", "pv_rejected": "PVGIS refused the values. Check the position and the panel data.", "pv_incomplete": "Fill in the position and at least one panel group.", "pv_chart": "Expected production by month (kWh)"},
@@ -16229,7 +16265,7 @@ const PV_I18N = {
   fa: {"pv_h3": "پنل‌های خورشیدی و تولید مورد انتظار", "pv_hint": "پنل‌های خود را توصیف کنید. مشاور هوش مصنوعی از این اطلاعات استفاده می‌کند و هاب تولید واقعی را با میانگین سال‌های طولانی مقایسه می‌کند.", "pv_optimizers": "بهینه‌ساز پنل‌ها", "pv_yes": "بله", "pv_no": "خیر", "pv_partial": "فقط روی بعضی پنل‌ها", "pv_unknown": "نمی‌دانم", "pv_shading": "سایه روی پنل‌ها", "pv_shade_none": "ندارد", "pv_shade_light": "بخشی از روز", "pv_shade_strong": "بیشتر روز", "pv_inverter_kw": "توان اینورتر (kW)", "pv_battery_kwh": "ظرفیت باتری (kWh)", "pv_loss": "تلفات سیستم (%)", "pv_lat": "عرض جغرافیایی", "pv_lon": "طول جغرافیایی", "pv_group": "گروه پنل", "pv_kwp": "توان پنل‌ها (kWp)", "pv_tilt": "شیب (°)", "pv_direction": "جهت (°): ‎0 جنوب، ‎−90 شرق، ‎90 غرب", "pv_mppt": "ورودی اینورتر (0 = نمی‌دانم)", "pv_in_roof": "داخل سقف نصب شده، پشت پنل‌ها هوا جریان ندارد", "pv_enable": "دریافت تولید مورد انتظار از PVGIS", "pv_privacy": "PVGIS خدمت رایگان کمیسیون اروپاست. فقط اطلاعات پنل‌ها و موقعیت گردشده تا حدود ۱ کیلومتر را دریافت می‌کند.", "pv_save": "ذخیره پنل‌ها", "pv_refresh": "دریافت برآورد", "pv_year": "مورد انتظار در سال", "pv_day": "روز میانگین این ماه", "pv_compare": "{percent} % میانگین: {measured} kWh اندازه‌گیری شده از {expected} kWh در {days} روز کامل", "pv_compare_wait": "برای مقایسه {min} روز با اندازه‌گیری کامل لازم است، تاکنون {days} روز.", "pv_unavailable": "PVGIS اکنون در دسترس نیست. هاب بعداً خودش دوباره تلاش می‌کند.", "pv_rejected": "PVGIS مقدارها را نپذیرفت. موقعیت و اطلاعات پنل‌ها را بررسی کنید.", "pv_incomplete": "موقعیت و دست‌کم یک گروه پنل را وارد کنید.", "pv_chart": "تولید مورد انتظار در هر ماه (kWh)"},
   ur: {"pv_h3": "سولر پینل اور متوقع پیداوار", "pv_hint": "اپنے پینلز کی تفصیل درج کریں۔ AI مشیر انہی معلومات سے کام لیتا ہے اور ہب اصل پیداوار کا موازنہ کئی سالوں کی اوسط سے کرتا ہے۔", "pv_optimizers": "پینل آپٹیمائزر", "pv_yes": "ہاں", "pv_no": "نہیں", "pv_partial": "صرف کچھ پینلز پر", "pv_unknown": "معلوم نہیں", "pv_shading": "پینلز پر سایہ", "pv_shade_none": "نہیں", "pv_shade_light": "دن کے کچھ حصے میں", "pv_shade_strong": "دن کے زیادہ تر حصے میں", "pv_inverter_kw": "انورٹر کی طاقت (kW)", "pv_battery_kwh": "بیٹری کی گنجائش (kWh)", "pv_loss": "سسٹم کے نقصانات (%)", "pv_lat": "عرض بلد", "pv_lon": "طول بلد", "pv_group": "پینل گروپ", "pv_kwp": "پینلز کی طاقت (kWp)", "pv_tilt": "جھکاؤ (°)", "pv_direction": "سمت (°): ‎0 جنوب، ‎−90 مشرق، ‎90 مغرب", "pv_mppt": "انورٹر کا ان پٹ (0 = معلوم نہیں)", "pv_in_roof": "چھت میں نصب، پینلز کے پیچھے ہوا نہیں", "pv_enable": "PVGIS سے متوقع پیداوار معلوم کریں", "pv_privacy": "PVGIS یورپی کمیشن کی مفت سروس ہے۔ اسے صرف پینلز کی معلومات اور تقریباً 1 کلومیٹر تک گول کیا گیا مقام ملتا ہے۔", "pv_save": "پینل محفوظ کریں", "pv_refresh": "تخمینہ حاصل کریں", "pv_year": "سالانہ متوقع", "pv_day": "اس مہینے کا اوسط دن", "pv_compare": "اوسط کا {percent} %: {days} مکمل دنوں میں {expected} kWh میں سے {measured} kWh ناپی گئی", "pv_compare_wait": "موازنے کے لیے مکمل پیمائش والے {min} دن درکار ہیں، اب تک {days} ہیں۔", "pv_unavailable": "PVGIS ابھی دستیاب نہیں۔ ہب بعد میں خود دوبارہ کوشش کرے گا۔", "pv_rejected": "PVGIS نے اقدار مسترد کر دیں۔ مقام اور پینلز کی معلومات دیکھیں۔", "pv_incomplete": "مقام اور کم از کم ایک پینل گروپ درج کریں۔", "pv_chart": "ماہانہ متوقع پیداوار (kWh)"},
 };
-Object.entries(PV_I18N).forEach(([lang, table]) => { I18N[lang] = Object.assign(I18N[lang] || {}, table); });
+[PV_I18N, UPDATE_I18N].flatMap(Object.entries).forEach(([lang, table]) => { I18N[lang] = Object.assign(I18N[lang] || {}, table); });
 const ICON_I18N = {
   sk: { icon_picker_title: "Vyberte ikonu zariadenia", icon_custom_label: "Vlastné emoji alebo znak", icon_saved: "Ikona bola uložená", icon_change: "Zmeniť ikonu" },
   en: { icon_picker_title: "Choose device icon", icon_custom_label: "Custom emoji or character", icon_saved: "Icon saved", icon_change: "Change icon" },
@@ -19380,7 +19416,9 @@ function renderUpdate() {
       if (!data.asset_available) {
         statusEl.textContent += ' · ' + t('update_no_asset') + ' (' + (data.asset || '?') + ')';
       } else {
-        statusEl.textContent += ' · ' + t('update_sudo_hint');
+        statusEl.textContent += ' · ' + (data.enable_command
+          ? t('update_enable_hint') + ' ' + data.enable_command
+          : t('update_sudo_hint'));
       }
     }
   } else {
@@ -19410,25 +19448,28 @@ document.getElementById('update-apply-btn').addEventListener('click', async () =
   try {
     const reply = await api('/api/v1/update/apply', { method: 'POST' });
     setStatusText('update-status', reply.message || t('update_started'));
-    let sawDown = false;
+    const from = state.update.current_version;
     const started = Date.now();
+    const finish = (text, failed) => {
+      clearInterval(timer);
+      setStatusText('update-status', text, failed);
+      btn.disabled = false;
+    };
     const timer = setInterval(async () => {
       try {
         const health = await fetch('/api/v1/healthz').then((r) => (r.ok ? r.json() : null));
-        if (health && health.version && (sawDown || Date.now() - started > 4000)) {
-          clearInterval(timer);
-          setStatusText('update-status', tf('update_applied', { version: health.version }));
+        const status = await api('/api/v1/update/status');
+        if (status.state === 'failed') {
+          finish(t('update_install_failed') + ': ' + status.message, true);
+        } else if (health && health.version && health.version !== from && status.state !== 'running') {
+          finish(tf('update_applied', { version: health.version }));
           toast(tf('update_applied', { version: health.version }));
           setTimeout(() => location.reload(), 1200);
         }
       } catch (_) {
-        sawDown = true;
+        // The hub is restarting.
       }
-      if (Date.now() - started > 120000) {
-        clearInterval(timer);
-        setStatusText('update-status', t('update_slow'), true);
-        btn.disabled = false;
-      }
+      if (Date.now() - started > 15 * 60000) finish(t('update_slow'), true);
     }, 2000);
   } catch (error) {
     setStatusText('update-status', error.message, true);
