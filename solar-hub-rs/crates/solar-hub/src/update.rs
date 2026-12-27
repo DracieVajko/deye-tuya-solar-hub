@@ -462,6 +462,7 @@ fn is_safe_archive_entry(entry: &str) -> bool {
         || normalized.split('/').any(|part| part == ".."))
 }
 
+#[cfg(any(windows, test))]
 fn ps_quote(path: &Path) -> String {
     path.to_string_lossy().replace('\'', "''")
 }

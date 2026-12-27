@@ -22,7 +22,13 @@ cargo build --release -p solar-hub
 exe=target/release/solarhub; [ -f "$exe.exe" ] && exe="$exe.exe"
 
 case "$(uname -s)" in
-  Linux)  ./install.sh --binary "$exe" ;;
+  Linux)
+    # GitHub's machines let everybody write here; the helper refuses that.
+    sudo chmod 777 /usr/local/bin
+    ./install.sh --binary "$exe"
+    systemctl is-active --quiet solarhub-update.path && { echo "unsafe folder accepted"; exit 1; }
+    sudo chmod 755 /usr/local/bin
+    sudo /usr/local/bin/solarhub update --enable-ui ;;
   Darwin) ./install.sh --binary "$exe" ;;
   *)
     dir="$LOCALAPPDATA/solarhub-test"; mkdir -p "$dir"; cp "$exe" "$dir/solarhub.exe"
@@ -39,7 +45,9 @@ code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Origin: https://evil.e
 
 say "Check"
 curl -fsS "$hub/api/v1/update/check" > check.json
-grep -q '"can_apply":true' check.json && grep -q '"update_available":true' check.json
+cat check.json | cut -c1-400; echo
+grep -q '"can_apply":true' check.json
+grep -q '"update_available":true' check.json
 latest=$(sed -n 's/.*"latest_version": *"\([^"]*\)".*/\1/p' check.json)
 echo "newest release: $latest"
 
