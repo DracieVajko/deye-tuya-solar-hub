@@ -1,0 +1,63 @@
+name: Solar Hub upgrade
+
+# Run by hand after a release: installs an already published version and lets
+# its own updater install the newest one from the web page.
+on:
+  workflow_dispatch:
+    inputs:
+      from:
+        description: Published version to start from
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  upgrade:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, asset: linux-x86_64 }
+          - { os: ubuntu-24.04-arm, asset: linux-aarch64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - name: Install the old version and update it
+        env:
+          FROM: ${{ inputs.from }}
+          ASSET: solarhub-${{ matrix.asset }}.tar.gz
+        run: |
+          set -euo pipefail
+          hub=http://127.0.0.1:8787
+          version() { curl -fsS -m 5 "$hub/api/v1/healthz" | jq -r .version; }
+          base="https://github.com/$GITHUB_REPOSITORY/releases/download/solarhub-v$FROM"
+          curl -fsSLO --retry 5 "$base/$ASSET"
+          curl -fsSLO --retry 5 "$base/$ASSET.sha256"
+          sha256sum -c "$ASSET.sha256"
+          mkdir old && tar -xzf "$ASSET" -C old
+          sudo chmod 755 /usr/local/bin
+          old/install.sh --binary "$PWD/old/solarhub"
+          sudo /usr/local/bin/solarhub update --enable-ui
+          for _ in $(seq 60); do [ "$(version 2>/dev/null)" = "$FROM" ] && break; sleep 1; done
+          [ "$(version)" = "$FROM" ]
+          # GitHub refuses anonymous questions from shared addresses at times.
+          for _ in $(seq 10); do
+            curl -fsS "$hub/api/v1/update/check" > check.json && jq -e .can_apply check.json && break
+            sleep 60
+          done
+          latest=$(jq -r .latest_version check.json)
+          [ "$latest" != "$FROM" ]
+          for _ in 1 2 3; do
+            curl -fsS -X POST "$hub/api/v1/update/apply"
+            for _ in $(seq 120); do
+              [ "$(version 2>/dev/null)" = "$latest" ] && break 2
+              curl -fsS -m 5 "$hub/api/v1/update/status" 2>/dev/null | grep '"state":"failed"' && break
+              sleep 1
+            done
+            sleep 60
+          done
+          journalctl -u solarhub-update -n 40 --no-pager
+          echo "from $FROM to $(version)"
+          [ "$(version)" = "$latest" ]

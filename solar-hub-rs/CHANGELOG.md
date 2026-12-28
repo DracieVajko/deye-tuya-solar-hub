@@ -1,6 +1,6 @@
 # Changelog — Deye & Tuya Solar Hub (standalone)
 
-## Unreleased
+## 1.0.12 — 2026-12-28
 
 - **Updates from the web page on newer Linux:** installing failed with "cannot extract release archive" where `tar` is new (for example Ubuntu 26.04). The hub now takes only the program out of the archive, and release archives have no subfolders any more, so 1.0.11 can install them too.
 
