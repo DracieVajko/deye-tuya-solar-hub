@@ -496,7 +496,7 @@ fn is_safe_archive_entry(entry: &str) -> bool {
         || normalized.split('/').any(|part| part == ".."))
 }
 
-#[cfg(any(windows, test))]
+#[cfg(windows)]
 fn ps_quote(path: &Path) -> String {
     path.to_string_lossy().replace('\'', "''")
 }
@@ -517,42 +517,31 @@ fn extract_archive(archive: &Path, out_dir: &Path, exe_name: &str) -> Result<Pat
         extract_program(archive, entry, &target)?;
         return Ok(target);
     }
-    let ok = {
-        let tar_ok = Command::new("tar")
-            .arg("-xf")
-            .arg(archive)
-            .arg("-C")
-            .arg(out_dir)
+    let ok = Command::new("tar")
+        .arg("-xf")
+        .arg(archive)
+        .arg("-C")
+        .arg(out_dir)
+        .status()
+        .map(|s| s.success())
+        .unwrap_or(false);
+    #[cfg(target_os = "windows")]
+    let ok = ok
+        || Command::new("powershell.exe")
+            .args([
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-Command",
+                &format!(
+                    "Expand-Archive -LiteralPath '{}' -DestinationPath '{}' -Force",
+                    ps_quote(archive),
+                    ps_quote(out_dir)
+                ),
+            ])
             .status()
             .map(|s| s.success())
             .unwrap_or(false);
-        if tar_ok {
-            true
-        } else {
-            #[cfg(target_os = "windows")]
-            {
-                Command::new("powershell.exe")
-                    .args([
-                        "-NoProfile",
-                        "-ExecutionPolicy",
-                        "Bypass",
-                        "-Command",
-                        &format!(
-                            "Expand-Archive -LiteralPath '{}' -DestinationPath '{}' -Force",
-                            ps_quote(archive),
-                            ps_quote(out_dir)
-                        ),
-                    ])
-                    .status()
-                    .map(|s| s.success())
-                    .unwrap_or(false)
-            }
-            #[cfg(not(target_os = "windows"))]
-            {
-                false
-            }
-        }
-    };
     if !ok {
         bail!("cannot extract release archive {}", archive.display());
     }
