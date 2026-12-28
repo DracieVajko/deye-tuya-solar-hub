@@ -891,10 +891,10 @@ pub fn config_dir() -> PathBuf {
     }
     #[cfg(not(windows))]
     {
-        if let Ok(xdg) = std::env::var("XDG_CONFIG_HOME") {
-            if !xdg.is_empty() {
-                return PathBuf::from(xdg).join("solarhub");
-            }
+        if let Ok(xdg) = std::env::var("XDG_CONFIG_HOME")
+            && !xdg.is_empty()
+        {
+            return PathBuf::from(xdg).join("solarhub");
         }
         if let Ok(home) = std::env::var("HOME") {
             return PathBuf::from(home).join(".config").join("solarhub");
@@ -912,10 +912,10 @@ pub fn data_dir() -> PathBuf {
     }
     #[cfg(not(windows))]
     {
-        if let Ok(xdg) = std::env::var("XDG_DATA_HOME") {
-            if !xdg.is_empty() {
-                return PathBuf::from(xdg).join("solarhub");
-            }
+        if let Ok(xdg) = std::env::var("XDG_DATA_HOME")
+            && !xdg.is_empty()
+        {
+            return PathBuf::from(xdg).join("solarhub");
         }
         if let Ok(home) = std::env::var("HOME") {
             return PathBuf::from(home).join(".local").join("share").join("solarhub");

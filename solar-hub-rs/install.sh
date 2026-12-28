@@ -236,7 +236,10 @@ CONFIG_FILE="$CONFIG_DIR/config.toml"
 
 if [ "$NO_SERVICE" -eq 0 ]; then
   if [ -d /run/systemd/system ] || [ -d /etc/systemd/system ]; then
-    bash "$SCRIPT_DIR/deploy/install.sh" "$BIN_SRC"
+    # Release archives have it next to this file, the repository in deploy/.
+    SERVICE_INSTALLER="$SCRIPT_DIR/install-service.sh"
+    [ -f "$SERVICE_INSTALLER" ] || SERVICE_INSTALLER="$SCRIPT_DIR/deploy/install.sh"
+    bash "$SERVICE_INSTALLER" "$BIN_SRC"
   else
     log "systemd not detected; installing the binary only"
     install -m 755 "$BIN_SRC" /usr/local/bin/solarhub

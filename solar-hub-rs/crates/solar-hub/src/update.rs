@@ -440,7 +440,8 @@ fn find_extracted_binary(dir: &Path, exe_name: &str) -> Option<PathBuf> {
     None
 }
 
-fn validate_archive_entries(archive: &Path, is_tar_gz: bool) -> Result<()> {
+/// Names of everything in the archive; refuses paths that lead out of it.
+fn validate_archive_entries(archive: &Path, is_tar_gz: bool) -> Result<Vec<String>> {
     let list_flag = if is_tar_gz { "-tzf" } else { "-tf" };
     let output = Command::new("tar")
         .arg(list_flag)
@@ -450,6 +451,7 @@ fn validate_archive_entries(archive: &Path, is_tar_gz: bool) -> Result<()> {
     if !output.status.success() {
         bail!("cannot list release archive entries (tar failed)");
     }
+    let mut entries = Vec::new();
     for line in String::from_utf8_lossy(&output.stdout).lines() {
         let entry = line.trim();
         if entry.is_empty() {
@@ -458,6 +460,31 @@ fn validate_archive_entries(archive: &Path, is_tar_gz: bool) -> Result<()> {
         if !is_safe_archive_entry(entry) {
             bail!("release archive contains an unsafe path: {entry}");
         }
+        entries.push(entry.to_string());
+    }
+    Ok(entries)
+}
+
+/// Writes only the program out of the archive. tar must not create the files
+/// itself: in the update service (`RestrictSUIDSGID`) newer versions of tar
+/// cannot create anything inside a subfolder.
+fn extract_program(archive: &Path, entry: &str, target: &Path) -> Result<()> {
+    let file = std::fs::File::create(target)?;
+    let status = Command::new("tar")
+        .arg("-xzOf")
+        .arg(archive)
+        .arg("--")
+        .arg(entry)
+        .stdout(file)
+        .status()
+        .map_err(|e| anyhow!("cannot start tar: {e}"))?;
+    if !status.success() {
+        bail!("cannot extract release archive {}", archive.display());
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(target, std::fs::Permissions::from_mode(0o755))?;
     }
     Ok(())
 }
@@ -480,17 +507,17 @@ fn extract_archive(archive: &Path, out_dir: &Path, exe_name: &str) -> Result<Pat
         .to_string_lossy()
         .to_ascii_lowercase()
         .ends_with(".tar.gz");
-    validate_archive_entries(archive, is_tar_gz)?;
-    let ok = if is_tar_gz {
-        Command::new("tar")
-            .arg("-xzf")
-            .arg(archive)
-            .arg("-C")
-            .arg(out_dir)
-            .status()
-            .map(|s| s.success())
-            .unwrap_or(false)
-    } else {
+    let entries = validate_archive_entries(archive, is_tar_gz)?;
+    if is_tar_gz {
+        let entry = entries
+            .iter()
+            .find(|entry| entry.rsplit('/').next() == Some(exe_name))
+            .ok_or_else(|| anyhow!("release archive did not contain {exe_name}"))?;
+        let target = out_dir.join(exe_name);
+        extract_program(archive, entry, &target)?;
+        return Ok(target);
+    }
+    let ok = {
         let tar_ok = Command::new("tar")
             .arg("-xf")
             .arg(archive)
@@ -926,6 +953,32 @@ mod tests {
         assert!(!is_safe_archive_entry("/etc/passwd"));
         assert!(!is_safe_archive_entry("C:\\Windows\\evil"));
         assert!(!is_safe_archive_entry("a\\..\\evil"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn takes_only_the_program_from_an_archive() {
+        let dir = private_temp_dir("solarhub-test").unwrap();
+        let input = dir.join("in");
+        std::fs::create_dir_all(input.join("deploy/systemd")).unwrap();
+        std::fs::write(input.join("solarhub"), b"program").unwrap();
+        std::fs::write(input.join("deploy/systemd/solarhub.service"), b"unit").unwrap();
+        let archive = dir.join("a.tar.gz");
+        let packed = Command::new("tar")
+            .arg("-czf")
+            .arg(&archive)
+            .arg("-C")
+            .arg(&input)
+            .args(["solarhub", "deploy"])
+            .status()
+            .unwrap();
+        assert!(packed.success());
+        let out = dir.join("out");
+        let program = extract_archive(&archive, &out, "solarhub").unwrap();
+        assert_eq!(std::fs::read(&program).unwrap(), b"program");
+        assert_eq!(std::fs::read_dir(&out).unwrap().count(), 1);
+        assert!(extract_archive(&archive, &out, "missing").is_err());
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

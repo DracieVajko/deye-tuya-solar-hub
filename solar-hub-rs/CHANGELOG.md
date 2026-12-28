@@ -1,5 +1,9 @@
 # Changelog — Deye & Tuya Solar Hub (standalone)
 
+## Unreleased
+
+- **Updates from the web page on newer Linux:** installing failed with "cannot extract release archive" where `tar` is new (for example Ubuntu 26.04). The hub now takes only the program out of the archive, and release archives have no subfolders any more, so 1.0.11 can install them too.
+
 ## 1.0.11 — 2026-12-28
 
 - **PV system description:** new Settings section for panel power, tilt, direction, optimizers (yes / no / only some), shade, inverter power and battery capacity, in all 34 languages (`[pv_system]`, `PUT /api/v1/config/pv`).

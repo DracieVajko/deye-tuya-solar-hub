@@ -52,7 +52,9 @@ chmod 755 "$HOME_DIR" "$HOME_DIR/.config" "$CONFIG_DIR" 2>/dev/null || true
 chmod 644 "$CONFIG_DIR/config.toml" 2>/dev/null || true
 if [ -f "$CONFIG_DIR/.env" ]; then chmod 600 "$CONFIG_DIR/.env"; fi
 
-install -m 644 "$SCRIPT_DIR/systemd/solarhub.service" "/etc/systemd/system/$SERVICE_NAME.service"
+UNIT="$SCRIPT_DIR/systemd/solarhub.service"
+[ -f "$UNIT" ] || UNIT="$SCRIPT_DIR/solarhub.service" # release archive
+install -m 644 "$UNIT" "/etc/systemd/system/$SERVICE_NAME.service"
 systemctl daemon-reload
 systemctl enable --now "$SERVICE_NAME"
 # Lets the web page install updates without a terminal.

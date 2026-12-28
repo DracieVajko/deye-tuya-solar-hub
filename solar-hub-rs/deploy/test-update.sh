@@ -26,15 +26,24 @@ cargo build --release -p solar-hub
 unset SOLARHUB_TEST_RELEASE
 exe=target/release/solarhub; [ -f "$exe.exe" ] && exe="$exe.exe"
 
+if [ "$(uname -s)" != Darwin ] && [ "$(uname -s)" != Linux ]; then installer=; else
+  # Install from an archive packed the way releases are.
+  packed="$(mktemp -d)"
+  bash deploy/pack.sh "$exe" "$packed/release.tar.gz"
+  tar -tzf "$packed/release.tar.gz" | grep / && { echo "the archive has subfolders"; exit 1; }
+  tar -xzf "$packed/release.tar.gz" -C "$packed"
+  installer="$packed/install.sh"
+fi
+
 case "$(uname -s)" in
   Linux)
     # GitHub's machines let everybody write here; the helper refuses that.
     sudo chmod 777 /usr/local/bin
-    ./install.sh --binary "$exe"
+    "$installer" --binary "$packed/solarhub"
     systemctl is-active --quiet solarhub-update.path && { echo "unsafe folder accepted"; exit 1; }
     sudo chmod 755 /usr/local/bin
     sudo /usr/local/bin/solarhub update --enable-ui ;;
-  Darwin) ./install.sh --binary "$exe" ;;
+  Darwin) "$installer" --binary "$packed/solarhub" ;;
   *)
     dir="$LOCALAPPDATA/solarhub-test"; mkdir -p "$dir"; cp "$exe" "$dir/solarhub.exe"
     # The tray normally starts the hub again; here a tiny script does.
