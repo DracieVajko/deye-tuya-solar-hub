@@ -105,8 +105,15 @@ pub async fn check_latest(repo: Option<&str>, tag: Option<&str>) -> Result<Relea
         .send()
         .await
         .map_err(|e| anyhow!("cannot reach GitHub ({url}): {e}"))?;
-    let status = response.status();
-    let text = response.text().await.unwrap_or_default();
+    let mut status = response.status();
+    let mut text = response.text().await.unwrap_or_default();
+    // Only `deploy/test-update.sh` builds with this: anonymous questions from
+    // GitHub's shared machines are sometimes over the limit.
+    if let (403 | 429, Some(prepared)) = (status.as_u16(), option_env!("SOLARHUB_TEST_RELEASE")) {
+        tracing::warn!("GitHub's limit is used up; the prepared release description is used");
+        status = reqwest::StatusCode::OK;
+        text = prepared.to_string();
+    }
     if !status.is_success() {
         if status.as_u16() == 404 {
             bail!(

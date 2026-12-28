@@ -12,6 +12,23 @@ permissions:
   contents: read
 
 jobs:
+  lint:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          components: clippy
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+        working-directory: solar-hub-rs
+
   test:
     strategy:
       fail-fast: false
@@ -30,6 +47,16 @@ jobs:
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
       - name: Test
         run: cargo test --workspace --locked
+      # GitHub's machines share addresses, so anonymous questions are sometimes
+      # refused. The test asks like a user first and reads this file only then.
+      # The token stays in this step; no program or test gets it.
+      - name: Description of the newest release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '{tag_name, html_url, draft, prerelease, body: "", assets: [.assets[] | {name, size, browser_download_url}]}' > "$RUNNER_TEMP/release.json"
+          echo "UPDATE_TEST_RELEASE=$RUNNER_TEMP/release.json" >> "$GITHUB_ENV"
       # An old version installs the newest published release, as a user would.
       - name: Update an old hub from its web page
         run: bash deploy/test-update.sh

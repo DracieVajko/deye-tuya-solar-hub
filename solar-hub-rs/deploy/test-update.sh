@@ -18,7 +18,12 @@ state_is() { curl -fsS -m 5 "$hub/api/v1/update/status" 2>/dev/null | grep -q "\
 say "Build version 0.0.1"
 sed -i.bak '0,/^version = ".*"/s//version = "0.0.1"/' Cargo.toml 2>/dev/null || true
 grep -q '^version = "0.0.1"' Cargo.toml || perl -0pi -e 's/^version = "[^"]*"/version = "0.0.1"/m' Cargo.toml
+# The release description for the times when GitHub refuses anonymous questions.
+if [ -s "${UPDATE_TEST_RELEASE:-}" ]; then
+  SOLARHUB_TEST_RELEASE=$(cat "$UPDATE_TEST_RELEASE"); export SOLARHUB_TEST_RELEASE
+fi
 cargo build --release -p solar-hub
+unset SOLARHUB_TEST_RELEASE
 exe=target/release/solarhub; [ -f "$exe.exe" ] && exe="$exe.exe"
 
 case "$(uname -s)" in
