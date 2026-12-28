@@ -1,6 +1,6 @@
 # Changelog — Deye & Tuya Solar Hub (standalone)
 
-## Unreleased
+## 1.0.11 — 2026-12-28
 
 - **PV system description:** new Settings section for panel power, tilt, direction, optimizers (yes / no / only some), shade, inverter power and battery capacity, in all 34 languages (`[pv_system]`, `PUT /api/v1/config/pv`).
 - **PVGIS:** expected production per month and year from the European Commission's calculator, and a comparison with the measured production from complete days only. Off until turned on; only the panel data and the position rounded to about 1 km are sent.

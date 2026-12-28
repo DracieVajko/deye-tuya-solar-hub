@@ -1,5 +1,9 @@
 # Changelog — Deye & Tuya Solar Hub (Cindy plugin)
 
+## 1.0.11 — 2026-12-28 (unified with standalone hub 1.0.11)
+
+- Version aligned with the hub. The hub adds a PV system description, the expected production from PVGIS and updates from its web page on Linux and Raspberry Pi. No plugin behavior changes.
+
 ## 1.0.10 — 2026-12-26 (unified with standalone hub 1.0.10)
 
 - Version unified with hub 1.0.10, which corrects the word for the electricity grid in 18 languages. No plugin behavior changes.
