@@ -86,10 +86,7 @@ impl Store {
             && !parent.as_os_str().is_empty()
         {
             std::fs::create_dir_all(parent).map_err(|e| {
-                crate::error::CoreError::Storage(format!(
-                    "cannot create {}: {e}",
-                    parent.display()
-                ))
+                crate::error::CoreError::Storage(format!("cannot create {}: {e}", parent.display()))
             })?;
         }
         let conn = Connection::open(path)?;
@@ -347,11 +344,7 @@ impl Store {
     }
 
     /// Hourly aggregates for dashboards.
-    pub fn history_hourly(
-        &self,
-        metric: &str,
-        hours: u32,
-    ) -> Result<Vec<HistoryPoint>> {
+    pub fn history_hourly(&self, metric: &str, hours: u32) -> Result<Vec<HistoryPoint>> {
         let conn = self.conn()?;
         let since = to_millis(Utc::now() - chrono::Duration::hours(hours as i64));
         let mut stmt = conn.prepare(
@@ -407,9 +400,7 @@ impl Store {
             "SELECT id, device_id, command, params, requested_by, outcome, message, ts
              FROM commands WHERE idempotency_key = ?1",
         )?;
-        let row = stmt
-            .query_row([key], row_to_command)
-            .optional()?;
+        let row = stmt.query_row([key], row_to_command).optional()?;
         Ok(row)
     }
 
@@ -468,8 +459,7 @@ impl Store {
 
     pub fn list_custom_rules(&self) -> Result<Vec<RuleConfig>> {
         let conn = self.conn()?;
-        let mut stmt =
-            conn.prepare("SELECT config_json FROM custom_rules ORDER BY updated_at")?;
+        let mut stmt = conn.prepare("SELECT config_json FROM custom_rules ORDER BY updated_at")?;
         let rows = stmt.query_map([], |row| row.get::<_, String>(0))?;
         let mut out = Vec::new();
         for row in rows {
@@ -512,7 +502,10 @@ impl Store {
                 )?;
             }
             None => {
-                conn.execute("DELETE FROM device_roles WHERE device_id = ?1", params![device_id])?;
+                conn.execute(
+                    "DELETE FROM device_roles WHERE device_id = ?1",
+                    params![device_id],
+                )?;
             }
         }
         Ok(())
@@ -543,7 +536,10 @@ impl Store {
                 )?;
             }
             None => {
-                conn.execute("DELETE FROM device_rooms WHERE device_id = ?1", params![device_id])?;
+                conn.execute(
+                    "DELETE FROM device_rooms WHERE device_id = ?1",
+                    params![device_id],
+                )?;
             }
         }
         Ok(())
@@ -560,7 +556,10 @@ impl Store {
                 )?;
             }
             None => {
-                conn.execute("DELETE FROM device_icons WHERE device_id = ?1", params![device_id])?;
+                conn.execute(
+                    "DELETE FROM device_icons WHERE device_id = ?1",
+                    params![device_id],
+                )?;
             }
         }
         Ok(())
@@ -569,7 +568,9 @@ impl Store {
     pub fn list_device_icons(&self) -> Result<HashMap<String, String>> {
         let conn = self.conn()?;
         let mut stmt = conn.prepare("SELECT device_id, icon FROM device_icons")?;
-        let rows = stmt.query_map([], |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)))?;
+        let rows = stmt.query_map([], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+        })?;
         let mut out = HashMap::new();
         for row in rows {
             let (id, icon) = row?;
@@ -581,7 +582,9 @@ impl Store {
     pub fn list_device_rooms(&self) -> Result<HashMap<String, String>> {
         let conn = self.conn()?;
         let mut stmt = conn.prepare("SELECT device_id, room FROM device_rooms")?;
-        let rows = stmt.query_map([], |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)))?;
+        let rows = stmt.query_map([], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+        })?;
         let mut out = HashMap::new();
         for row in rows {
             let (id, room) = row?;
@@ -605,7 +608,9 @@ impl Store {
     pub fn list_cached_settings(&self) -> Result<HashMap<String, serde_json::Value>> {
         let conn = self.conn()?;
         let mut stmt = conn.prepare("SELECT device_id, data FROM device_settings_cache")?;
-        let rows = stmt.query_map([], |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)))?;
+        let rows = stmt.query_map([], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+        })?;
         let mut out = HashMap::new();
         for row in rows {
             let (id, raw) = row?;
@@ -751,7 +756,9 @@ fn to_millis(ts: DateTime<Utc>) -> i64 {
 }
 
 fn from_millis(ms: i64) -> DateTime<Utc> {
-    Utc.timestamp_millis_opt(ms).single().unwrap_or_else(Utc::now)
+    Utc.timestamp_millis_opt(ms)
+        .single()
+        .unwrap_or_else(Utc::now)
 }
 
 #[cfg(test)]
@@ -783,9 +790,19 @@ mod tests {
     #[test]
     fn local_wins_over_newer_cloud() {
         let store = Store::open_memory().unwrap();
-        let mut local = Measurement::new("local-dev", CanonicalMetric::PvPower, 1000.0, SourceKind::Local);
+        let mut local = Measurement::new(
+            "local-dev",
+            CanonicalMetric::PvPower,
+            1000.0,
+            SourceKind::Local,
+        );
         local.ts = Utc::now() - chrono::Duration::seconds(20);
-        let mut cloud = Measurement::new("cloud-dev", CanonicalMetric::PvPower, 900.0, SourceKind::Cloud);
+        let mut cloud = Measurement::new(
+            "cloud-dev",
+            CanonicalMetric::PvPower,
+            900.0,
+            SourceKind::Cloud,
+        );
         cloud.ts = Utc::now();
         store.insert_measurements(&[cloud, local]).unwrap();
         let overview = store.overview(300).unwrap();
@@ -797,9 +814,7 @@ mod tests {
     fn history_roundtrip() {
         let store = Store::open_memory().unwrap();
         store.insert_measurements(&[sample()]).unwrap();
-        let history = store
-            .history(None, "pv_power", None, None, 10)
-            .unwrap();
+        let history = store.history(None, "pv_power", None, None, 10).unwrap();
         assert_eq!(history.len(), 1);
     }
 
@@ -830,7 +845,11 @@ mod tests {
         store.upsert_device(&dev).unwrap();
         store.set_device_role("dev-1", Some("smart_plug")).unwrap();
         assert_eq!(
-            store.list_device_roles().unwrap().get("dev-1").map(String::as_str),
+            store
+                .list_device_roles()
+                .unwrap()
+                .get("dev-1")
+                .map(String::as_str),
             Some("smart_plug")
         );
         store.set_device_role("dev-1", None).unwrap();
@@ -846,9 +865,15 @@ mod tests {
         let mut toy = Device::new("toy-1", "Battery tester", DeviceKind::TuyaDevice);
         toy.online = true;
         store.upsert_device(&toy).unwrap();
-        let inv_soc = Measurement::new("inv-1", CanonicalMetric::BatterySoc, 49.0, SourceKind::Cloud);
+        let inv_soc = Measurement::new(
+            "inv-1",
+            CanonicalMetric::BatterySoc,
+            49.0,
+            SourceKind::Cloud,
+        );
         store.insert_measurements(&[inv_soc]).unwrap();
-        let mut toy_soc = Measurement::new("toy-1", CanonicalMetric::BatterySoc, 1.0, SourceKind::Cloud);
+        let mut toy_soc =
+            Measurement::new("toy-1", CanonicalMetric::BatterySoc, 1.0, SourceKind::Cloud);
         toy_soc.ts = Utc::now() + chrono::Duration::seconds(5);
         store.insert_measurements(&[toy_soc]).unwrap();
         let overview = store.overview(300).unwrap();
@@ -866,15 +891,25 @@ mod tests {
         store.insert_measurements(&[inv_a, inv_b]).unwrap();
         let overview = store.overview(300).unwrap();
         assert_eq!(
-            overview.per_device.get("deye-a").and_then(|m| m.get("power")).map(|r| r.value),
+            overview
+                .per_device
+                .get("deye-a")
+                .and_then(|m| m.get("power"))
+                .map(|r| r.value),
             Some(3000.0)
         );
         assert_eq!(
-            overview.per_device.get("deye-b").and_then(|m| m.get("power")).map(|r| r.value),
+            overview
+                .per_device
+                .get("deye-b")
+                .and_then(|m| m.get("power"))
+                .map(|r| r.value),
             Some(2000.0)
         );
         // Kanónne `values` obsahuje pre túto metriku jednu najlepšiu hodnotu.
-        assert!(overview.values["power"].value == 3000.0 || overview.values["power"].value == 2000.0);
+        assert!(
+            overview.values["power"].value == 3000.0 || overview.values["power"].value == 2000.0
+        );
         assert_eq!(overview.per_device.len(), 2);
     }
 
@@ -899,9 +934,7 @@ mod tests {
         b.device_id = "deye-b".into();
         a.ts = b.ts;
         store.insert_measurements(&[a, b]).unwrap();
-        let points = store
-            .history(None, "pv_power", None, None, 100)
-            .unwrap();
+        let points = store.history(None, "pv_power", None, None, 100).unwrap();
         assert_eq!(points.len(), 1);
         assert!((points[0].value - 1067.0).abs() < 1e-9);
     }
@@ -910,9 +943,23 @@ mod tests {
     fn device_icon_override_roundtrip_and_clear() {
         let store = Store::open_memory().unwrap();
         store.set_device_icon("dev-1", Some("boiler")).unwrap();
-        assert_eq!(store.list_device_icons().unwrap().get("dev-1").map(String::as_str), Some("boiler"));
+        assert_eq!(
+            store
+                .list_device_icons()
+                .unwrap()
+                .get("dev-1")
+                .map(String::as_str),
+            Some("boiler")
+        );
         store.set_device_icon("dev-1", Some("🔥")).unwrap();
-        assert_eq!(store.list_device_icons().unwrap().get("dev-1").map(String::as_str), Some("🔥"));
+        assert_eq!(
+            store
+                .list_device_icons()
+                .unwrap()
+                .get("dev-1")
+                .map(String::as_str),
+            Some("🔥")
+        );
         store.set_device_icon("dev-1", None).unwrap();
         assert!(store.list_device_icons().unwrap().is_empty());
     }
@@ -924,8 +971,9 @@ mod tests {
         store.cache_device_settings("dev-1", &snapshot).unwrap();
         let cached = store.list_cached_settings().unwrap();
         assert_eq!(cached.get("dev-1").unwrap()["kind"], "tuya_device");
-        store.cache_device_settings("dev-1", &serde_json::json!({"kind": "tuya_device"})).unwrap();
+        store
+            .cache_device_settings("dev-1", &serde_json::json!({"kind": "tuya_device"}))
+            .unwrap();
         assert_eq!(store.list_cached_settings().unwrap().len(), 1);
     }
-
 }

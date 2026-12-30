@@ -183,7 +183,10 @@ mod tests {
             gate.check("bojler", "switch", false, false),
             GateDecision::Reject(_)
         ));
-        assert_eq!(gate.check("bojler", "switch", true, false), GateDecision::Allow);
+        assert_eq!(
+            gate.check("bojler", "switch", true, false),
+            GateDecision::Allow
+        );
         assert!(matches!(
             gate.check("other", "switch", true, false),
             GateDecision::Reject(_)
@@ -229,8 +232,14 @@ mod tests {
     #[test]
     fn rate_limit() {
         let mut gate = SafetyGate::new(policy());
-        assert_eq!(gate.check("bojler", "switch", true, false), GateDecision::Allow);
-        assert_eq!(gate.check("bojler", "switch", true, false), GateDecision::Allow);
+        assert_eq!(
+            gate.check("bojler", "switch", true, false),
+            GateDecision::Allow
+        );
+        assert_eq!(
+            gate.check("bojler", "switch", true, false),
+            GateDecision::Allow
+        );
         assert!(matches!(
             gate.check("bojler", "switch", true, false),
             GateDecision::Reject(_)
@@ -248,11 +257,23 @@ mod tests {
         };
         let mut gate = SafetyGate::new(policy);
         assert!(matches!(
-            gate.check_with_alias("bf2c6da296d3fd9960v9n6", Some("tuya-cloud"), "Set32A", true, true),
+            gate.check_with_alias(
+                "bf2c6da296d3fd9960v9n6",
+                Some("tuya-cloud"),
+                "Set32A",
+                true,
+                true
+            ),
             GateDecision::Allow
         ));
         assert!(matches!(
-            gate.check_with_alias("bf2c6da296d3fd9960v9n6", Some("tuya-cloud"), "Set32A", true, false),
+            gate.check_with_alias(
+                "bf2c6da296d3fd9960v9n6",
+                Some("tuya-cloud"),
+                "Set32A",
+                true,
+                false
+            ),
             GateDecision::Allow
         ));
         assert!(matches!(
@@ -260,5 +281,4 @@ mod tests {
             GateDecision::Reject(_)
         ));
     }
-
 }

@@ -80,10 +80,34 @@ pub fn wants_optimization(message: &str) -> bool {
     has_any(
         &msg,
         &[
-            "optimaliz", "optimal", "schedule", "plan", "rozvrh", "naplanuj", "planuj",
-            "usetr", "saving", "savings", "znizit", "zniz", "tarif", "price", "cena",
-            "cost", "naklad", "analyza", "analyze", "analysis", "odporuc", "recommend",
-            "co mam robit", "co robit", "navrh", "propose", "inteligent", "smart plan",
+            "optimaliz",
+            "optimal",
+            "schedule",
+            "plan",
+            "rozvrh",
+            "naplanuj",
+            "planuj",
+            "usetr",
+            "saving",
+            "savings",
+            "znizit",
+            "zniz",
+            "tarif",
+            "price",
+            "cena",
+            "cost",
+            "naklad",
+            "analyza",
+            "analyze",
+            "analysis",
+            "odporuc",
+            "recommend",
+            "co mam robit",
+            "co robit",
+            "navrh",
+            "propose",
+            "inteligent",
+            "smart plan",
         ],
     )
 }
@@ -204,7 +228,10 @@ fn find_role_devices(message: &str, devices: &[Device]) -> Vec<Device> {
 }
 
 fn switch_command(device: &Device) -> String {
-    let controls = device.controls.iter().filter(|c| c.writable && c.code.starts_with("switch"));
+    let controls = device
+        .controls
+        .iter()
+        .filter(|c| c.writable && c.code.starts_with("switch"));
     let codes: Vec<&str> = controls.map(|c| c.code.as_str()).collect();
     if codes.contains(&"switch_1") {
         "switch_1".into()
@@ -263,7 +290,10 @@ fn extract_amps(message: &str) -> Option<f64> {
     let lower = normalize(message);
     if !has_any(
         &lower,
-        &["nastav", "set", "daj", "zmen", "uprav", "prud", "current", "amp", "a ", "limit", "obmedz"],
+        &[
+            "nastav", "set", "daj", "zmen", "uprav", "prud", "current", "amp", "a ", "limit",
+            "obmedz",
+        ],
     ) {
         return None;
     }
@@ -288,7 +318,10 @@ fn extract_amps(message: &str) -> Option<f64> {
         {
             let next = toks.get(i + 1).map(String::as_str).unwrap_or("");
             let next_is_amp = next.starts_with("amp") || next == "a";
-            let prev = toks.get(i.wrapping_sub(1)).map(String::as_str).unwrap_or("");
+            let prev = toks
+                .get(i.wrapping_sub(1))
+                .map(String::as_str)
+                .unwrap_or("");
             let prev_is_set = has_any(prev, &["na", "to", "at", "set", "prud", "current"]);
             if next_is_amp || prev_is_set || numbers.is_empty() {
                 numbers.push(value);
@@ -378,10 +411,19 @@ pub fn template_rule(id: &str, dry_run: bool) -> Option<RuleConfig> {
 fn plan_rule(message: &str) -> Option<RuleConfig> {
     if !has_any(
         message,
-        &["rule", "pravidlo", "politik", "policy", "automat", "automatizac"],
+        &[
+            "rule",
+            "pravidlo",
+            "politik",
+            "policy",
+            "automat",
+            "automatizac",
+        ],
     ) || !has_any(
         message,
-        &["vytvor", "pridaj", "uloz", "nastav", "create", "add", "save", "make"],
+        &[
+            "vytvor", "pridaj", "uloz", "nastav", "create", "add", "save", "make",
+        ],
     ) {
         return None;
     }
@@ -434,7 +476,15 @@ pub fn plan(message: &str, devices: &[Device], existing_rules: &[RuleConfig]) ->
             return intents;
         }
     }
-    if has_any(&msg, &["zobraz skryte", "show hidden", "zobraz skryt", "odkry skryte"]) {
+    if has_any(
+        &msg,
+        &[
+            "zobraz skryte",
+            "show hidden",
+            "zobraz skryt",
+            "odkry skryte",
+        ],
+    ) {
         intents.push(Intent::Ui {
             action: "show_hidden".into(),
             device_id: None,
@@ -467,7 +517,12 @@ pub fn plan(message: &str, devices: &[Device], existing_rules: &[RuleConfig]) ->
             return intents;
         }
     }
-    if has_any(&msg, &["reset", "obnov"]) && has_any(&msg, &["ui", "rozlozenie", "layout", "dashboard", "nastenu"]) {
+    if has_any(&msg, &["reset", "obnov"])
+        && has_any(
+            &msg,
+            &["ui", "rozlozenie", "layout", "dashboard", "nastenu"],
+        )
+    {
         intents.push(Intent::Ui {
             action: "reset_ui".into(),
             device_id: None,
@@ -491,14 +546,22 @@ pub fn plan(message: &str, devices: &[Device], existing_rules: &[RuleConfig]) ->
     }
 
     // EV current setpoint.
-    if has_any(&msg, &["ev ", "ev-", "nabij", "charger", "auto ", "set32", "set16", "prud", "current"])
-        && let Some(amps) = extract_amps(&msg)
+    if has_any(
+        &msg,
+        &[
+            "ev ", "ev-", "nabij", "charger", "auto ", "set32", "set16", "prud", "current",
+        ],
+    ) && let Some(amps) = extract_amps(&msg)
     {
         let target = devices
             .iter()
             .find(|d| d.role.as_deref() == Some("ev_charger"))
             .or_else(|| devices.iter().find(|d| normalize(&d.name).contains("ev")))
-            .or_else(|| devices.iter().find(|d| normalize(&d.name).contains("nabij")));
+            .or_else(|| {
+                devices
+                    .iter()
+                    .find(|d| normalize(&d.name).contains("nabij"))
+            });
         if let Some(device) = target {
             if amps <= 0.0 {
                 intents.push(Intent::Command {
@@ -523,8 +586,29 @@ pub fn plan(message: &str, devices: &[Device], existing_rules: &[RuleConfig]) ->
     }
 
     // On / off commands.
-    let turn_on = has_any(&msg, &["zapni", "zapnut", "zapni ", "turn on", "switch on", "enable", "on "]);
-    let turn_off = has_any(&msg, &["vypni", "vypnut", "vypni ", "turn off", "switch off", "disable"]);
+    let turn_on = has_any(
+        &msg,
+        &[
+            "zapni",
+            "zapnut",
+            "zapni ",
+            "turn on",
+            "switch on",
+            "enable",
+            "on ",
+        ],
+    );
+    let turn_off = has_any(
+        &msg,
+        &[
+            "vypni",
+            "vypnut",
+            "vypni ",
+            "turn off",
+            "switch off",
+            "disable",
+        ],
+    );
     if turn_on != turn_off {
         let targets = named_or_role(&msg, devices);
         for device in targets {
@@ -592,7 +676,12 @@ mod tests {
         let intents = plan("Zapni bojler 33", &devices, &[]);
         assert_eq!(intents.len(), 1);
         match &intents[0] {
-            Intent::Command { device_id, command, value, .. } => {
+            Intent::Command {
+                device_id,
+                command,
+                value,
+                ..
+            } => {
                 assert_eq!(device_id, "b33");
                 assert_eq!(command, "switch_1");
                 assert_eq!(value, &json!(true));
@@ -611,11 +700,21 @@ mod tests {
         set32.kind = "Float".into();
         set32.min = Some(8.0);
         set32.max = Some(32.0);
-        let devices = vec![tuya("ev1", "EV 32A", Some("ev_charger"), vec![switch_control(), set32.clone()])];
+        let devices = vec![tuya(
+            "ev1",
+            "EV 32A",
+            Some("ev_charger"),
+            vec![switch_control(), set32.clone()],
+        )];
         let intents = plan("nastav EV prúd na 16A", &devices, &[]);
         assert_eq!(intents.len(), 1);
         match &intents[0] {
-            Intent::Command { device_id, command, value, .. } => {
+            Intent::Command {
+                device_id,
+                command,
+                value,
+                ..
+            } => {
                 assert_eq!(device_id, "ev1");
                 assert_eq!(command, "Set32A");
                 assert_eq!(value, &json!(16.0));
@@ -626,12 +725,23 @@ mod tests {
 
     #[test]
     fn plans_rule_and_ui_intents() {
-        let devices = vec![tuya("b33", "Bojler 33", Some("boiler"), vec![switch_control()])];
+        let devices = vec![tuya(
+            "b33",
+            "Bojler 33",
+            Some("boiler"),
+            vec![switch_control()],
+        )];
         let intents = plan("vytvor pravidlo pre bojler z PV prebytku", &devices, &[]);
-        assert!(matches!(&intents[0], Intent::SaveRule { rule, .. } if rule.id == "pv-surplus-boiler"));
+        assert!(
+            matches!(&intents[0], Intent::SaveRule { rule, .. } if rule.id == "pv-surplus-boiler")
+        );
         let intents = plan("skry bojler 33", &devices, &[]);
-        assert!(matches!(&intents[0], Intent::Ui { action, device_id: Some(id), .. } if action == "hide_device" && id == "b33"));
+        assert!(
+            matches!(&intents[0], Intent::Ui { action, device_id: Some(id), .. } if action == "hide_device" && id == "b33")
+        );
         let intents = plan("zoraď zariadenia podľa miestností", &devices, &[]);
-        assert!(matches!(&intents[0], Intent::Ui { action, value: Some(v), .. } if action == "sort_devices" && v == "room"));
+        assert!(
+            matches!(&intents[0], Intent::Ui { action, value: Some(v), .. } if action == "sort_devices" && v == "room")
+        );
     }
 }

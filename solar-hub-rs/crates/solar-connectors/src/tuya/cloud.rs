@@ -15,7 +15,7 @@ use crate::tuya::metric_from_dp;
 use crate::{ConnectorError, DeviceConnector, Result};
 use async_trait::async_trait;
 use hmac::{Hmac, Mac};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use solar_core::metric::CanonicalMetric;
 use solar_core::model::{
@@ -270,8 +270,7 @@ impl TuyaCloudConnector {
         };
         let rate_limited = match &result {
             Err(ConnectorError::Protocol(message)) => {
-                message.contains("1199")
-                    || message.to_ascii_lowercase().contains("too frequent")
+                message.contains("1199") || message.to_ascii_lowercase().contains("too frequent")
             }
             Err(ConnectorError::Network(message)) => message.contains("HTTP 429"),
             _ => false,
@@ -279,7 +278,10 @@ impl TuyaCloudConnector {
         if rate_limited {
             // Back off globally with exponential cooldown instead of hammering
             // Tuya; repeated 1199s mean the quota window needs a longer pause.
-            let mut strikes = self.rate_limit_strikes.lock().expect("rate limit strike lock");
+            let mut strikes = self
+                .rate_limit_strikes
+                .lock()
+                .expect("rate limit strike lock");
             *strikes = strikes.saturating_add(1);
             let seconds = match *strikes {
                 1 => 30,
@@ -291,7 +293,10 @@ impl TuyaCloudConnector {
             *self.rate_limited_until.lock().expect("rate limit lock") =
                 Some(Instant::now() + Duration::from_secs(seconds));
         } else if result.is_ok() {
-            *self.rate_limit_strikes.lock().expect("rate limit strike lock") = 0;
+            *self
+                .rate_limit_strikes
+                .lock()
+                .expect("rate limit strike lock") = 0;
             *self.rate_limited_until.lock().expect("rate limit lock") = None;
             *self.last_error.lock().expect("last error lock") = None;
         } else if let Err(e) = &result {
@@ -300,19 +305,18 @@ impl TuyaCloudConnector {
         result
     }
 
-    async fn bearer_request(
-        &self,
-        method: &str,
-        path: &str,
-        body: Option<Value>,
-    ) -> Result<Value> {
+    async fn bearer_request(&self, method: &str, path: &str, body: Option<Value>) -> Result<Value> {
         // Reserve the next call slot under the lock, then sleep outside it so
         // concurrent readers cannot block each other while pacing Tuya calls.
         let wait = {
             let mut last = self.call_gate.lock().await;
             let now = Instant::now();
             let wait = last
-                .map(|previous| (previous + TUYA_MIN_CALL_GAP).checked_duration_since(now).unwrap_or_default())
+                .map(|previous| {
+                    (previous + TUYA_MIN_CALL_GAP)
+                        .checked_duration_since(now)
+                        .unwrap_or_default()
+                })
                 .unwrap_or_default();
             *last = Some(now + wait);
             wait
@@ -335,11 +339,7 @@ impl TuyaCloudConnector {
         self.parse_response(response, path).await
     }
 
-    async fn parse_response(
-        &self,
-        response: reqwest::Response,
-        path: &str,
-    ) -> Result<Value> {
+    async fn parse_response(&self, response: reqwest::Response, path: &str) -> Result<Value> {
         let status = response.status();
         let value: Value = response.json().await.unwrap_or_else(|_| json!({}));
         if !status.is_success() {
@@ -473,8 +473,7 @@ impl TuyaCloudConnector {
             }
         }
         if !out.is_empty() {
-            *self.device_cache.lock().expect("device cache") =
-                Some((out.clone(), Instant::now()));
+            *self.device_cache.lock().expect("device cache") = Some((out.clone(), Instant::now()));
         }
         Ok(out)
     }
@@ -500,7 +499,11 @@ impl TuyaCloudConnector {
         if let Some(cached) = self.specs.lock().expect("spec lock").get(device_id) {
             return Ok(cached.clone());
         }
-        if let Some((at, message)) = self.spec_failures.lock().expect("spec failure lock").get(device_id)
+        if let Some((at, message)) = self
+            .spec_failures
+            .lock()
+            .expect("spec failure lock")
+            .get(device_id)
             && at.elapsed() < Duration::from_secs(120)
         {
             return Err(ConnectorError::Protocol(message.clone()));
@@ -628,14 +631,14 @@ impl TuyaCloudConnector {
                                 .or_else(|| result.get("rooms").and_then(Value::as_array).cloned())
                                 .unwrap_or_default();
                             for room in items {
-                                let id = room
-                                    .get("room_id")
-                                    .or_else(|| room.get("id"))
-                                    .and_then(|v| match v {
-                                        Value::String(text) => Some(text.clone()),
-                                        Value::Number(n) => Some(n.to_string()),
-                                        _ => None,
-                                    });
+                                let id =
+                                    room.get("room_id")
+                                        .or_else(|| room.get("id"))
+                                        .and_then(|v| match v {
+                                            Value::String(text) => Some(text.clone()),
+                                            Value::Number(n) => Some(n.to_string()),
+                                            _ => None,
+                                        });
                                 let name = room
                                     .get("name")
                                     .or_else(|| room.get("room_name"))
@@ -652,8 +655,7 @@ impl TuyaCloudConnector {
             Err(e) => tracing::debug!(error = %e, "Tuya homes unavailable for rooms"),
         }
         if !map.is_empty() {
-            *self.rooms_cache.lock().expect("rooms cache") =
-                Some((map.clone(), Instant::now()));
+            *self.rooms_cache.lock().expect("rooms cache") = Some((map.clone(), Instant::now()));
         }
         map
     }
@@ -693,8 +695,6 @@ fn extract_status(value: &Value) -> Vec<Value> {
         }
     }
     Vec::new()
-
-
 }
 
 fn build_controls(specs: &HashMap<String, DpSpec>) -> Vec<DeviceControl> {
@@ -833,10 +833,9 @@ impl DeviceConnector for TuyaCloudConnector {
                             // Device-specific code with no canonical metric yet.
                             continue;
                         }
-                        let Some(raw) = item
-                            .get("value")
-                            .and_then(|v| v.as_f64().or_else(|| v.as_bool().map(|b| b as i64 as f64)))
-                        else {
+                        let Some(raw) = item.get("value").and_then(|v| {
+                            v.as_f64().or_else(|| v.as_bool().map(|b| b as i64 as f64))
+                        }) else {
                             continue;
                         };
                         let value = match specs.get(code) {
@@ -855,8 +854,7 @@ impl DeviceConnector for TuyaCloudConnector {
             }
         }
         if !out.is_empty() {
-            *self.read_cache.lock().expect("read cache") =
-                Some((Instant::now(), out.clone()));
+            *self.read_cache.lock().expect("read cache") = Some((Instant::now(), out.clone()));
         }
         Ok(out)
     }
@@ -866,9 +864,7 @@ impl DeviceConnector for TuyaCloudConnector {
             .params
             .get("device_id")
             .and_then(Value::as_str)
-            .ok_or_else(|| {
-                ConnectorError::Config("Tuya command needs params.device_id".into())
-            })?;
+            .ok_or_else(|| ConnectorError::Config("Tuya command needs params.device_id".into()))?;
         let mut code = command
             .params
             .get("code")
@@ -905,7 +901,11 @@ impl DeviceConnector for TuyaCloudConnector {
                 .collect();
             return Err(ConnectorError::Config(format!(
                 "DP code '{code}' does not exist on {device_id}; writable DPs: {}",
-                if writable.is_empty() { "(none)".into() } else { writable.join(", ") }
+                if writable.is_empty() {
+                    "(none)".into()
+                } else {
+                    writable.join(", ")
+                }
             )));
         };
         if !dp.writable {
@@ -1001,28 +1001,24 @@ impl DeviceConnector for TuyaCloudConnector {
         }
 
         *self.read_cache.lock().expect("read cache") = None;
-        let readback = self
-            .status_raw(device_id)
-            .await
-            .ok()
-            .and_then(|items| {
-                items
-                    .iter()
-                    .find(|item| item.get("code").and_then(Value::as_str) == Some(code.as_str()))
-                    .and_then(|item| item.get("value"))
-                    .and_then(|v| v.as_f64().or_else(|| v.as_bool().map(|b| b as i64 as f64)))
-                    .map(|v| {
-                        vec![
-                            Measurement::new(
-                                device_id,
-                                metric_from_dp(&code),
-                                scaled_real(dp, v),
-                                SourceKind::Cloud,
-                            )
-                            .with_source_metric(&code),
-                        ]
-                    })
-            });
+        let readback = self.status_raw(device_id).await.ok().and_then(|items| {
+            items
+                .iter()
+                .find(|item| item.get("code").and_then(Value::as_str) == Some(code.as_str()))
+                .and_then(|item| item.get("value"))
+                .and_then(|v| v.as_f64().or_else(|| v.as_bool().map(|b| b as i64 as f64)))
+                .map(|v| {
+                    vec![
+                        Measurement::new(
+                            device_id,
+                            metric_from_dp(&code),
+                            scaled_real(dp, v),
+                            SourceKind::Cloud,
+                        )
+                        .with_source_metric(&code),
+                    ]
+                })
+        });
         Ok(CommandResult {
             outcome: CommandOutcome::Executed,
             message: format!("Tuya cloud accepted {code}={value} on {device_id}"),
@@ -1070,7 +1066,10 @@ impl DeviceConnector for TuyaCloudConnector {
         codes.sort();
         for code in codes {
             let dp = &specs[code];
-            let raw = current.get(code).cloned().unwrap_or(serde_json::Value::Null);
+            let raw = current
+                .get(code)
+                .cloned()
+                .unwrap_or(serde_json::Value::Null);
             let value = match &raw {
                 serde_json::Value::Number(number) => {
                     json!(scaled_real(dp, number.as_f64().unwrap_or(0.0)))
@@ -1118,14 +1117,8 @@ impl DeviceConnector for TuyaCloudConnector {
                     .get("code")
                     .and_then(Value::as_str)
                     .unwrap_or("add_ele");
-                if code.is_empty()
-                    || !code
-                        .chars()
-                        .all(|c| c.is_ascii_alphanumeric() || c == '_')
-                {
-                    return Err(ConnectorError::Config(format!(
-                        "invalid DP code '{code}'"
-                    )));
+                if code.is_empty() || !code.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
+                    return Err(ConnectorError::Config(format!("invalid DP code '{code}'")));
                 }
                 let statistic_type = params
                     .get("statistic_type")
@@ -1167,9 +1160,7 @@ mod tests {
 
     #[test]
     fn signature_is_deterministic() {
-        let connector = TuyaCloudConnector::new(
-            "t", "T", "key123", "secret", "", "eu", "", "",
-        );
+        let connector = TuyaCloudConnector::new("t", "T", "key123", "secret", "", "eu", "", "");
         let a = connector.sign(None, 1700000000000, "GET", "v1.0/token?grant_type=1", "");
         let b = connector.sign(None, 1700000000000, "GET", "v1.0/token?grant_type=1", "");
         assert_eq!(a, b);
@@ -1195,9 +1186,7 @@ mod tests {
             Some("https://openapi.tuyaus.com")
         );
         assert_eq!(region_base_from_key("not-a-key"), None);
-        let connector = TuyaCloudConnector::new(
-            "t", "T", "", "", "", "eu", "", "sk-EUabc123",
-        );
+        let connector = TuyaCloudConnector::new("t", "T", "", "", "", "eu", "", "sk-EUabc123");
         assert!(connector.bearer_mode());
         assert_eq!(connector.base_url, "https://openapi.tuyaeu.com");
     }
@@ -1216,7 +1205,6 @@ mod tests {
         assert!(items.iter().any(|i| i["code"] == "switch_1"));
     }
 }
-
 
 #[cfg(test)]
 mod spec_tests {
@@ -1299,5 +1287,4 @@ mod spec_tests {
         assert_eq!(current.metric.as_deref(), Some("current"));
         assert_eq!(current.unit.as_deref(), Some("A"));
     }
-
 }

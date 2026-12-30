@@ -19,11 +19,8 @@ impl MqttPublisher {
     /// Connect and spawn the event loop. The returned handle lives for the
     /// lifetime of the process; dropping it stops the loop.
     pub fn connect(config: &MqttConfig) -> Result<(Self, tokio::task::JoinHandle<()>)> {
-        let mut options = MqttOptions::new(
-            config.client_id.clone(),
-            config.host.clone(),
-            config.port,
-        );
+        let mut options =
+            MqttOptions::new(config.client_id.clone(), config.host.clone(), config.port);
         options.set_keep_alive(Duration::from_secs(30));
         if !config.username.is_empty() {
             options.set_credentials(config.username.clone(), config.password.clone());

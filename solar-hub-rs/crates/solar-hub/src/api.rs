@@ -79,9 +79,18 @@ pub fn router(runtime: AppState) -> Router {
         .route("/api/v1/devices/{id}/command", post(command))
         .route("/api/v1/devices/{id}/query", post(device_query))
         .route("/api/v1/devices/{id}/settings", get(device_settings))
-        .route("/api/v1/devices/{id}/role", axum::routing::put(set_device_role))
-        .route("/api/v1/devices/{id}/room", axum::routing::put(set_device_room))
-        .route("/api/v1/devices/{id}/icon", axum::routing::put(set_device_icon))
+        .route(
+            "/api/v1/devices/{id}/role",
+            axum::routing::put(set_device_role),
+        )
+        .route(
+            "/api/v1/devices/{id}/room",
+            axum::routing::put(set_device_room),
+        )
+        .route(
+            "/api/v1/devices/{id}/icon",
+            axum::routing::put(set_device_icon),
+        )
         .route("/api/v1/energy/overview", get(overview))
         .route("/api/v1/energy/history", get(history))
         .route("/api/v1/energy/report", get(energy_report))
@@ -111,7 +120,10 @@ pub fn router(runtime: AppState) -> Router {
         .route("/api/v1/pv/system", get(pv_system))
         .route("/api/v1/pv/pvgis/refresh", post(pvgis_refresh))
         .route("/api/v1/ai/knowledge", get(ai_knowledge))
-        .route("/api/v1/config/credentials", axum::routing::put(config_credentials))
+        .route(
+            "/api/v1/config/credentials",
+            axum::routing::put(config_credentials),
+        )
         .route("/api/v1/ai/ask", post(ai_ask))
         .route("/api/v1/ai/chat", post(ai_chat))
         .route("/api/v1/ai/skills", get(ai_skills))
@@ -135,7 +147,10 @@ async fn security_headers(request: Request, next: Next) -> Response {
         ("x-content-type-options", "nosniff"),
         ("x-frame-options", "DENY"),
         ("referrer-policy", "no-referrer"),
-        ("permissions-policy", "camera=(), microphone=(), geolocation=()"),
+        (
+            "permissions-policy",
+            "camera=(), microphone=(), geolocation=()",
+        ),
         (
             "content-security-policy",
             "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws: wss:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
@@ -233,7 +248,10 @@ async fn apple_touch_icon() -> impl IntoResponse {
 async fn web_manifest() -> impl IntoResponse {
     (
         [
-            (header::CONTENT_TYPE, "application/manifest+json; charset=utf-8"),
+            (
+                header::CONTENT_TYPE,
+                "application/manifest+json; charset=utf-8",
+            ),
             (header::CACHE_CONTROL, "public, max-age=3600"),
         ],
         include_str!("web/manifest.webmanifest"),
@@ -550,21 +568,21 @@ async fn energy_report(
     for metric in &requested {
         let points = runtime
             .store
-            .history(
-                query.device_id.as_deref(),
-                metric,
-                Some(from),
-                None,
-                50_000,
-            )
+            .history(query.device_id.as_deref(), metric, Some(from), None, 50_000)
             .map_err(|e| ApiError::internal(e.to_string()))?;
         let latest = points.last().map(|p| p.value);
-        let min = points.iter().map(|p| p.value).fold(None, |acc: Option<f64>, v| {
-            Some(acc.map_or(v, |a| a.min(v)))
-        });
-        let max = points.iter().map(|p| p.value).fold(None, |acc: Option<f64>, v| {
-            Some(acc.map_or(v, |a| a.max(v)))
-        });
+        let min = points
+            .iter()
+            .map(|p| p.value)
+            .fold(None, |acc: Option<f64>, v| {
+                Some(acc.map_or(v, |a| a.min(v)))
+            });
+        let max = points
+            .iter()
+            .map(|p| p.value)
+            .fold(None, |acc: Option<f64>, v| {
+                Some(acc.map_or(v, |a| a.max(v)))
+            });
         let avg = if points.is_empty() {
             None
         } else {
@@ -622,8 +640,9 @@ async fn export_xlsx(
         ),
         (
             header::CONTENT_DISPOSITION,
-            HeaderValue::from_str(&format!("attachment; filename=\"{filename}\""))
-                .unwrap_or_else(|_| HeaderValue::from_static("attachment; filename=solarhub-energy.xlsx")),
+            HeaderValue::from_str(&format!("attachment; filename=\"{filename}\"")).unwrap_or_else(
+                |_| HeaderValue::from_static("attachment; filename=solarhub-energy.xlsx"),
+            ),
         ),
     ];
     Ok((headers, bytes).into_response())
@@ -639,11 +658,15 @@ async fn ai_analysis(
     let overview = runtime.overview().await;
     let analysis = analysis::build_analysis(&runtime.store, &config, &devices, &overview, hours)
         .map_err(ApiError::internal)?;
-    let mut value = serde_json::to_value(&analysis).map_err(|e| ApiError::internal(e.to_string()))?;
+    let mut value =
+        serde_json::to_value(&analysis).map_err(|e| ApiError::internal(e.to_string()))?;
     let cached = runtime.store.list_cached_settings().unwrap_or_default();
     if let Some(obj) = value.as_object_mut() {
         obj.insert("settings_snapshot".into(), json!(cached));
-        obj.insert("analysis_text".into(), json!(analysis::analysis_summary(&analysis)));
+        obj.insert(
+            "analysis_text".into(),
+            json!(analysis::analysis_summary(&analysis)),
+        );
         obj.insert("rules".into(), json!(runtime.rules_snapshot().await));
     }
     Ok(Json(value))
@@ -822,7 +845,9 @@ async fn device_query(
         .query(&id, &body.action, body.params)
         .await
         .map_err(|e| ApiError::bad_request(e.to_string()))?;
-    Ok(Json(json!({"device_id": id, "action": body.action, "result": result})))
+    Ok(Json(
+        json!({"device_id": id, "action": body.action, "result": result}),
+    ))
 }
 
 #[derive(Debug, Deserialize)]
@@ -903,9 +928,7 @@ fn default_tuya_seconds() -> u64 {
     5
 }
 
-async fn tuya_discover(
-    Query(query): Query<TuyaQuery>,
-) -> Result<Json<Value>, ApiError> {
+async fn tuya_discover(Query(query): Query<TuyaQuery>) -> Result<Json<Value>, ApiError> {
     let found = solar_connectors::tuya::discover_tuya(std::time::Duration::from_secs(
         query.seconds.clamp(1, 30),
     ))
@@ -962,7 +985,9 @@ fn same_origin(headers: &axum::http::HeaderMap) -> bool {
 
 async fn update_apply(headers: axum::http::HeaderMap) -> Result<Json<Value>, ApiError> {
     if !same_origin(&headers) {
-        return Err(ApiError::bad_request("updates can be started only from the hub's own page"));
+        return Err(ApiError::bad_request(
+            "updates can be started only from the hub's own page",
+        ));
     }
     crate::update::start().map_err(|error| ApiError::bad_request(format!("{error:#}")))?;
     Ok(Json(json!({
@@ -1020,7 +1045,10 @@ async fn config_safety(
 }
 
 fn settings_snapshot_summary(id: &str, snapshot: &Value) -> String {
-    let kind = snapshot.get("kind").and_then(Value::as_str).unwrap_or("unknown");
+    let kind = snapshot
+        .get("kind")
+        .and_then(Value::as_str)
+        .unwrap_or("unknown");
     let mut parts: Vec<String> = Vec::new();
     if let Some(settings) = snapshot.get("settings").and_then(Value::as_object) {
         for (key, entry) in settings {
@@ -1106,7 +1134,9 @@ async fn ai_knowledge(Query(query): Query<KnowledgeQuery>) -> Json<Value> {
         Some(q) => knowledge::find(q, 6),
         None => knowledge::topics(),
     };
-    Json(json!({"topics": topics, "all_topic_ids": knowledge::topics().iter().map(|t| t.id).collect::<Vec<_>>()}))
+    Json(
+        json!({"topics": topics, "all_topic_ids": knowledge::topics().iter().map(|t| t.id).collect::<Vec<_>>()}),
+    )
 }
 
 async fn config_credentials(
@@ -1240,7 +1270,12 @@ async fn openai_chat(
             "ai_disabled",
         ));
     }
-    if let Some(requested) = body.model.as_deref().map(str::trim).filter(|m| !m.is_empty()) {
+    if let Some(requested) = body
+        .model
+        .as_deref()
+        .map(str::trim)
+        .filter(|m| !m.is_empty())
+    {
         let configured = config.ai.model.trim();
         if requested != configured && requested != "solar-energy-advisor" {
             return Err(openai_error(
@@ -1268,7 +1303,8 @@ async fn openai_chat(
     let overview = runtime.overview().await;
     let devices = runtime.devices_snapshot().await;
     let mut context = AiClient::build_context(&overview, &devices, true);
-    if let Ok(analysis) = analysis::build_analysis(&runtime.store, &config, &devices, &overview, 24) {
+    if let Ok(analysis) = analysis::build_analysis(&runtime.store, &config, &devices, &overview, 24)
+    {
         context.push('\n');
         context.push_str(&analysis::analysis_summary(&analysis));
     }
@@ -1281,13 +1317,10 @@ async fn openai_chat(
         }
     }
     let client = AiClient::new(config.ai.clone());
-    let answer = client.ask(&context, &question).await.map_err(|e| {
-        openai_error(
-            StatusCode::BAD_GATEWAY,
-            e.to_string(),
-            "upstream_error",
-        )
-    })?;
+    let answer = client
+        .ask(&context, &question)
+        .await
+        .map_err(|e| openai_error(StatusCode::BAD_GATEWAY, e.to_string(), "upstream_error"))?;
     runtime.emit(
         "ai_ask",
         format!(
@@ -1364,7 +1397,11 @@ async fn ai_ask(
         .map_err(|e| ApiError::bad_request(e.to_string()))?;
     runtime.emit(
         "ai_ask",
-        format!("AI advisor answered ({} chars, model {})", answer.len(), config.ai.model),
+        format!(
+            "AI advisor answered ({} chars, model {})",
+            answer.len(),
+            config.ai.model
+        ),
         Some(json!({"model": config.ai.model})),
     );
     Ok(Json(json!({
@@ -1437,7 +1474,11 @@ async fn ai_chat(
     Json(body): Json<AiChatBody>,
 ) -> Result<Json<Value>, ApiError> {
     let config = runtime.config_snapshot().await;
-    let mode = if body.mode.as_deref() == Some("agent") { "agent" } else { "chat" };
+    let mode = if body.mode.as_deref() == Some("agent") {
+        "agent"
+    } else {
+        "chat"
+    };
     if mode == "chat" && !config.ai.enabled {
         return Err(ApiError::bad_request(
             "AI advisor is disabled: set [ai] enabled = true in config.toml (or run `solarhub setup`)",
@@ -1453,7 +1494,10 @@ async fn ai_chat(
             .last()
             .is_some_and(|m| m.role == "user" && m.content.trim() == extra.trim());
         if !duplicate {
-            messages.push(AiChatMessage { role: "user".into(), content: extra });
+            messages.push(AiChatMessage {
+                role: "user".into(),
+                content: extra,
+            });
         }
     }
     let Some(last_user) = messages
@@ -1473,21 +1517,30 @@ async fn ai_chat(
     let mut needs_confirmation = false;
     let optimize_requested = agent::wants_optimization(&last_user);
     let lowered = agent::normalize(&last_user);
-    let analysis_hours = if lowered.contains("7d") || lowered.contains("tyzden") || lowered.contains("week") {
-        168
-    } else if lowered.contains("30d") || lowered.contains("mesiac") || lowered.contains("month") {
-        720
-    } else if optimize_requested {
-        72
-    } else {
-        24
-    };
-    let analysis = analysis::build_analysis(&runtime.store, &config, &devices, &overview, analysis_hours).ok();
+    let analysis_hours =
+        if lowered.contains("7d") || lowered.contains("tyzden") || lowered.contains("week") {
+            168
+        } else if lowered.contains("30d") || lowered.contains("mesiac") || lowered.contains("month")
+        {
+            720
+        } else if optimize_requested {
+            72
+        } else {
+            24
+        };
+    let analysis =
+        analysis::build_analysis(&runtime.store, &config, &devices, &overview, analysis_hours).ok();
 
     if mode == "agent" {
         for intent in agent::plan(&last_user, &devices, &rules) {
             match intent {
-                agent::Intent::Ui { action, device_id, device_name, value, reason } => {
+                agent::Intent::Ui {
+                    action,
+                    device_id,
+                    device_name,
+                    value,
+                    reason,
+                } => {
                     actions.push(json!({
                         "type": "ui",
                         "action": action,
@@ -1498,7 +1551,13 @@ async fn ai_chat(
                         "status": "ready",
                     }));
                 }
-                agent::Intent::Command { device_id, device_name, command, value, reason } => {
+                agent::Intent::Command {
+                    device_id,
+                    device_name,
+                    command,
+                    value,
+                    reason,
+                } => {
                     if !body.confirm {
                         needs_confirmation = true;
                         actions.push(json!({
@@ -1571,7 +1630,10 @@ async fn ai_chat(
                     let rule_id = rule.id.clone();
                     match runtime.save_rule(rule.clone()).await {
                         Ok(_) => {
-                            results.push(format!("rule '{rule_id}' saved ({}): {}", reason, rule.when));
+                            results.push(format!(
+                                "rule '{rule_id}' saved ({}): {}",
+                                reason, rule.when
+                            ));
                             actions.push(json!({
                                 "type": "rule",
                                 "rule": rule,
@@ -1663,10 +1725,12 @@ async fn ai_chat(
     }
     context.push_str(&pv::context(&runtime).await);
     context.push_str(&knowledge::context(&last_user));
-    context.push_str("\nCached device settings / Tuya DP snapshots (last read via settings API):\n");
+    context
+        .push_str("\nCached device settings / Tuya DP snapshots (last read via settings API):\n");
     let cached_settings = runtime.store.list_cached_settings().unwrap_or_default();
     if cached_settings.is_empty() {
-        context.push_str("- none cached yet (open device settings once to cache Deye/TOU/Tuya DPs)\n");
+        context
+            .push_str("- none cached yet (open device settings once to cache Deye/TOU/Tuya DPs)\n");
     } else {
         let mut ids: Vec<&String> = cached_settings.keys().collect();
         ids.sort();
@@ -1693,7 +1757,8 @@ async fn ai_chat(
         }
     }
     if needs_confirmation {
-        context.push_str("\nThe planned actions below are waiting for explicit user confirmation.\n");
+        context
+            .push_str("\nThe planned actions below are waiting for explicit user confirmation.\n");
     }
     context.push_str("\nRecent hub logs (newest first):\n");
     let recent_logs = crate::logs::snapshot(30, None, None);
@@ -1767,7 +1832,9 @@ async fn ai_chat(
         .map(|a| {
             format!(
                 "{}: {}{}",
-                a.get("title").and_then(Value::as_str).unwrap_or("Recommendation"),
+                a.get("title")
+                    .and_then(Value::as_str)
+                    .unwrap_or("Recommendation"),
                 a.get("detail").and_then(Value::as_str).unwrap_or(""),
                 a.get("window")
                     .and_then(Value::as_str)
@@ -1778,16 +1845,30 @@ async fn ai_chat(
         .collect();
     let answer = if !config.ai.enabled {
         if !results.is_empty() {
-            format!("AI advisor is disabled; executed actions:\n- {}", results.join("\n- "))
+            format!(
+                "AI advisor is disabled; executed actions:\n- {}",
+                results.join("\n- ")
+            )
         } else if !schedule_lines.is_empty() {
             format!(
                 "AI advisor is disabled. Deterministic optimization plan{}:\n- {}",
-                if needs_confirmation { " (rules waiting for confirmation)" } else { "" },
+                if needs_confirmation {
+                    " (rules waiting for confirmation)"
+                } else {
+                    ""
+                },
                 schedule_lines.join("\n- ")
             )
-        } else if actions.iter().any(|a| a.get("status").and_then(Value::as_str) == Some("proposed")) {
-            "AI advisor is disabled. Planned actions are waiting for confirmation (Confirm & run).".to_string()
-        } else if actions.iter().any(|a| a.get("type").and_then(Value::as_str) == Some("ui")) {
+        } else if actions
+            .iter()
+            .any(|a| a.get("status").and_then(Value::as_str) == Some("proposed"))
+        {
+            "AI advisor is disabled. Planned actions are waiting for confirmation (Confirm & run)."
+                .to_string()
+        } else if actions
+            .iter()
+            .any(|a| a.get("type").and_then(Value::as_str) == Some("ui"))
+        {
             "AI advisor is disabled; UI actions were applied.".to_string()
         } else {
             return Err(ApiError::bad_request(
@@ -1868,10 +1949,7 @@ async fn mcp_http(
     }
 }
 
-async fn ws_telemetry(
-    State(runtime): State<AppState>,
-    ws: WebSocketUpgrade,
-) -> Response {
+async fn ws_telemetry(State(runtime): State<AppState>, ws: WebSocketUpgrade) -> Response {
     ws.on_upgrade(move |socket| handle_socket(socket, runtime))
 }
 
@@ -1912,7 +1990,6 @@ async fn handle_socket(mut socket: WebSocket, runtime: AppState) {
         }
     }
 }
-
 
 #[cfg(test)]
 mod tests {

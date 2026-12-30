@@ -218,9 +218,7 @@ impl RegisterMap {
         let mut blocks: Vec<(u16, u16)> = Vec::new();
         for address in addresses {
             match blocks.last_mut() {
-                Some((start, count))
-                    if address == *start + *count && *count < 40 =>
-                {
+                Some((start, count)) if address == *start + *count && *count < 40 => {
                     *count += 1;
                 }
                 _ => blocks.push((address, 1)),
@@ -281,8 +279,22 @@ fn three_phase_lv_registers() -> Vec<RegisterDef> {
         // --- Inverter identity / state ---
         RegisterDef::read(0x0002, "protocol_version", InverterFirmware, 1.0, false, 1),
         RegisterDef::read(0x01F4, "device_state", InverterStatus, 1.0, false, 1),
-        RegisterDef::read(0x008E, "inverter_work_mode", InverterWorkMode, 1.0, false, 1),
-        RegisterDef::read(0x008D, "inverter_energy_pattern", InverterEnergyPattern, 1.0, false, 1),
+        RegisterDef::read(
+            0x008E,
+            "inverter_work_mode",
+            InverterWorkMode,
+            1.0,
+            false,
+            1,
+        ),
+        RegisterDef::read(
+            0x008D,
+            "inverter_energy_pattern",
+            InverterEnergyPattern,
+            1.0,
+            false,
+            1,
+        ),
         RegisterDef::read(0x0091, "solar_sell", SolarSell, 1.0, false, 1),
         RegisterDef::temperature(0x021D, "inverter_temperature", InverterTemperature),
         // --- PV / solar (verified live: 0x02A4 = 345.2 V, 0x02A0 = 59 W) ---
@@ -315,22 +327,100 @@ fn three_phase_lv_registers() -> Vec<RegisterDef> {
         RegisterDef::read(0x028C, "load_l3_power", LoadL3Power, 1.0, true, 1),
         RegisterDef::read(0x028D, "load_power", LoadPower, 1.0, true, 1),
         // --- Energy counters (low word first, 0.1 kWh) ---
-        RegisterDef::read_u32_low_first(0x0216, "energy_production_total", EnergyProductionTotal, 0.1),
-        RegisterDef::read(0x0211, "energy_production_today", EnergyProductionToday, 0.1, false, 1),
-        RegisterDef::read(0x020E, "energy_consumption_today", EnergyConsumptionToday, 0.1, false, 1),
-        RegisterDef::read_u32_low_first(0x020F, "energy_consumption_total", EnergyConsumptionTotal, 0.1),
-        RegisterDef::read(0x0208, "energy_grid_import_today", EnergyGridImportToday, 0.1, false, 1),
-        RegisterDef::read(0x0209, "energy_grid_export_today", EnergyGridExportToday, 0.1, false, 1),
-        RegisterDef::read(0x0202, "energy_battery_charge_today", EnergyBatteryChargeToday, 0.1, false, 1),
-        RegisterDef::read(0x0203, "energy_battery_discharge_today", EnergyBatteryDischargeToday, 0.1, false, 1),
+        RegisterDef::read_u32_low_first(
+            0x0216,
+            "energy_production_total",
+            EnergyProductionTotal,
+            0.1,
+        ),
+        RegisterDef::read(
+            0x0211,
+            "energy_production_today",
+            EnergyProductionToday,
+            0.1,
+            false,
+            1,
+        ),
+        RegisterDef::read(
+            0x020E,
+            "energy_consumption_today",
+            EnergyConsumptionToday,
+            0.1,
+            false,
+            1,
+        ),
+        RegisterDef::read_u32_low_first(
+            0x020F,
+            "energy_consumption_total",
+            EnergyConsumptionTotal,
+            0.1,
+        ),
+        RegisterDef::read(
+            0x0208,
+            "energy_grid_import_today",
+            EnergyGridImportToday,
+            0.1,
+            false,
+            1,
+        ),
+        RegisterDef::read(
+            0x0209,
+            "energy_grid_export_today",
+            EnergyGridExportToday,
+            0.1,
+            false,
+            1,
+        ),
+        RegisterDef::read(
+            0x0202,
+            "energy_battery_charge_today",
+            EnergyBatteryChargeToday,
+            0.1,
+            false,
+            1,
+        ),
+        RegisterDef::read(
+            0x0203,
+            "energy_battery_discharge_today",
+            EnergyBatteryDischargeToday,
+            0.1,
+            false,
+            1,
+        ),
         // --- Readable settings reported as telemetry (same addresses as the
         // writable registers below; live on 2026-12-21: 210 A, 210 A) ---
-        RegisterDef::read(0x006C, "battery_max_charge_current_reading", BatteryMaxChargeCurrent, 1.0, false, 1),
-        RegisterDef::read(0x006D, "battery_max_discharge_current_reading", BatteryMaxDischargeCurrent, 1.0, false, 1),
+        RegisterDef::read(
+            0x006C,
+            "battery_max_charge_current_reading",
+            BatteryMaxChargeCurrent,
+            1.0,
+            false,
+            1,
+        ),
+        RegisterDef::read(
+            0x006D,
+            "battery_max_discharge_current_reading",
+            BatteryMaxDischargeCurrent,
+            1.0,
+            false,
+            1,
+        ),
         // --- Writable settings (allowlist only, verified addresses; live
         // values: max charge/discharge current 210 A, work mode 2) ---
-        RegisterDef::write(0x006C, "battery_max_charge_current", BatteryCurrent, 0.0, 350.0),
-        RegisterDef::write(0x006D, "battery_max_discharge_current", BatteryCurrent, 0.0, 350.0),
+        RegisterDef::write(
+            0x006C,
+            "battery_max_charge_current",
+            BatteryCurrent,
+            0.0,
+            350.0,
+        ),
+        RegisterDef::write(
+            0x006D,
+            "battery_max_discharge_current",
+            BatteryCurrent,
+            0.0,
+            350.0,
+        ),
         RegisterDef::write(0x008E, "work_mode", InverterWorkMode, 0.0, 2.0),
     ]
 }
@@ -366,26 +456,18 @@ pub fn metric_from_alias(key: &str) -> Option<CanonicalMetric> {
         "gridvoltagel2" => GridL2Voltage,
         "gridvoltagel3" => GridL3Voltage,
         "gridfrequency" => GridFrequency,
-        "loadpower" | "totalloadpower" | "consumptionpower" | "totalconsumptionpower" => {
-            LoadPower
-        }
+        "loadpower" | "totalloadpower" | "consumptionpower" | "totalconsumptionpower" => LoadPower,
         "loadpowerl1" => LoadL1Power,
         "loadpowerl2" => LoadL2Power,
         "loadpowerl3" => LoadL3Power,
         "upspower" | "upsloadpower" => UpsPower,
         "invertertemperature" | "dctemperature" | "actemperature" => InverterTemperature,
         "workmode" => InverterWorkMode,
-        "todayproduction" | "todaygeneration" | "dailyactiveproduction" => {
-            EnergyProductionToday
-        }
-        "totalproduction" | "totalgeneration" | "totalactiveproduction" => {
-            EnergyProductionTotal
-        }
+        "todayproduction" | "todaygeneration" | "dailyactiveproduction" => EnergyProductionToday,
+        "totalproduction" | "totalgeneration" | "totalactiveproduction" => EnergyProductionTotal,
         "todayconsumption" | "dailyconsumption" => EnergyConsumptionToday,
         "totalconsumption" => EnergyConsumptionTotal,
-        "todaygridimport" | "dailyenergypurchased" | "dailygridimport" => {
-            EnergyGridImportToday
-        }
+        "todaygridimport" | "dailyenergypurchased" | "dailygridimport" => EnergyGridImportToday,
         "todaygridexport" | "dailygridfeedin" | "dailygridexport" => EnergyGridExportToday,
         "dailychargingenergy" | "dailybatterycharge" => EnergyBatteryChargeToday,
         "dailydischargingenergy" | "dailybatterydischarge" => EnergyBatteryDischargeToday,
@@ -450,7 +532,11 @@ mod tests {
             .find(|m| m.metric == CanonicalMetric::PvPower)
             .unwrap();
         assert_eq!(pv_total.value, 59.0);
-        assert!(!decoded.iter().any(|m| m.source_metric.as_deref() == Some("battery_max_charge_current")));
+        assert!(
+            !decoded
+                .iter()
+                .any(|m| m.source_metric.as_deref() == Some("battery_max_charge_current"))
+        );
     }
 
     #[test]
@@ -468,7 +554,10 @@ mod tests {
 
     #[test]
     fn alias_mapping() {
-        assert_eq!(metric_from_alias("PV1Power"), Some(CanonicalMetric::Pv1Power));
+        assert_eq!(
+            metric_from_alias("PV1Power"),
+            Some(CanonicalMetric::Pv1Power)
+        );
         assert_eq!(
             metric_from_alias("batterySOC"),
             Some(CanonicalMetric::BatterySoc)

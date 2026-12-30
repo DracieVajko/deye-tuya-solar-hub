@@ -12,12 +12,12 @@
 
 use crate::tuya::metric_from_dp;
 use crate::{ConnectorError, DeviceConnector, Result};
-use aes::cipher::{BlockDecrypt, BlockEncrypt, KeyInit, generic_array::GenericArray};
 use aes::Aes128;
+use aes::cipher::{BlockDecrypt, BlockEncrypt, KeyInit, generic_array::GenericArray};
 use async_trait::async_trait;
 use hmac::{Hmac, Mac};
 use rand::RngCore;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use sha2::Sha256;
 use solar_core::metric::CanonicalMetric;
 use solar_core::model::{
@@ -203,8 +203,7 @@ impl TuyaLocalConnector {
         let address = format!("{}:{}", self.host, self.port);
         let stream = tokio::time::timeout(self.timeout, TcpStream::connect(&address))
             .await
-            .map_err(|_| ConnectorError::Timeout(format!("connect {address}")))??
-        ;
+            .map_err(|_| ConnectorError::Timeout(format!("connect {address}")))??;
         stream.set_nodelay(true).ok();
         Ok(stream)
     }
@@ -290,9 +289,7 @@ impl TuyaLocalConnector {
                 data.extend_from_slice(payload);
                 let expected = hmac_sha256(key, &data);
                 if expected.as_slice() != received {
-                    return Err(ConnectorError::Protocol(
-                        "Tuya 3.4 HMAC mismatch".into(),
-                    ));
+                    return Err(ConnectorError::Protocol("Tuya 3.4 HMAC mismatch".into()));
                 }
                 Ok(aes_ecb_decrypt(key, payload))
             }
@@ -308,9 +305,7 @@ impl TuyaLocalConnector {
                     rest[rest.len() - 5],
                 ]);
                 if expected != received {
-                    return Err(ConnectorError::Protocol(
-                        "Tuya 3.3 CRC mismatch".into(),
-                    ));
+                    return Err(ConnectorError::Protocol("Tuya 3.3 CRC mismatch".into()));
                 }
                 Ok(aes_ecb_decrypt(key, payload))
             }
@@ -412,9 +407,8 @@ impl TuyaLocalConnector {
         if plain.is_empty() {
             return Ok(Value::Null);
         }
-        let value: Value = serde_json::from_slice(plain).map_err(|e| {
-            ConnectorError::Protocol(format!("Tuya payload is not JSON: {e}"))
-        })?;
+        let value: Value = serde_json::from_slice(plain)
+            .map_err(|e| ConnectorError::Protocol(format!("Tuya payload is not JSON: {e}")))?;
         Ok(value)
     }
 }
@@ -473,23 +467,18 @@ impl DeviceConnector for TuyaLocalConnector {
     }
 
     async fn command(&self, command: &Command) -> Result<CommandResult> {
-        let dps: serde_json::Map<String, Value> = if let Some(map) =
-            command.params.get("dps").and_then(Value::as_object)
-        {
-            map.clone()
-        } else {
-            let dp = command.params.get("dp").and_then(Value::as_u64);
-            let value = command
-                .params
-                .get("value")
-                .cloned()
-                .ok_or_else(|| {
+        let dps: serde_json::Map<String, Value> =
+            if let Some(map) = command.params.get("dps").and_then(Value::as_object) {
+                map.clone()
+            } else {
+                let dp = command.params.get("dp").and_then(Value::as_u64);
+                let value = command.params.get("value").cloned().ok_or_else(|| {
                     ConnectorError::Config("Tuya command needs params.value".into())
                 })?;
-            let mut map = serde_json::Map::new();
-            map.insert(dp.unwrap_or(1).to_string(), value);
-            map
-        };
+                let mut map = serde_json::Map::new();
+                map.insert(dp.unwrap_or(1).to_string(), value);
+                map
+            };
         if dps.is_empty() {
             return Err(ConnectorError::Config("Tuya command has no DPs".into()));
         }
@@ -698,7 +687,8 @@ mod tests {
 
     #[test]
     fn parses_plaintext_broadcast() {
-        let text = r#"{"ip":"192.168.1.21","gwId":"bf123","active":2,"version":"3.3","productKey":"key"}"#;
+        let text =
+            r#"{"ip":"192.168.1.21","gwId":"bf123","active":2,"version":"3.3","productKey":"key"}"#;
         let device = parse_discovery_json(text, false).unwrap();
         assert_eq!(device.device_id, "bf123");
         assert_eq!(device.ip, "192.168.1.21");

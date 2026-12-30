@@ -121,7 +121,11 @@ impl SettingDef {
         let raw_field: i64 = match self.kind {
             SettingKind::Bool => match value {
                 Value::Bool(b) => {
-                    if *b { 1 } else { 0 }
+                    if *b {
+                        1
+                    } else {
+                        0
+                    }
                 }
                 Value::Number(n) if n.as_i64() == Some(0) || n.as_i64() == Some(1) => {
                     n.as_i64().unwrap()
@@ -145,9 +149,7 @@ impl SettingDef {
                     let normalized = text.to_ascii_lowercase().replace([' ', '-'], "_");
                     self.choices
                         .iter()
-                        .find(|(label, _)| {
-                            label.eq_ignore_ascii_case(&normalized)
-                        })
+                        .find(|(label, _)| label.eq_ignore_ascii_case(&normalized))
                         .map(|(_, value)| *value)
                         .ok_or_else(|| {
                             format!(
@@ -162,8 +164,7 @@ impl SettingDef {
                     if !self.choices.is_empty() && !self.choices.iter().any(|(_, v)| *v == raw) {
                         return Err(format!(
                             "raw enum value {raw} is not valid for '{}'; allowed: {:?}",
-                            self.key,
-                            self.choices
+                            self.key, self.choices
                         ));
                     }
                     raw
@@ -301,7 +302,15 @@ fn number(
     description: &str,
     source: &'static str,
 ) -> SettingDef {
-    let mut def = base(key, label, group, address, SettingKind::Number, unit, source);
+    let mut def = base(
+        key,
+        label,
+        group,
+        address,
+        SettingKind::Number,
+        unit,
+        source,
+    );
     def.scale = scale;
     def.min = Some(min);
     def.max = Some(max);
@@ -317,7 +326,15 @@ fn boolean(
     description: &str,
     source: &'static str,
 ) -> SettingDef {
-    let mut def = base(key, label, group, address, SettingKind::Bool, "bool", source);
+    let mut def = base(
+        key,
+        label,
+        group,
+        address,
+        SettingKind::Bool,
+        "bool",
+        source,
+    );
     def.description = description.into();
     def
 }
@@ -331,7 +348,15 @@ fn enumeration(
     description: &str,
     source: &'static str,
 ) -> SettingDef {
-    let mut def = base(key, label, group, address, SettingKind::Enum, "enum", source);
+    let mut def = base(
+        key,
+        label,
+        group,
+        address,
+        SettingKind::Enum,
+        "enum",
+        source,
+    );
     def.choices = choices;
     def.min = Some(0.0);
     def.max = Some((def.choices.len().saturating_sub(1)) as f64);
@@ -585,7 +610,8 @@ pub fn three_phase_lv_settings() -> Vec<SettingDef> {
         "bool",
         "sunsynk three_phase_common / ha-solarman deye_p3",
     );
-    tou_enabled.description = "Master switch for the Time-of-Use schedule (bit 0 of register 0x0092).".into();
+    tou_enabled.description =
+        "Master switch for the Time-of-Use schedule (bit 0 of register 0x0092).".into();
     tou_enabled.bit_mask = Some(0x0001);
     out.push(tou_enabled);
 
@@ -605,18 +631,8 @@ pub fn three_phase_lv_settings() -> Vec<SettingDef> {
     tou_days.bit_shift = 1;
     out.push(tou_days);
 
-    let tou_charge_choices = vec![
-        ("disabled", 0),
-        ("grid", 1),
-        ("generator", 2),
-        ("both", 3),
-    ];
-    let tou_mode_choices = vec![
-        ("none", 0),
-        ("general", 1),
-        ("backup", 2),
-        ("charge", 3),
-    ];
+    let tou_charge_choices = vec![("disabled", 0), ("grid", 1), ("generator", 2), ("both", 3)];
+    let tou_mode_choices = vec![("none", 0), ("general", 1), ("backup", 2), ("charge", 3)];
 
     for index in 1..=6u16 {
         let time_addr = 0x0093 + index; // 0x0094..0x0099
@@ -743,12 +759,20 @@ pub fn tou_summary(defs: &[SettingDef], raw: &std::collections::HashMap<u16, u16
         }));
     }
     let mask = raw.get(&0x0092).copied().unwrap_or(0);
-    let days = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
-        .iter()
-        .enumerate()
-        .filter(|(bit, _)| mask & (1 << (bit + 1)) != 0)
-        .map(|(_, name)| *name)
-        .collect::<Vec<_>>();
+    let days = [
+        "monday",
+        "tuesday",
+        "wednesday",
+        "thursday",
+        "friday",
+        "saturday",
+        "sunday",
+    ]
+    .iter()
+    .enumerate()
+    .filter(|(bit, _)| mask & (1 << (bit + 1)) != 0)
+    .map(|(_, name)| *name)
+    .collect::<Vec<_>>();
     json!({
         "tou": {
             "enabled": mask & 0x0001 != 0,

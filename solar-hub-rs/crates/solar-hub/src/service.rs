@@ -156,7 +156,13 @@ mod windows {
     /// the next logon. Deleting the value restores the enabled default.
     fn clear_startup_disabled() {
         let _ = Command::new("reg")
-            .args(["delete", STARTUP_APPROVED_KEY, "/v", STARTUP_ENTRY_NAME, "/f"])
+            .args([
+                "delete",
+                STARTUP_APPROVED_KEY,
+                "/v",
+                STARTUP_ENTRY_NAME,
+                "/f",
+            ])
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .status();
@@ -393,7 +399,11 @@ mod windows {
             }
         };
         let running = if is_running() { "running" } else { "stopped" };
-        let tray = if is_tray_running() { "running" } else { "stopped" };
+        let tray = if is_tray_running() {
+            "running"
+        } else {
+            "stopped"
+        };
         println!("Solar Hub service (Windows tray / hidden background)");
         println!("  auto-start at logon: {auto}");
         println!("  hub process: {running}");
@@ -450,7 +460,9 @@ mod windows {
             ServiceAction::Enable => {
                 write_startup()?;
                 start_hub()?;
-                println!("Auto-start enabled (Windows Startup folder; Task Manager switch cleared).");
+                println!(
+                    "Auto-start enabled (Windows Startup folder; Task Manager switch cleared)."
+                );
             }
             ServiceAction::Disable => {
                 remove_startup_entries();
@@ -478,22 +490,31 @@ mod windows {
 
         #[test]
         fn startup_vbs_quotes_paths_with_spaces() {
-            let content = startup_vbs_content(Path::new(r"C:\Users\John Doe\AppData\Local\solarhub\solarhub-start.vbs"));
+            let content = startup_vbs_content(Path::new(
+                r"C:\Users\John Doe\AppData\Local\solarhub\solarhub-start.vbs",
+            ));
             assert!(content.contains(r#"sh.Run "wscript.exe ""C:\Users\John Doe\AppData\Local\solarhub\solarhub-start.vbs""", 0, False"#));
         }
 
         #[test]
         fn start_vbs_runs_tray_hidden() {
-            let content = start_vbs_content(Path::new(r"C:\Users\John Doe\AppData\Local\solarhub\solarhub-tray.ps1"));
+            let content = start_vbs_content(Path::new(
+                r"C:\Users\John Doe\AppData\Local\solarhub\solarhub-tray.ps1",
+            ));
             assert!(content.contains("-WindowStyle Hidden -File"));
-            assert!(content.contains(r#"-File ""C:\Users\John Doe\AppData\Local\solarhub\solarhub-tray.ps1""", 0"#));
+            assert!(content.contains(
+                r#"-File ""C:\Users\John Doe\AppData\Local\solarhub\solarhub-tray.ps1""", 0"#
+            ));
         }
 
         #[test]
         fn parse_reg_binary_reads_startup_approved_value() {
             let output = "HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\StartupFolder\r\n    SolarHub.vbs    REG_BINARY    03000000CAB59F9AF993DD01\r\n";
             let bytes = parse_reg_binary(output, "SolarHub.vbs").expect("bytes");
-            assert_eq!(bytes, vec![3, 0, 0, 0, 0xCA, 0xB5, 0x9F, 0x9A, 0xF9, 0x93, 0xDD, 0x01]);
+            assert_eq!(
+                bytes,
+                vec![3, 0, 0, 0, 0xCA, 0xB5, 0x9F, 0x9A, 0xF9, 0x93, 0xDD, 0x01]
+            );
             assert!(startup_approved_disabled(&bytes));
         }
 
@@ -513,7 +534,13 @@ mod windows {
 
         #[test]
         fn missing_reg_value_is_not_disabled() {
-            assert!(parse_reg_binary("ERROR: The system was unable to find the specified registry key or value.", "SolarHub.vbs").is_none());
+            assert!(
+                parse_reg_binary(
+                    "ERROR: The system was unable to find the specified registry key or value.",
+                    "SolarHub.vbs"
+                )
+                .is_none()
+            );
             assert!(!startup_approved_disabled(&[]));
         }
     }
@@ -681,7 +708,11 @@ mod macos {
             );
         }
         let status = Command::new("launchctl")
-            .args(["bootstrap", &format!("gui/{}", uid()), &plist.to_string_lossy()])
+            .args([
+                "bootstrap",
+                &format!("gui/{}", uid()),
+                &plist.to_string_lossy(),
+            ])
             .status()?;
         if !status.success() {
             anyhow::bail!("launchctl bootstrap failed");
@@ -715,7 +746,11 @@ mod macos {
             }
             ServiceAction::Start => {
                 let status = Command::new("launchctl")
-                    .args(["bootstrap", &format!("gui/{}", uid()), &plist.to_string_lossy()])
+                    .args([
+                        "bootstrap",
+                        &format!("gui/{}", uid()),
+                        &plist.to_string_lossy(),
+                    ])
                     .status()?;
                 if !status.success() {
                     anyhow::bail!("launchctl bootstrap failed");
@@ -734,7 +769,11 @@ mod macos {
                     .args(["bootout", &format!("gui/{}/{}", uid(), LABEL)])
                     .status();
                 let status = Command::new("launchctl")
-                    .args(["bootstrap", &format!("gui/{}", uid()), &plist.to_string_lossy()])
+                    .args([
+                        "bootstrap",
+                        &format!("gui/{}", uid()),
+                        &plist.to_string_lossy(),
+                    ])
                     .status()?;
                 if !status.success() {
                     anyhow::bail!("launchctl bootstrap failed");

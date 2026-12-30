@@ -241,7 +241,11 @@ pub fn spawn_refresher(runtime: std::sync::Arc<HubRuntime>) {
 ///
 /// The hourly averages come from the store, so an outage of the hub removes
 /// the day instead of making the panels look weak.
-fn full_days(points: &[HistoryPoint], energy: &EnergyConfig, today: NaiveDate) -> BTreeMap<NaiveDate, f64> {
+fn full_days(
+    points: &[HistoryPoint],
+    energy: &EnergyConfig,
+    today: NaiveDate,
+) -> BTreeMap<NaiveDate, f64> {
     let offset = Duration::minutes(energy.timezone_offset_minutes as i64);
     let mut days: BTreeMap<NaiveDate, (f64, BTreeSet<u32>)> = BTreeMap::new();
     for point in points.iter().filter(|p| p.value.is_finite()) {
@@ -328,7 +332,8 @@ pub async fn status(runtime: &HubRuntime) -> Value {
     let comparison = saved
         .as_ref()
         .and_then(|e| measured(&runtime.store, &config, e));
-    let month = (Utc::now() + Duration::minutes(config.energy.timezone_offset_minutes as i64)).month();
+    let month =
+        (Utc::now() + Duration::minutes(config.energy.timezone_offset_minutes as i64)).month();
     // The position stays in the settings; agents may run in a cloud.
     json!({
         "described": !pv.arrays.is_empty(),
@@ -364,7 +369,13 @@ fn measured(store: &Store, config: &Config, estimate: &Estimate) -> Option<Compa
 pub async fn context(runtime: &HubRuntime) -> String {
     let status = status(runtime).await;
     let mut out = String::from("\nPV system described by the owner (null = not filled in):\n");
-    for key in ["total_kwp", "optimizers", "shading", "inverter_kw", "battery_kwh"] {
+    for key in [
+        "total_kwp",
+        "optimizers",
+        "shading",
+        "inverter_kw",
+        "battery_kwh",
+    ] {
         out.push_str(&format!("- {key}: {}\n", status[key]));
     }
     for array in status["arrays"].as_array().into_iter().flatten() {
@@ -389,7 +400,10 @@ pub async fn context(runtime: &HubRuntime) -> String {
         ));
     }
     for finding in status["findings"].as_array().into_iter().flatten() {
-        out.push_str(&format!("- finding: {}\n", finding.as_str().unwrap_or_default()));
+        out.push_str(&format!(
+            "- finding: {}\n",
+            finding.as_str().unwrap_or_default()
+        ));
     }
     out
 }

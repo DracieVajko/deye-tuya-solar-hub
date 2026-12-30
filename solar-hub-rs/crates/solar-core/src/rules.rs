@@ -155,7 +155,10 @@ fn tokenize(input: &str) -> Result<Vec<Token>> {
                 i += 1;
             }
             while i < chars.len()
-                && (chars[i].is_ascii_digit() || chars[i] == '.' || chars[i] == 'e' || chars[i] == 'E')
+                && (chars[i].is_ascii_digit()
+                    || chars[i] == '.'
+                    || chars[i] == 'e'
+                    || chars[i] == 'E')
             {
                 i += 1;
             }
@@ -166,7 +169,9 @@ fn tokenize(input: &str) -> Result<Vec<Token>> {
             tokens.push(Token::Number(value));
         } else if c.is_alphabetic() || c == '_' {
             let start = i;
-            while i < chars.len() && (chars[i].is_alphanumeric() || chars[i] == '_' || chars[i] == '.') {
+            while i < chars.len()
+                && (chars[i].is_alphanumeric() || chars[i] == '_' || chars[i] == '.')
+            {
                 i += 1;
             }
             let word: String = chars[start..i].iter().collect();
@@ -335,7 +340,12 @@ impl RuleEngine {
         }
     }
 
-    pub fn decision(&mut self, rule_id: &str, values: &MetricValues, now: DateTime<Utc>) -> RuleDecision {
+    pub fn decision(
+        &mut self,
+        rule_id: &str,
+        values: &MetricValues,
+        now: DateTime<Utc>,
+    ) -> RuleDecision {
         let Some(rule) = self.rules.iter().find(|r| r.id == rule_id).cloned() else {
             return RuleDecision::Idle;
         };
@@ -361,7 +371,8 @@ impl RuleEngine {
                 if state.true_since.is_none() {
                     state.true_since = Some(now);
                 }
-                let held = (now - state.true_since.unwrap()).num_seconds() >= rule.for_seconds as i64;
+                let held =
+                    (now - state.true_since.unwrap()).num_seconds() >= rule.for_seconds as i64;
                 if !held {
                     return RuleDecision::Pending;
                 }

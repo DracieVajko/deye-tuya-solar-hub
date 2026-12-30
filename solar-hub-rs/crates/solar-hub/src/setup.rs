@@ -52,7 +52,10 @@ pub fn run(config_path: &Path) -> anyhow::Result<()> {
                 println!("Saved {}", env_path.display());
                 println!("\nNext:");
                 println!("  solarhub check     # validate config and probe devices");
-                println!("  solarhub serve     # start the hub (REST/WS/MCP on http://127.0.0.1:{})", config.hub.port);
+                println!(
+                    "  solarhub serve     # start the hub (REST/WS/MCP on http://127.0.0.1:{})",
+                    config.hub.port
+                );
                 println!("  solarhub scan      # find devices on the LAN if something is missing");
                 return Ok(());
             }
@@ -69,8 +72,8 @@ fn load_raw(path: &Path) -> anyhow::Result<Config> {
     if !path.exists() {
         return Ok(Config::default());
     }
-    let text = std::fs::read_to_string(path)
-        .with_context(|| format!("cannot read {}", path.display()))?;
+    let text =
+        std::fs::read_to_string(path).with_context(|| format!("cannot read {}", path.display()))?;
     toml::from_str(&text).with_context(|| {
         format!(
             "cannot parse {} — fix the TOML syntax first or move the file away",
@@ -96,7 +99,10 @@ fn save(path: &Path, config: &Config) -> anyhow::Result<()> {
 
 fn show(config: &Config, env: &EnvFile) {
     println!("\nCurrent configuration");
-    println!("  hub: {}:{}  poll every {} s", config.hub.host, config.hub.port, config.hub.poll_interval_secs);
+    println!(
+        "  hub: {}:{}  poll every {} s",
+        config.hub.host, config.hub.port, config.hub.poll_interval_secs
+    );
     println!(
         "  safety: control_enabled={} dry_run={} allow_cloud_control={} require_confirmation={} allowlist={:?}",
         config.safety.control_enabled,
@@ -120,18 +126,37 @@ fn show(config: &Config, env: &EnvFile) {
                 format!("deye_solarman {host}:{port}")
             }
             TransportConfig::DeyeCloud { device_sn, .. } => {
-                format!("deye_cloud sn={}", if device_sn.is_empty() { "(first)" } else { device_sn })
+                format!(
+                    "deye_cloud sn={}",
+                    if device_sn.is_empty() {
+                        "(first)"
+                    } else {
+                        device_sn
+                    }
+                )
             }
             TransportConfig::DeyeHybrid { local, cloud } => format!(
                 "deye_hybrid local={} cloud={}",
                 short_transport(local),
-                cloud.as_deref().map(short_transport).unwrap_or_else(|| "none".to_string())
+                cloud
+                    .as_deref()
+                    .map(short_transport)
+                    .unwrap_or_else(|| "none".to_string())
             ),
-            TransportConfig::TuyaCloud { api_key, access_id, .. } => {
+            TransportConfig::TuyaCloud {
+                api_key, access_id, ..
+            } => {
                 if !api_key.is_empty() {
                     "tuya_cloud (api key)".to_string()
                 } else {
-                    format!("tuya_cloud (app {})", if access_id.is_empty() { "(not set)" } else { "set" })
+                    format!(
+                        "tuya_cloud (app {})",
+                        if access_id.is_empty() {
+                            "(not set)"
+                        } else {
+                            "set"
+                        }
+                    )
                 }
             }
             TransportConfig::TuyaLocal { host, version, .. } => {
@@ -144,14 +169,21 @@ fn show(config: &Config, env: &EnvFile) {
         println!("  device [{}] {} — {}", device.id, device.name, kind);
     }
     if let Some(mqtt) = &config.mqtt {
-        println!("  mqtt: {}:{} topic prefix '{}'", mqtt.host, mqtt.port, mqtt.topic_prefix);
+        println!(
+            "  mqtt: {}:{} topic prefix '{}'",
+            mqtt.host, mqtt.port, mqtt.topic_prefix
+        );
     } else {
         println!("  mqtt: off");
     }
     println!(
         "  ai advisor: {} ({} @ {}, model {})",
         if config.ai.enabled { "on" } else { "off" },
-        if config.ai.api_key.trim().is_empty() { "no key" } else { "key set" },
+        if config.ai.api_key.trim().is_empty() {
+            "no key"
+        } else {
+            "key set"
+        },
         config.ai.base_url,
         config.ai.model
     );
@@ -178,9 +210,21 @@ fn setup_deye(
     let existing = config
         .devices
         .iter()
-        .find(|d| matches!(d.transport, TransportConfig::DeyeHybrid { .. } | TransportConfig::DeyeCloud { .. } | TransportConfig::DeyeModbus { .. } | TransportConfig::DeyeSolarman { .. } | TransportConfig::DeyeSerial { .. }))
+        .find(|d| {
+            matches!(
+                d.transport,
+                TransportConfig::DeyeHybrid { .. }
+                    | TransportConfig::DeyeCloud { .. }
+                    | TransportConfig::DeyeModbus { .. }
+                    | TransportConfig::DeyeSolarman { .. }
+                    | TransportConfig::DeyeSerial { .. }
+            )
+        })
         .cloned();
-    let default_id = existing.as_ref().map(|d| d.id.clone()).unwrap_or_else(|| "deye-main".into());
+    let default_id = existing
+        .as_ref()
+        .map(|d| d.id.clone())
+        .unwrap_or_else(|| "deye-main".into());
     let id = ask(input, "Device id", &default_id);
     let name = ask(input, "Display name", "Deye inverter");
     let model = ask(input, "Model (register map family)", "SG05LP3");
@@ -196,23 +240,57 @@ fn setup_deye(
         "1" => {
             let host = ask(input, "Inverter/logger IP", "192.168.1.50");
             let port: u16 = ask(input, "Modbus TCP port", "502").parse().unwrap_or(502);
-            Some(TransportConfig::DeyeModbus { host, port, slave_id, model: model.clone() })
+            Some(TransportConfig::DeyeModbus {
+                host,
+                port,
+                slave_id,
+                model: model.clone(),
+            })
         }
         "2" => {
             let host = ask(input, "Logger IP", "192.168.1.50");
             let port: u16 = ask(input, "Solarman port", "8899").parse().unwrap_or(8899);
-            let serial: u32 = ask(input, "Logger serial number (0 = check only when known)", "0").parse().unwrap_or(0);
-            Some(TransportConfig::DeyeSolarman { host, port, slave_id, model: model.clone(), logger_serial: serial })
+            let serial: u32 = ask(
+                input,
+                "Logger serial number (0 = check only when known)",
+                "0",
+            )
+            .parse()
+            .unwrap_or(0);
+            Some(TransportConfig::DeyeSolarman {
+                host,
+                port,
+                slave_id,
+                model: model.clone(),
+                logger_serial: serial,
+            })
         }
         "3" => {
-            let port = ask(input, "Serial port (/dev/ttyUSB0, COM3, ...)", if cfg!(windows) { "COM3" } else { "/dev/ttyUSB0" });
+            let port = ask(
+                input,
+                "Serial port (/dev/ttyUSB0, COM3, ...)",
+                if cfg!(windows) {
+                    "COM3"
+                } else {
+                    "/dev/ttyUSB0"
+                },
+            );
             let baudrate: u32 = ask(input, "Baudrate", "9600").parse().unwrap_or(9600);
-            Some(TransportConfig::DeyeSerial { port, baudrate, slave_id, model: model.clone() })
+            Some(TransportConfig::DeyeSerial {
+                port,
+                baudrate,
+                slave_id,
+                model: model.clone(),
+            })
         }
         _ => None,
     };
 
-    let want_cloud = yes(&mut *input, "Add Deye Cloud as fallback/backup? (developer.deyecloud.com)", local.is_none());
+    let want_cloud = yes(
+        &mut *input,
+        "Add Deye Cloud as fallback/backup? (developer.deyecloud.com)",
+        local.is_none(),
+    );
     let cloud = if want_cloud {
         let app_id = ask(input, "Deye app id", "");
         let app_secret = secret_env(env, input, "DEYE_APP_SECRET", "Deye app secret");
@@ -221,8 +299,16 @@ fn setup_deye(
         env.set("DEYE_APP_ID", &app_id).ok();
         env.set("DEYE_EMAIL", &email).ok();
         let region = ask(input, "Region (eu/us/india)", "eu");
-        let device_sn = ask(input, "Device serial number (blank = first device on the account)", "");
-        let company_id = ask(input, "Company ID (business-member accounts only, blank otherwise)", "");
+        let device_sn = ask(
+            input,
+            "Device serial number (blank = first device on the account)",
+            "",
+        );
+        let company_id = ask(
+            input,
+            "Company ID (business-member accounts only, blank otherwise)",
+            "",
+        );
         let _ = (app_secret, password);
         Some(TransportConfig::DeyeCloud {
             app_id: "${DEYE_APP_ID}".into(),
@@ -250,7 +336,15 @@ fn setup_deye(
         }
     };
 
-    upsert_device(config, DeviceConfig { id, name, poll_interval_secs: 0, transport });
+    upsert_device(
+        config,
+        DeviceConfig {
+            id,
+            name,
+            poll_interval_secs: 0,
+            transport,
+        },
+    );
     println!("Deye device saved in memory (menu 7 writes the files).\n");
     Ok(())
 }
@@ -264,7 +358,9 @@ fn setup_tuya(
     let id = ask(input, "Device id", "tuya-cloud");
     let name = ask(input, "Display name", "Tuya account");
     println!("  1) End-user API key from the Tuya app (sk-...)  [current/default]");
-    println!("  2) IoT platform app (access id + secret)         [optional, may require a paid plan]");
+    println!(
+        "  2) IoT platform app (access id + secret)         [optional, may require a paid plan]"
+    );
     let choice = ask(input, "Choice", "1");
     let transport = if choice == "1" {
         let _ = secret_env_with_default(env, input, "TUYA_API_KEY", "Tuya API key (sk-...)", true);
@@ -290,7 +386,15 @@ fn setup_tuya(
             api_key: String::new(),
         }
     };
-    upsert_device(config, DeviceConfig { id, name, poll_interval_secs: 0, transport });
+    upsert_device(
+        config,
+        DeviceConfig {
+            id,
+            name,
+            poll_interval_secs: 0,
+            transport,
+        },
+    );
     println!("Tuya saved in memory (menu 7 writes the files).\n");
     Ok(())
 }
@@ -301,13 +405,25 @@ fn setup_mqtt(
     input: &mut impl BufRead,
 ) -> anyhow::Result<()> {
     println!("\n-- MQTT output --");
-    if !yes(input, "Enable MQTT publishing (Home Assistant discovery included)?", config.mqtt.is_some()) {
+    if !yes(
+        input,
+        "Enable MQTT publishing (Home Assistant discovery included)?",
+        config.mqtt.is_some(),
+    ) {
         config.mqtt = None;
         println!("MQTT disabled.\n");
         return Ok(());
     }
     let current = config.mqtt.clone().unwrap_or_default();
-    let host = ask(input, "Broker host", if current.host.is_empty() { "127.0.0.1" } else { &current.host });
+    let host = ask(
+        input,
+        "Broker host",
+        if current.host.is_empty() {
+            "127.0.0.1"
+        } else {
+            &current.host
+        },
+    );
     let port: u16 = ask(input, "Broker port", "1883").parse().unwrap_or(1883);
     let prefix = ask(input, "Topic prefix", "solarhub");
     let username = ask(input, "Username (optional)", "");
@@ -370,19 +486,35 @@ fn setup_hub(
     input: &mut impl BufRead,
 ) -> anyhow::Result<()> {
     println!("\n-- Hub server --");
-    config.hub.host = ask(input, "Bind address (127.0.0.1 = local only)", &config.hub.host);
+    config.hub.host = ask(
+        input,
+        "Bind address (127.0.0.1 = local only)",
+        &config.hub.host,
+    );
     let port: u16 = ask(input, "Port", &config.hub.port.to_string())
         .parse()
         .unwrap_or(config.hub.port);
     config.hub.port = port;
-    let interval: u64 = ask(input, "Polling interval seconds", &config.hub.poll_interval_secs.to_string())
-        .parse()
-        .unwrap_or(config.hub.poll_interval_secs);
+    let interval: u64 = ask(
+        input,
+        "Polling interval seconds",
+        &config.hub.poll_interval_secs.to_string(),
+    )
+    .parse()
+    .unwrap_or(config.hub.poll_interval_secs);
     config.hub.poll_interval_secs = interval.max(5);
     println!("Leave the token blank for localhost. Set one before binding to a LAN address.");
     let _ = secret_env(env, input, "SOLARHUB_API_TOKEN", "API token (optional)");
-    if config.hub.host != "127.0.0.1" && config.hub.host != "localhost" && config.hub.api_token.is_empty() {
-        let _ = secret_env(env, input, "SOLARHUB_API_TOKEN", "API token (required for non-loopback bind)");
+    if config.hub.host != "127.0.0.1"
+        && config.hub.host != "localhost"
+        && config.hub.api_token.is_empty()
+    {
+        let _ = secret_env(
+            env,
+            input,
+            "SOLARHUB_API_TOKEN",
+            "API token (required for non-loopback bind)",
+        );
     }
     println!("Hub settings saved in memory.\n");
     Ok(())
@@ -408,7 +540,12 @@ fn setup_ai(
     .parse::<u64>()
     .unwrap_or(config.ai.timeout_secs)
     .clamp(5, 300);
-    let _ = secret_env(env, input, "LLM_API_KEY", "API key (blank for local models)");
+    let _ = secret_env(
+        env,
+        input,
+        "LLM_API_KEY",
+        "API key (blank for local models)",
+    );
     config.ai.api_key = "${LLM_API_KEY}".into();
     println!("AI advisor saved in memory.\n");
     Ok(())
@@ -443,8 +580,15 @@ fn ask(input: &mut impl BufRead, label: &str, default: &str) -> String {
 }
 
 fn yes(input: &mut impl BufRead, label: &str, default: bool) -> bool {
-    let answer = ask(input, &format!("{label} (y/n)"), if default { "y" } else { "n" });
-    matches!(answer.to_ascii_lowercase().as_str(), "y" | "yes" | "a" | "ano")
+    let answer = ask(
+        input,
+        &format!("{label} (y/n)"),
+        if default { "y" } else { "n" },
+    );
+    matches!(
+        answer.to_ascii_lowercase().as_str(),
+        "y" | "yes" | "a" | "ano"
+    )
 }
 
 /// Prompt for a secret. Blank keeps the value already stored in `.env`;
@@ -457,7 +601,11 @@ fn secret_env_with_default(
     required: bool,
 ) -> anyhow::Result<String> {
     let has_value = env.has_nonempty(key);
-    let hint = if has_value { " (blank keeps current)" } else { "" };
+    let hint = if has_value {
+        " (blank keeps current)"
+    } else {
+        ""
+    };
     print!("{label}{hint}: ");
     let _ = std::io::stdout().flush();
     let mut line = String::new();
@@ -478,12 +626,7 @@ fn secret_env_with_default(
     Ok(value)
 }
 
-fn secret_env(
-    env: &mut EnvFile,
-    input: &mut impl BufRead,
-    key: &str,
-    label: &str,
-) -> String {
+fn secret_env(env: &mut EnvFile, input: &mut impl BufRead, key: &str, label: &str) -> String {
     secret_env_with_default(env, input, key, label, false).unwrap_or_default()
 }
 
@@ -564,8 +707,11 @@ impl EnvFile {
 }
 
 fn quote_if_needed(value: &str) -> String {
-    if value.contains(' ') || value.contains('#') || value.contains('=')
-        || value.contains('"') || value.contains('\'')
+    if value.contains(' ')
+        || value.contains('#')
+        || value.contains('=')
+        || value.contains('"')
+        || value.contains('\'')
     {
         format!("\"{}\"", value.replace('"', "\\\""))
     } else {
@@ -610,7 +756,10 @@ mod tests {
             id: "d".into(),
             name: name.into(),
             poll_interval_secs: 0,
-            transport: TransportConfig::Simulated { online: true, metrics: Default::default() },
+            transport: TransportConfig::Simulated {
+                online: true,
+                metrics: Default::default(),
+            },
         };
         upsert_device(&mut config, device("first"));
         upsert_device(&mut config, device("second"));

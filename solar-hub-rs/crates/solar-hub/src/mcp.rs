@@ -33,7 +33,12 @@ impl McpServer {
         }
     }
 
-    async fn call(&self, method: reqwest::Method, path: &str, body: Option<Value>) -> Result<Value, String> {
+    async fn call(
+        &self,
+        method: reqwest::Method,
+        path: &str,
+        body: Option<Value>,
+    ) -> Result<Value, String> {
         let url = format!("{}{}", self.base, path);
         let mut request = self.client.request(method, &url);
         if !self.token.is_empty() {
@@ -240,17 +245,37 @@ impl McpServer {
 
     async fn call_tool(&self, name: &str, args: &Value) -> Result<String, String> {
         match name {
-            "energy_status" => self.call(reqwest::Method::GET, "/api/v1/energy/overview", None).await.map(pretty),
-            "list_devices" => self.call(reqwest::Method::GET, "/api/v1/devices", None).await.map(pretty),
+            "energy_status" => self
+                .call(reqwest::Method::GET, "/api/v1/energy/overview", None)
+                .await
+                .map(pretty),
+            "list_devices" => self
+                .call(reqwest::Method::GET, "/api/v1/devices", None)
+                .await
+                .map(pretty),
             "get_device" => {
                 let id = string_arg(args, "device_id")?;
-                self.call(reqwest::Method::GET, &format!("/api/v1/devices/{}", urlencode(&id)), None).await.map(pretty)
+                self.call(
+                    reqwest::Method::GET,
+                    &format!("/api/v1/devices/{}", urlencode(&id)),
+                    None,
+                )
+                .await
+                .map(pretty)
             }
             "get_live_energy" => {
                 if let Some(id) = args.get("device_id").and_then(Value::as_str) {
-                    self.call(reqwest::Method::GET, &format!("/api/v1/devices/{}/telemetry", urlencode(id)), None).await.map(pretty)
+                    self.call(
+                        reqwest::Method::GET,
+                        &format!("/api/v1/devices/{}/telemetry", urlencode(id)),
+                        None,
+                    )
+                    .await
+                    .map(pretty)
                 } else {
-                    self.call(reqwest::Method::GET, "/api/v1/energy/overview", None).await.map(pretty)
+                    self.call(reqwest::Method::GET, "/api/v1/energy/overview", None)
+                        .await
+                        .map(pretty)
                 }
             }
             "get_energy_history" => {
@@ -274,9 +299,15 @@ impl McpServer {
                 .await
                 .map(pretty)
             }
-            "get_pv_system" => self.call(reqwest::Method::GET, "/api/v1/pv/system", None).await.map(pretty),
+            "get_pv_system" => self
+                .call(reqwest::Method::GET, "/api/v1/pv/system", None)
+                .await
+                .map(pretty),
             "get_solar_knowledge" => {
-                let question = args.get("question").and_then(Value::as_str).unwrap_or_default();
+                let question = args
+                    .get("question")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default();
                 self.call(
                     reqwest::Method::GET,
                     &format!("/api/v1/ai/knowledge?q={}", urlencode(question)),
@@ -285,7 +316,10 @@ impl McpServer {
                 .await
                 .map(pretty)
             }
-            "get_source_health" => self.call(reqwest::Method::GET, "/api/v1/sources/health", None).await.map(pretty),
+            "get_source_health" => self
+                .call(reqwest::Method::GET, "/api/v1/sources/health", None)
+                .await
+                .map(pretty),
             "ask_energy_ai" => {
                 let body = json!({
                     "question": args.get("question").and_then(Value::as_str),
@@ -295,11 +329,10 @@ impl McpServer {
                     .await
                     .map(pretty)
             }
-            "list_rules" => {
-                self.call(reqwest::Method::GET, "/api/v1/rules", None)
-                    .await
-                    .map(pretty)
-            }
+            "list_rules" => self
+                .call(reqwest::Method::GET, "/api/v1/rules", None)
+                .await
+                .map(pretty),
             "save_rule" => {
                 let body = json!({
                     "id": args.get("id").cloned().unwrap_or(Value::Null),
@@ -343,7 +376,10 @@ impl McpServer {
                 }
                 let device_id = string_arg(args, "device_id")?;
                 let setting = string_arg(args, "setting")?;
-                let confirm = args.get("confirm").and_then(Value::as_bool).unwrap_or(false);
+                let confirm = args
+                    .get("confirm")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false);
                 let value = args.get("value").cloned().unwrap_or(Value::Null);
                 let tuya_code = args.get("tuya_code").and_then(Value::as_str);
                 let params = match tuya_code {
@@ -391,7 +427,9 @@ impl McpServer {
                     "subnet": args.get("subnet"),
                     "ports": args.get("ports"),
                 });
-                self.call(reqwest::Method::POST, "/api/v1/scan", Some(body)).await.map(pretty)
+                self.call(reqwest::Method::POST, "/api/v1/scan", Some(body))
+                    .await
+                    .map(pretty)
             }
             "set_device_property" => {
                 if !self.control_enabled {
@@ -401,7 +439,10 @@ impl McpServer {
                 }
                 let device_id = string_arg(args, "device_id")?;
                 let command = string_arg(args, "command")?;
-                let confirm = args.get("confirm").and_then(Value::as_bool).unwrap_or(false);
+                let confirm = args
+                    .get("confirm")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false);
                 let body = json!({
                     "command": command,
                     "params": {"value": args.get("value")},
@@ -438,7 +479,10 @@ impl McpServer {
             "tools/call" => {
                 let params = message.get("params").cloned().unwrap_or_default();
                 let name = params.get("name").and_then(Value::as_str).unwrap_or("");
-                let args = params.get("arguments").cloned().unwrap_or_else(|| json!({}));
+                let args = params
+                    .get("arguments")
+                    .cloned()
+                    .unwrap_or_else(|| json!({}));
                 match self.call_tool(name, &args).await {
                     Ok(text) => json!({
                         "content": [{"type": "text", "text": text}],
@@ -478,15 +522,12 @@ impl McpServer {
                 }
             };
             if let Some(envelope) = self.handle_message(&message).await {
-                stdout
-                    .write_all(format!("{envelope}\n").as_bytes())
-                    .await?;
+                stdout.write_all(format!("{envelope}\n").as_bytes()).await?;
                 stdout.flush().await?;
             }
         }
         Ok(())
     }
-
 }
 
 fn tool(name: &str, description: &str, input_schema: Value) -> Value {

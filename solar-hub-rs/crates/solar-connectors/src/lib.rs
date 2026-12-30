@@ -3,9 +3,9 @@
 //! simulated devices, plus LAN discovery helpers.
 
 pub mod deye;
-pub mod modbus;
-pub mod http;
 pub mod discovery;
+pub mod http;
+pub mod modbus;
 pub mod mqtt;
 pub mod registry;
 pub mod shelly;
@@ -14,9 +14,7 @@ pub mod tuya;
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use solar_core::model::{
-    Command, CommandResult, Device, Health, Measurement,
-};
+use solar_core::model::{Command, CommandResult, Device, Health, Measurement};
 use thiserror::Error;
 
 #[derive(Debug, Error)]
@@ -140,9 +138,10 @@ pub fn info(connector: &dyn DeviceConnector) -> ConnectorInfo {
 /// Convert a Unix millisecond timestamp into UTC.
 pub fn utc_from_millis(ms: i64) -> DateTime<Utc> {
     use chrono::TimeZone;
-    Utc.timestamp_millis_opt(ms).single().unwrap_or_else(Utc::now)
+    Utc.timestamp_millis_opt(ms)
+        .single()
+        .unwrap_or_else(Utc::now)
 }
-
 
 #[cfg(test)]
 mod tests {
@@ -150,8 +149,7 @@ mod tests {
 
     #[test]
     fn io_timeout_maps_to_connector_timeout() {
-        let err: ConnectorError =
-            std::io::Error::new(std::io::ErrorKind::TimedOut, "slow").into();
+        let err: ConnectorError = std::io::Error::new(std::io::ErrorKind::TimedOut, "slow").into();
         assert!(matches!(err, ConnectorError::Timeout(_)));
     }
 

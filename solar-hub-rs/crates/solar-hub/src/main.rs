@@ -19,8 +19,8 @@ mod service;
 mod setup;
 mod update;
 
-use clap::{Parser, Subcommand};
 use crate::service::ServiceAction;
+use clap::{Parser, Subcommand};
 use solar_connectors::discovery;
 use solar_connectors::registry::build;
 use solar_core::config::{Config, default_config_path};
@@ -317,8 +317,8 @@ async fn hub_json(
         .map_err(|e| anyhow::anyhow!("cannot reach hub at {url}: {e}"))?;
     let status = response.status();
     let text = response.text().await.unwrap_or_default();
-    let value: serde_json::Value = serde_json::from_str(&text)
-        .unwrap_or_else(|_| serde_json::json!({"raw": text}));
+    let value: serde_json::Value =
+        serde_json::from_str(&text).unwrap_or_else(|_| serde_json::json!({"raw": text}));
     if !status.is_success() {
         let message = value
             .get("error")
@@ -357,8 +357,7 @@ fn fmt_reading(reading: &serde_json::Value) -> String {
 }
 
 fn init_tracing(level: &str) {
-    let filter = EnvFilter::try_from_default_env()
-        .unwrap_or_else(|_| EnvFilter::new(level));
+    let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new(level));
     use tracing_subscriber::prelude::*;
     let _ = tracing_subscriber::registry()
         .with(filter)
@@ -473,11 +472,18 @@ async fn main() -> anyhow::Result<()> {
                 .unwrap_or("");
             println!(
                 "AI endpoint: {}",
-                value.get("base_url").and_then(|v| v.as_str()).unwrap_or("?")
+                value
+                    .get("base_url")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("?")
             );
             println!(
                 "Current model: {}",
-                if current.is_empty() { "(none)" } else { current }
+                if current.is_empty() {
+                    "(none)"
+                } else {
+                    current
+                }
             );
             if let Some(error) = value.get("error").and_then(|v| v.as_str()) {
                 println!("warning: {error}");
@@ -513,11 +519,7 @@ async fn main() -> anyhow::Result<()> {
         Commands::Service { action } => {
             service::run(*action)?;
         }
-        Commands::Integrate {
-            target,
-            write,
-            hub,
-        } => {
+        Commands::Integrate { target, write, hub } => {
             let hub = display_hub(&cli, hub.as_deref());
             integrate::run(target, *write, &hub)?;
         }
@@ -542,7 +544,9 @@ async fn main() -> anyhow::Result<()> {
                     update::helper::enable()
                 };
                 #[cfg(not(target_os = "linux"))]
-                anyhow::bail!("only needed on Linux; here the web page can already install updates");
+                anyhow::bail!(
+                    "only needed on Linux; here the web page can already install updates"
+                );
             }
             update::run(update::UpdateOptions {
                 check: *check,
@@ -562,7 +566,10 @@ async fn main() -> anyhow::Result<()> {
         } => {
             let parse_addr = |text: &str| -> anyhow::Result<u16> {
                 let trimmed = text.trim();
-                if let Some(hex) = trimmed.strip_prefix("0x").or_else(|| trimmed.strip_prefix("0X")) {
+                if let Some(hex) = trimmed
+                    .strip_prefix("0x")
+                    .or_else(|| trimmed.strip_prefix("0X"))
+                {
                     Ok(u16::from_str_radix(hex, 16)?)
                 } else {
                     Ok(trimmed.parse::<u16>()?)
@@ -714,7 +721,9 @@ async fn main() -> anyhow::Result<()> {
             }
             println!(
                 "done in {} ms ({} hosts x {} ports)",
-                report.duration_ms, report.scanned_hosts, report.scanned_ports.len()
+                report.duration_ms,
+                report.scanned_hosts,
+                report.scanned_ports.len()
             );
         }
         Commands::Devices => {
@@ -737,19 +746,19 @@ async fn main() -> anyhow::Result<()> {
                 .await
                     && let Some(sources) = health.get("sources").and_then(|s| s.as_array())
                 {
-                        for source in sources {
-                            let id = source.get("id").and_then(|v| v.as_str()).unwrap_or("?");
-                            let kind = source.get("kind").and_then(|v| v.as_str()).unwrap_or("?");
-                            let state = source
-                                .pointer("/health/state")
-                                .and_then(|v| v.as_str())
-                                .unwrap_or("unknown");
-                            let message = source
-                                .pointer("/health/message")
-                                .and_then(|v| v.as_str())
-                                .unwrap_or("");
-                            println!("[{id}] {kind} health={state} {message}");
-                        }
+                    for source in sources {
+                        let id = source.get("id").and_then(|v| v.as_str()).unwrap_or("?");
+                        let kind = source.get("kind").and_then(|v| v.as_str()).unwrap_or("?");
+                        let state = source
+                            .pointer("/health/state")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("unknown");
+                        let message = source
+                            .pointer("/health/message")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("");
+                        println!("[{id}] {kind} health={state} {message}");
+                    }
                 }
                 if let Some(list) = devices.as_array() {
                     for device in list {
@@ -764,38 +773,38 @@ async fn main() -> anyhow::Result<()> {
                     }
                 }
             } else {
-            let config = load_config(&cli)?;
-            init_tracing("warn");
-            let registry = build(&config);
-            for warning in &registry.warnings {
-                eprintln!("warning: {warning}");
-            }
-            if registry.connectors.is_empty() {
-                println!("no devices configured (run `solarhub init` and edit the file)");
-            }
-            for connector in &registry.connectors {
-                let health = connector.health().await;
-                println!(
-                    "[{}] {} ({}) source={} health={:?} {}",
-                    connector.id(),
-                    connector.name(),
-                    connector.kind(),
-                    connector.source().as_str(),
-                    health.state,
-                    health.message
-                );
-                match connector.devices().await {
-                    Ok(devices) => {
-                        for device in devices {
-                            println!(
-                                "    - {}  {}  online={}",
-                                device.id, device.name, device.online
-                            );
-                        }
-                    }
-                    Err(e) => println!("    ! cannot list devices: {e}"),
+                let config = load_config(&cli)?;
+                init_tracing("warn");
+                let registry = build(&config);
+                for warning in &registry.warnings {
+                    eprintln!("warning: {warning}");
                 }
-            }
+                if registry.connectors.is_empty() {
+                    println!("no devices configured (run `solarhub init` and edit the file)");
+                }
+                for connector in &registry.connectors {
+                    let health = connector.health().await;
+                    println!(
+                        "[{}] {} ({}) source={} health={:?} {}",
+                        connector.id(),
+                        connector.name(),
+                        connector.kind(),
+                        connector.source().as_str(),
+                        health.state,
+                        health.message
+                    );
+                    match connector.devices().await {
+                        Ok(devices) => {
+                            for device in devices {
+                                println!(
+                                    "    - {}  {}  online={}",
+                                    device.id, device.name, device.online
+                                );
+                            }
+                        }
+                        Err(e) => println!("    ! cannot list devices: {e}"),
+                    }
+                }
             }
         }
         Commands::Check => {
@@ -808,7 +817,10 @@ async fn main() -> anyhow::Result<()> {
                 config.safety.control_enabled, config.safety.dry_run, config.safety.allowlist
             );
             let store = Store::open(std::path::Path::new(&config.storage.db_path))?;
-            println!("  sqlite: OK ({} devices stored)", store.list_devices()?.len());
+            println!(
+                "  sqlite: OK ({} devices stored)",
+                store.list_devices()?.len()
+            );
             let registry = build(&config);
             for warning in &registry.warnings {
                 println!("  warning: {warning}");
@@ -854,14 +866,16 @@ async fn main() -> anyhow::Result<()> {
     Ok(())
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn fmt_reading_numbers_and_units() {
-        assert_eq!(fmt_reading(&serde_json::json!({"value": 3.2, "unit": "kW"})), "3.2 kW");
+        assert_eq!(
+            fmt_reading(&serde_json::json!({"value": 3.2, "unit": "kW"})),
+            "3.2 kW"
+        );
         assert_eq!(fmt_reading(&serde_json::json!({"value": 42})), "42");
     }
 

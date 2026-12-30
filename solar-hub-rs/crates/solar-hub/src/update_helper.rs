@@ -81,7 +81,10 @@ pub fn enable() -> Result<()> {
     }
     let exe = std::fs::canonicalize(std::env::current_exe()?)?;
     let text = exe.to_string_lossy().to_string();
-    if !text.chars().all(|c| c.is_ascii_alphanumeric() || "/._-".contains(c)) {
+    if !text
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || "/._-".contains(c))
+    {
         bail!("{text} has characters that systemd would misread");
     }
     check_owner(&exe)?;
@@ -150,12 +153,19 @@ async fn install_latest() -> Result<String> {
         let _ = std::fs::remove_file(&previous);
         return Ok(release.version);
     }
-    std::fs::rename(&previous, &exe).context("the new version does not start and the old one could not be put back")?;
+    std::fs::rename(&previous, &exe)
+        .context("the new version does not start and the old one could not be put back")?;
     systemctl(&["reset-failed", "solarhub"]);
     if !systemctl(&["restart", "solarhub"]) {
-        bail!("version {} does not start; the previous one is back, but the service did not restart", release.version);
+        bail!(
+            "version {} does not start; the previous one is back, but the service did not restart",
+            release.version
+        );
     }
-    bail!("version {} does not start on this computer; the previous version is back", release.version)
+    bail!(
+        "version {} does not start on this computer; the previous version is back",
+        release.version
+    )
 }
 
 /// The same process has to run for a while; a crash loop changes its number.
@@ -170,7 +180,11 @@ fn stays_up() -> bool {
             .map(|out| String::from_utf8_lossy(&out.stdout).to_string())
             .unwrap_or_default();
         let running = state.lines().any(|line| line == "ActiveState=active");
-        steady = if running && state == last { steady + 1 } else { 0 };
+        steady = if running && state == last {
+            steady + 1
+        } else {
+            0
+        };
         last = state;
         if steady >= STEADY_SECONDS {
             return true;

@@ -550,9 +550,8 @@ impl Config {
     /// editing credentials in `.env` and hot-reloading works even after the
     /// process environment was populated at startup.
     pub fn load_from_files(path: &Path, env_file: Option<&Path>) -> Result<Self> {
-        let text = std::fs::read_to_string(path).map_err(|e| {
-            CoreError::Config(format!("cannot read {}: {e}", path.display()))
-        })?;
+        let text = std::fs::read_to_string(path)
+            .map_err(|e| CoreError::Config(format!("cannot read {}: {e}", path.display())))?;
         let vars = env_map(env_file);
         let mut config = Self::parse_with_vars(&text, &vars)?;
         if let Some(token) = vars.get("SOLARHUB_API_TOKEN")
@@ -571,7 +570,9 @@ impl Config {
     /// fall back to plain text expansion.
     pub fn parse_with_vars(text: &str, vars: &HashMap<String, String>) -> Result<Self> {
         if let Ok(mut table) = toml::from_str::<toml::Table>(text) {
-            table.iter_mut().for_each(|(_, value)| expand_value(value, vars));
+            table
+                .iter_mut()
+                .for_each(|(_, value)| expand_value(value, vars));
             if let Ok(config) = table.try_into() {
                 return Ok(config);
             }
@@ -835,7 +836,9 @@ fn expand_value(value: &mut toml::Value, vars: &HashMap<String, String>) {
         toml::Value::String(text) if text.contains("${") => *text = expand_vars(text, vars),
         toml::Value::Array(items) => items.iter_mut().for_each(|item| expand_value(item, vars)),
         toml::Value::Table(table) => {
-            table.iter_mut().for_each(|(_, item)| expand_value(item, vars));
+            table
+                .iter_mut()
+                .for_each(|(_, item)| expand_value(item, vars));
         }
         _ => {}
     }
@@ -918,7 +921,10 @@ pub fn data_dir() -> PathBuf {
             return PathBuf::from(xdg).join("solarhub");
         }
         if let Ok(home) = std::env::var("HOME") {
-            return PathBuf::from(home).join(".local").join("share").join("solarhub");
+            return PathBuf::from(home)
+                .join(".local")
+                .join("share")
+                .join("solarhub");
         }
     }
     PathBuf::from(".").join("solarhub-data")
@@ -1034,7 +1040,17 @@ mod tests {
 
     #[test]
     fn env_values_survive_quoting() {
-        for value in ["", "plain-1.2", "with space", "a#b", "$HOME", "it's", r"C:\new", r#"\"'$ "#, "ľš"] {
+        for value in [
+            "",
+            "plain-1.2",
+            "with space",
+            "a#b",
+            "$HOME",
+            "it's",
+            r"C:\new",
+            r#"\"'$ "#,
+            "ľš",
+        ] {
             let line = format!("KEY={}", quote_env_value(value).unwrap());
             assert_eq!(parse_env_text(&line)["KEY"], value, "{line}");
         }

@@ -4,7 +4,9 @@
 use crate::config_save::plan_save;
 use crate::engine::HubRuntime;
 use serde_json::{Value, json};
-use solar_core::config::{Config, PvSystemConfig, TransportConfig, env_map, parse_env_text, quote_env_value};
+use solar_core::config::{
+    Config, PvSystemConfig, TransportConfig, env_map, parse_env_text, quote_env_value,
+};
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
@@ -74,7 +76,10 @@ fn save_and_load(
     let plan = plan_save(&current, config, &env, env_updates)?;
 
     // Check the result before touching either file.
-    let body = format!("# Solar Hub configuration (updated via settings API).\n\n{}", plan.toml);
+    let body = format!(
+        "# Solar Hub configuration (updated via settings API).\n\n{}",
+        plan.toml
+    );
     let env_text = updated_env_text(&env_file, &plan.env)?;
     let mut vars = env;
     vars.extend(parse_env_text(&env_text));
@@ -107,9 +112,7 @@ fn has_deye_cloud(config: &Config) -> (bool, bool) {
     for device in &config.devices {
         let mut visit = |t: &TransportConfig| {
             if let TransportConfig::DeyeCloud {
-                app_id,
-                app_secret,
-                ..
+                app_id, app_secret, ..
             } = t
             {
                 has_id |= !app_id.trim().is_empty();
@@ -296,7 +299,10 @@ pub async fn update_ai(runtime: &HubRuntime, body: &Value) -> Result<Value, Stri
         }
     }
     let reloaded = save_and_load(runtime, &config, &env)?;
-    runtime.apply_config(reloaded).await.map_err(|e| e.to_string())?;
+    runtime
+        .apply_config(reloaded)
+        .await
+        .map_err(|e| e.to_string())?;
     Ok(get_settings(runtime).await)
 }
 
@@ -344,7 +350,10 @@ pub async fn update_hub(runtime: &HubRuntime, body: &Value) -> Result<Value, Str
         }
     }
     let reloaded = save_and_load(runtime, &config, &HashMap::new())?;
-    runtime.apply_config(reloaded).await.map_err(|e| e.to_string())?;
+    runtime
+        .apply_config(reloaded)
+        .await
+        .map_err(|e| e.to_string())?;
     Ok(get_settings(runtime).await)
 }
 
@@ -374,7 +383,10 @@ pub async fn update_mqtt(runtime: &HubRuntime, body: &Value) -> Result<Value, St
         if let Some(value) = body.get("topic_prefix").and_then(Value::as_str) {
             mqtt.topic_prefix = value.trim().to_string();
         }
-        if let Some(value) = body.get("home_assistant_discovery").and_then(Value::as_bool) {
+        if let Some(value) = body
+            .get("home_assistant_discovery")
+            .and_then(Value::as_bool)
+        {
             mqtt.home_assistant_discovery = value;
         }
         if let Some(value) = body.get("password").and_then(Value::as_str) {
@@ -389,7 +401,10 @@ pub async fn update_mqtt(runtime: &HubRuntime, body: &Value) -> Result<Value, St
         config.mqtt = Some(mqtt);
     }
     let reloaded = save_and_load(runtime, &config, &env)?;
-    runtime.apply_config(reloaded).await.map_err(|e| e.to_string())?;
+    runtime
+        .apply_config(reloaded)
+        .await
+        .map_err(|e| e.to_string())?;
     Ok(get_settings(runtime).await)
 }
 
@@ -401,7 +416,10 @@ pub async fn update_pv_system(runtime: &HubRuntime, body: &Value) -> Result<Valu
     let mut config = (*runtime.config_snapshot().await).clone();
     config.pv_system = pv;
     let reloaded = save_and_load(runtime, &config, &HashMap::new())?;
-    runtime.apply_config(reloaded).await.map_err(|e| e.to_string())?;
+    runtime
+        .apply_config(reloaded)
+        .await
+        .map_err(|e| e.to_string())?;
     Ok(get_settings(runtime).await)
 }
 
@@ -426,7 +444,10 @@ pub fn check_pv_system(pv: &mut PvSystemConfig) -> Result<(), String> {
             *value = (*value * 100.0).round() / 100.0;
         }
     }
-    for (name, value) in [("inverter_kw", pv.inverter_kw), ("battery_kwh", pv.battery_kwh)] {
+    for (name, value) in [
+        ("inverter_kw", pv.inverter_kw),
+        ("battery_kwh", pv.battery_kwh),
+    ] {
         if let Some(value) = value {
             range(name, value, 0.0, 1000.0)?;
         }
@@ -491,13 +512,19 @@ pub async fn update_energy(runtime: &HubRuntime, body: &Value) -> Result<Value, 
     if let Some(value) = body.get("low_tariff_enabled").and_then(Value::as_bool) {
         energy.low_tariff_enabled = value;
     }
-    if let Some(value) = body.get("low_tariff_import_price_per_kwh").and_then(Value::as_f64) {
+    if let Some(value) = body
+        .get("low_tariff_import_price_per_kwh")
+        .and_then(Value::as_f64)
+    {
         if !(0.0..=100.0).contains(&value) {
             return Err("low_tariff_import_price_per_kwh must be between 0 and 100".into());
         }
         energy.low_tariff_import_price_per_kwh = value;
     }
-    if let Some(value) = body.get("low_tariff_export_price_per_kwh").and_then(Value::as_f64) {
+    if let Some(value) = body
+        .get("low_tariff_export_price_per_kwh")
+        .and_then(Value::as_f64)
+    {
         if !(0.0..=100.0).contains(&value) {
             return Err("low_tariff_export_price_per_kwh must be between 0 and 100".into());
         }
@@ -540,7 +567,10 @@ pub async fn update_energy(runtime: &HubRuntime, body: &Value) -> Result<Value, 
         energy.season_mode = mode;
     }
     let reloaded = save_and_load(runtime, &config, &HashMap::new())?;
-    runtime.apply_config(reloaded).await.map_err(|e| e.to_string())?;
+    runtime
+        .apply_config(reloaded)
+        .await
+        .map_err(|e| e.to_string())?;
     Ok(get_settings(runtime).await)
 }
 
@@ -549,7 +579,10 @@ fn valid_hhmm(value: &str) -> bool {
     let (Some(h), Some(m), None) = (parts.next(), parts.next(), parts.next()) else {
         return false;
     };
-    matches!((h.parse::<u32>(), m.parse::<u32>()), (Ok(0..=23), Ok(0..=59)))
+    matches!(
+        (h.parse::<u32>(), m.parse::<u32>()),
+        (Ok(0..=23), Ok(0..=59))
+    )
 }
 
 pub async fn update_safety(runtime: &HubRuntime, body: &Value) -> Result<Value, String> {
@@ -578,7 +611,10 @@ pub async fn update_safety(runtime: &HubRuntime, body: &Value) -> Result<Value, 
             .collect();
     }
     let reloaded = save_and_load(runtime, &config, &HashMap::new())?;
-    runtime.apply_config(reloaded).await.map_err(|e| e.to_string())?;
+    runtime
+        .apply_config(reloaded)
+        .await
+        .map_err(|e| e.to_string())?;
     Ok(get_settings(runtime).await)
 }
 
@@ -586,9 +622,8 @@ pub async fn update_safety(runtime: &HubRuntime, body: &Value) -> Result<Value, 
 fn primary_deye_host(config: &Config) -> Option<String> {
     fn host(transport: &TransportConfig) -> Option<&String> {
         match transport {
-            TransportConfig::DeyeModbus { host, .. } | TransportConfig::DeyeSolarman { host, .. } => {
-                Some(host)
-            }
+            TransportConfig::DeyeModbus { host, .. }
+            | TransportConfig::DeyeSolarman { host, .. } => Some(host),
             TransportConfig::DeyeHybrid { local, .. } => host(local),
             _ => None,
         }
@@ -597,7 +632,11 @@ fn primary_deye_host(config: &Config) -> Option<String> {
     if !modbus_host.is_empty() {
         return Some(modbus_host);
     }
-    config.devices.iter().find_map(|device| host(&device.transport)).cloned()
+    config
+        .devices
+        .iter()
+        .find_map(|device| host(&device.transport))
+        .cloned()
 }
 
 /// Apply the connection form to the inverter it shows. Other inverters have a
@@ -637,7 +676,13 @@ fn apply_deye_connection(
         return;
     };
     for device in &mut config.devices {
-        visit(&mut device.transport, &current, host, modbus_port, solarman_port);
+        visit(
+            &mut device.transport,
+            &current,
+            host,
+            modbus_port,
+            solarman_port,
+        );
     }
 }
 
@@ -682,14 +727,12 @@ pub async fn update_credentials(runtime: &HubRuntime, body: &Value) -> Result<Va
     let solarman_port = env
         .get("DEYE_SOLARMAN_PORT")
         .and_then(|v| v.parse::<u16>().ok());
-    apply_deye_connection(
-        &mut config,
-        host.as_deref(),
-        modbus_port,
-        solarman_port,
-    );
+    apply_deye_connection(&mut config, host.as_deref(), modbus_port, solarman_port);
     let reloaded = save_and_load(runtime, &config, &env)?;
-    runtime.apply_config(reloaded).await.map_err(|e| e.to_string())?;
+    runtime
+        .apply_config(reloaded)
+        .await
+        .map_err(|e| e.to_string())?;
     Ok(get_settings(runtime).await)
 }
 

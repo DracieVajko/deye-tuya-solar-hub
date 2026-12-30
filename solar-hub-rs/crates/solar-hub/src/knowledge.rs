@@ -25,7 +25,10 @@ pub fn topics() -> Vec<Topic> {
         .filter_map(|section| {
             let (heading, rest) = section.split_once('\n')?;
             let (id, title) = heading.trim().split_once(": ")?;
-            let (words, text) = rest.trim_start().strip_prefix("Keywords: ")?.split_once('\n')?;
+            let (words, text) = rest
+                .trim_start()
+                .strip_prefix("Keywords: ")?
+                .split_once('\n')?;
             Some(Topic {
                 id,
                 title,
@@ -54,7 +57,11 @@ pub fn find(question: &str, limit: usize) -> Vec<Topic> {
                     None => words.iter().any(|w| w.starts_with(*k)),
                 })
                 .count();
-            let hits = if topic.id == question.trim() { 100 } else { hits };
+            let hits = if topic.id == question.trim() {
+                100
+            } else {
+                hits
+            };
             (hits > 0).then_some((hits, topic))
         })
         .collect();
@@ -87,8 +94,16 @@ mod tests {
         assert_eq!(topics.len(), TEXT.matches("\n## ").count());
         assert!(topics.len() >= 10);
         for topic in &topics {
-            assert!(topic.text.contains("](https://"), "{} has no source", topic.id);
-            assert!(topic.text.chars().count() < 2600, "{} is too long", topic.id);
+            assert!(
+                topic.text.contains("](https://"),
+                "{} has no source",
+                topic.id
+            );
+            assert!(
+                topic.text.chars().count() < 2600,
+                "{} is too long",
+                topic.id
+            );
             for word in &topic.keywords {
                 assert_eq!(*word, normalize(word), "{}", topic.id);
                 assert!(!word.contains(' ') && !word.is_empty(), "{}", topic.id);
@@ -110,10 +125,17 @@ mod tests {
             ("Ako nastaviť bojler na prebytok?", "hot-water"),
             ("Prečo Deye nedodáva do siete?", "deye-modes"),
             ("Kedy nabíjať auto?", "ev-charging"),
-            ("How do I use surplus every evening for the EV?", "ev-charging"),
+            (
+                "How do I use surplus every evening for the EV?",
+                "ev-charging",
+            ),
             ("Koľko má vyrobiť podľa PVGIS?", "expected-production"),
         ] {
-            assert_eq!(find(question, 3).first().map(|t| t.id), Some(id), "{question}");
+            assert_eq!(
+                find(question, 3).first().map(|t| t.id),
+                Some(id),
+                "{question}"
+            );
         }
         assert!(find("ahoj", 3).is_empty());
         assert_eq!(find("soiling", 1)[0].id, "soiling");

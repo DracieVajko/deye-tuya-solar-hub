@@ -287,7 +287,12 @@ pub fn build_analysis(
         grid_import_kwh += kwh;
         import_cost += cost;
         let local = mid.with_timezone(&local_offset(energy));
-        let day = format!("{:04}-{:02}-{:02}", local.year(), local.month(), local.day());
+        let day = format!(
+            "{:04}-{:02}-{:02}",
+            local.year(),
+            local.month(),
+            local.day()
+        );
         *grid_import_days.entry(day.clone()).or_insert(0.0) += kwh;
         *import_cost_days.entry(day).or_insert(0.0) += cost;
     }
@@ -314,7 +319,12 @@ pub fn build_analysis(
         grid_export_kwh += kwh;
         export_revenue += revenue;
         let local = mid.with_timezone(&local_offset(energy));
-        let day = format!("{:04}-{:02}-{:02}", local.year(), local.month(), local.day());
+        let day = format!(
+            "{:04}-{:02}-{:02}",
+            local.year(),
+            local.month(),
+            local.day()
+        );
         *export_days.entry(day.clone()).or_insert(0.0) += kwh;
         *export_revenue_days.entry(day).or_insert(0.0) += revenue;
     }
@@ -437,7 +447,10 @@ pub fn build_analysis(
     for device in devices {
         let latest = store.latest_for_device(&device.id).unwrap_or_default();
         let find_latest = |metric: &str| -> Option<f64> {
-            latest.iter().find(|m| m.metric.as_str() == metric).map(|m| m.value)
+            latest
+                .iter()
+                .find(|m| m.metric.as_str() == metric)
+                .map(|m| m.value)
         };
         let power_points = store
             .history(Some(&device.id), "power", Some(from), None, 100_000)
@@ -462,15 +475,21 @@ pub fn build_analysis(
             metrics_count: latest.len(),
         });
     }
-    device_rows.sort_by(|a, b| b.period_energy_kwh.partial_cmp(&a.period_energy_kwh).unwrap_or(std::cmp::Ordering::Equal));
+    device_rows.sort_by(|a, b| {
+        b.period_energy_kwh
+            .partial_cmp(&a.period_energy_kwh)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
 
     // Best PV hours / peak load hours.
     let top_hours = |pick: &dyn Fn(&HourProfile) -> f64, min: f64| -> Option<String> {
-        let mut hours: Vec<&HourProfile> = hourly_profile
-            .iter()
-            .filter(|p| pick(p) > min)
-            .collect();
-        hours.sort_by(|a, b| pick(b).partial_cmp(&pick(a)).unwrap_or(std::cmp::Ordering::Equal));
+        let mut hours: Vec<&HourProfile> =
+            hourly_profile.iter().filter(|p| pick(p) > min).collect();
+        hours.sort_by(|a, b| {
+            pick(b)
+                .partial_cmp(&pick(a))
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
         let top = hours.into_iter().take(3).collect::<Vec<_>>();
         if top.is_empty() {
             return None;
@@ -560,14 +579,18 @@ fn build_recommendations(
                 "PV surplus over the analysed period was {:.1} kWh (export {:.1} kWh). Run the boiler when PV production exceeds load{} and keep it off when the battery is low.",
                 totals.pv_kwh,
                 totals.grid_export_kwh,
-                surplus_window.as_ref().map(|w| format!(" (best hours: {w})")).unwrap_or_default()
+                surplus_window
+                    .as_ref()
+                    .map(|w| format!(" (best hours: {w})"))
+                    .unwrap_or_default()
             ),
             window: surplus_window.clone(),
             template: Some("pv-surplus-boiler".into()),
             rule: template_rule("pv-surplus-boiler", false),
         };
         if !energy.low_tariff_enabled {
-            rec.detail.push_str(" Configure cheap night tariff to compare solar vs grid heating.");
+            rec.detail
+                .push_str(" Configure cheap night tariff to compare solar vs grid heating.");
         }
         out.push(rec);
     }
@@ -602,7 +625,8 @@ fn build_recommendations(
             id: "ev-low-soc".into(),
             priority: "medium".into(),
             title: "Protect battery reserve from EV charging".into(),
-            detail: "Add a rule that turns the EV charger off when battery SOC drops below 25%.".into(),
+            detail: "Add a rule that turns the EV charger off when battery SOC drops below 25%."
+                .into(),
             window: None,
             template: Some("ev-stop-low-soc".into()),
             rule: template_rule("ev-stop-low-soc", false),
@@ -808,7 +832,14 @@ pub fn analysis_summary(analysis: &Analysis) -> String {
         }
     }
     out.push_str("Device energy usage (role, period kWh, latest W, counter kWh):\n");
-    for d in analysis.devices.iter().filter(|d| d.period_energy_kwh > 0.01 || d.energy_total_kwh.is_some() || d.latest_power_w.is_some()).take(20) {
+    for d in analysis
+        .devices
+        .iter()
+        .filter(|d| {
+            d.period_energy_kwh > 0.01 || d.energy_total_kwh.is_some() || d.latest_power_w.is_some()
+        })
+        .take(20)
+    {
         out.push_str(&format!(
             "- {} [{}] role={} period {:.2} kWh latest {:.0} W counter {} {}\n",
             d.name,
@@ -816,7 +847,9 @@ pub fn analysis_summary(analysis: &Analysis) -> String {
             d.role.as_deref().unwrap_or("untyped"),
             d.period_energy_kwh,
             d.latest_power_w.unwrap_or(0.0),
-            d.energy_total_kwh.map(|v| format!("{v:.2} kWh")).unwrap_or_else(|| "—".into()),
+            d.energy_total_kwh
+                .map(|v| format!("{v:.2} kWh"))
+                .unwrap_or_else(|| "—".into()),
             if d.online { "online" } else { "offline" }
         ));
     }
@@ -836,7 +869,10 @@ pub fn analysis_summary(analysis: &Analysis) -> String {
             r.priority,
             r.title,
             r.detail,
-            r.window.as_ref().map(|w| format!(" (window: {w})")).unwrap_or_default()
+            r.window
+                .as_ref()
+                .map(|w| format!(" (window: {w})"))
+                .unwrap_or_default()
         ));
     }
     out
@@ -872,11 +908,13 @@ mod tests {
         let (kwh, by_day) = integrate_series(&points, &energy, |v| v.max(0.0));
         assert!((kwh - 4.0).abs() < 0.01, "kwh={kwh}");
         assert_eq!(by_day.len(), 1);
-        let (import_price, export_price) = price_at(&energy, Utc.with_ymd_and_hms(2026, 6, 1, 12, 0, 0).unwrap());
+        let (import_price, export_price) =
+            price_at(&energy, Utc.with_ymd_and_hms(2026, 6, 1, 12, 0, 0).unwrap());
         assert!((import_price - 0.30).abs() < 1e-9);
         assert!((export_price - 0.10).abs() < 1e-9);
         // 23:00 UTC + 60 min = 00:00 local, inside 22:00-06:00.
-        let (night_import, night_export) = price_at(&energy, Utc.with_ymd_and_hms(2026, 6, 1, 23, 0, 0).unwrap());
+        let (night_import, night_export) =
+            price_at(&energy, Utc.with_ymd_and_hms(2026, 6, 1, 23, 0, 0).unwrap());
         assert!((night_import - 0.10).abs() < 1e-9);
         assert!((night_export - 0.04).abs() < 1e-9);
     }
@@ -891,13 +929,33 @@ mod tests {
         let mut measurements = Vec::new();
         for i in 0..=16 {
             let ts = base + Duration::minutes(i * 5);
-            let mut pv = solar_core::model::Measurement::new("inv", solar_core::metric::CanonicalMetric::PvPower, 3000.0, solar_core::model::SourceKind::Simulated);
+            let mut pv = solar_core::model::Measurement::new(
+                "inv",
+                solar_core::metric::CanonicalMetric::PvPower,
+                3000.0,
+                solar_core::model::SourceKind::Simulated,
+            );
             pv.ts = ts;
-            let mut load = solar_core::model::Measurement::new("inv", solar_core::metric::CanonicalMetric::LoadPower, 1000.0, solar_core::model::SourceKind::Simulated);
+            let mut load = solar_core::model::Measurement::new(
+                "inv",
+                solar_core::metric::CanonicalMetric::LoadPower,
+                1000.0,
+                solar_core::model::SourceKind::Simulated,
+            );
             load.ts = ts;
-            let mut grid = solar_core::model::Measurement::new("inv", solar_core::metric::CanonicalMetric::GridPower, -2000.0, solar_core::model::SourceKind::Simulated);
+            let mut grid = solar_core::model::Measurement::new(
+                "inv",
+                solar_core::metric::CanonicalMetric::GridPower,
+                -2000.0,
+                solar_core::model::SourceKind::Simulated,
+            );
             grid.ts = ts;
-            let mut soc = solar_core::model::Measurement::new("inv", solar_core::metric::CanonicalMetric::BatterySoc, 80.0, solar_core::model::SourceKind::Simulated);
+            let mut soc = solar_core::model::Measurement::new(
+                "inv",
+                solar_core::metric::CanonicalMetric::BatterySoc,
+                80.0,
+                solar_core::model::SourceKind::Simulated,
+            );
             soc.ts = ts;
             measurements.extend([pv, load, grid, soc]);
         }
@@ -908,7 +966,12 @@ mod tests {
         let analysis = build_analysis(&store, &config, &[device], &overview, 24).unwrap();
         assert!(analysis.totals.pv_kwh > 0.05);
         assert!(analysis.totals.grid_export_kwh > 0.0);
-        assert!(analysis.recommendations.iter().any(|r| r.id == "boiler-solar-window"));
+        assert!(
+            analysis
+                .recommendations
+                .iter()
+                .any(|r| r.id == "boiler-solar-window")
+        );
         let text = analysis_summary(&analysis);
         assert!(text.contains("Energy analysis"));
     }
@@ -921,13 +984,33 @@ mod tests {
         let mut measurements = Vec::new();
         for i in 0..=16 {
             let ts = base + Duration::minutes(i * 5);
-            let mut pv = solar_core::model::Measurement::new("inv", solar_core::metric::CanonicalMetric::PvPower, 3000.0, solar_core::model::SourceKind::Simulated);
+            let mut pv = solar_core::model::Measurement::new(
+                "inv",
+                solar_core::metric::CanonicalMetric::PvPower,
+                3000.0,
+                solar_core::model::SourceKind::Simulated,
+            );
             pv.ts = ts;
-            let mut load = solar_core::model::Measurement::new("inv", solar_core::metric::CanonicalMetric::LoadPower, 1000.0, solar_core::model::SourceKind::Simulated);
+            let mut load = solar_core::model::Measurement::new(
+                "inv",
+                solar_core::metric::CanonicalMetric::LoadPower,
+                1000.0,
+                solar_core::model::SourceKind::Simulated,
+            );
             load.ts = ts;
-            let mut grid = solar_core::model::Measurement::new("inv", solar_core::metric::CanonicalMetric::GridPower, -2000.0, solar_core::model::SourceKind::Simulated);
+            let mut grid = solar_core::model::Measurement::new(
+                "inv",
+                solar_core::metric::CanonicalMetric::GridPower,
+                -2000.0,
+                solar_core::model::SourceKind::Simulated,
+            );
             grid.ts = ts;
-            let mut soc = solar_core::model::Measurement::new("inv", solar_core::metric::CanonicalMetric::BatterySoc, 80.0, solar_core::model::SourceKind::Simulated);
+            let mut soc = solar_core::model::Measurement::new(
+                "inv",
+                solar_core::metric::CanonicalMetric::BatterySoc,
+                80.0,
+                solar_core::model::SourceKind::Simulated,
+            );
             soc.ts = ts;
             measurements.extend([pv, load, grid, soc]);
         }
@@ -939,8 +1022,18 @@ mod tests {
 
         config.energy.season_mode = "winter".into();
         let winter = build_analysis(&store, &config, &devices, &overview, 24).unwrap();
-        assert!(winter.recommendations.iter().any(|r| r.id == "winter-heating-priority"));
-        assert!(!winter.recommendations.iter().any(|r| r.id.starts_with("summer-")));
+        assert!(
+            winter
+                .recommendations
+                .iter()
+                .any(|r| r.id == "winter-heating-priority")
+        );
+        assert!(
+            !winter
+                .recommendations
+                .iter()
+                .any(|r| r.id.starts_with("summer-"))
+        );
         let winter_detail = winter
             .recommendations
             .iter()
@@ -951,17 +1044,33 @@ mod tests {
 
         config.energy.season_mode = "summer".into();
         let summer = build_analysis(&store, &config, &devices, &overview, 24).unwrap();
-        assert!(summer.recommendations.iter().any(|r| r.id == "summer-export-priority"));
-        assert!(summer.recommendations.iter().any(|r| r.id == "summer-cooling-pv"));
-        assert!(!summer.recommendations.iter().any(|r| r.id.starts_with("winter-")));
+        assert!(
+            summer
+                .recommendations
+                .iter()
+                .any(|r| r.id == "summer-export-priority")
+        );
+        assert!(
+            summer
+                .recommendations
+                .iter()
+                .any(|r| r.id == "summer-cooling-pv")
+        );
+        assert!(
+            !summer
+                .recommendations
+                .iter()
+                .any(|r| r.id.starts_with("winter-"))
+        );
         assert!(analysis_summary(&summer).contains("season mode summer"));
 
         config.energy.season_mode = "off".into();
         let off = build_analysis(&store, &config, &devices, &overview, 24).unwrap();
-        assert!(!off
-            .recommendations
-            .iter()
-            .any(|r| r.id.starts_with("winter-") || r.id.starts_with("summer-")));
+        assert!(
+            !off.recommendations
+                .iter()
+                .any(|r| r.id.starts_with("winter-") || r.id.starts_with("summer-"))
+        );
     }
 
     #[test]
@@ -989,7 +1098,15 @@ mod tests {
         let device = Device::new("meter-1", "Grid meter", DeviceKind::Other("meter".into()));
         let overview = store.overview(300).unwrap();
         let analysis = build_analysis(&store, &config, &[device], &overview, 24).unwrap();
-        assert!((analysis.totals.grid_import_kwh - 0.9167).abs() < 0.01, "import={}", analysis.totals.grid_import_kwh);
-        assert!((analysis.totals.grid_export_kwh - 0.8125).abs() < 0.01, "export={}", analysis.totals.grid_export_kwh);
+        assert!(
+            (analysis.totals.grid_import_kwh - 0.9167).abs() < 0.01,
+            "import={}",
+            analysis.totals.grid_import_kwh
+        );
+        assert!(
+            (analysis.totals.grid_export_kwh - 0.8125).abs() < 0.01,
+            "export={}",
+            analysis.totals.grid_export_kwh
+        );
     }
 }

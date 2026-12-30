@@ -106,15 +106,7 @@ fn build_transport(
             device_sn,
             company_id,
         } => Ok(Arc::new(DeyeCloudConnector::new(
-            id,
-            name,
-            app_id,
-            app_secret,
-            email,
-            password,
-            company_id,
-            region,
-            device_sn,
+            id, name, app_id, app_secret, email, password, company_id, region, device_sn,
         ))),
         TransportConfig::TuyaCloud {
             access_id,

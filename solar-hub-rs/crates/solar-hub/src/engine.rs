@@ -4,15 +4,15 @@ use crate::safety::{GateDecision, SafetyGate};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use solar_connectors::DeviceConnector;
 use solar_connectors::mqtt::MqttPublisher;
 use solar_connectors::registry::{Registry, build};
-use solar_connectors::DeviceConnector;
-use solar_core::config::{RuleActionConfig, RuleConfig, Config};
+use solar_core::config::{Config, RuleActionConfig, RuleConfig};
+use solar_core::metric::CanonicalMetric;
 use solar_core::model::{
     Command, CommandOutcome, CommandRequest, CommandResult, Device, DeviceKind, Health,
     HealthState, Measurement, Quality,
 };
-use solar_core::metric::CanonicalMetric;
 use solar_core::rules::{MetricValues, RuleEngine};
 use solar_core::store::Store;
 use std::collections::HashMap;
@@ -130,7 +130,10 @@ pub fn normalize_device_icon(icon: Option<String>) -> Result<Option<String>, Str
     if chars.iter().any(|c| c.is_control()) {
         return Err("icon contains control characters".into());
     }
-    if chars.iter().any(|c| matches!(c, '<' | '>' | '&' | '"' | '\'')) {
+    if chars
+        .iter()
+        .any(|c| matches!(c, '<' | '>' | '&' | '"' | '\''))
+    {
         return Err("icon contains unsupported markup characters".into());
     }
     Ok(Some(trimmed.to_string()))
@@ -160,7 +163,10 @@ pub struct HubRuntime {
 }
 
 impl HubRuntime {
-    pub async fn new(config: Config, config_path: Option<std::path::PathBuf>) -> anyhow::Result<Arc<Self>> {
+    pub async fn new(
+        config: Config,
+        config_path: Option<std::path::PathBuf>,
+    ) -> anyhow::Result<Arc<Self>> {
         let store = Store::open(Path::new(&config.storage.db_path))?;
         let mut soc_guard = SocGuard::default();
         if let Ok(overview) = store.overview(86_400)
@@ -176,7 +182,8 @@ impl HubRuntime {
         for warning in &registry.warnings {
             tracing::warn!("{warning}");
         }
-        let rules = RuleEngine::new(merge_rules(&config, &store)).map_err(|e| anyhow::anyhow!("{e}"))?;
+        let rules =
+            RuleEngine::new(merge_rules(&config, &store)).map_err(|e| anyhow::anyhow!("{e}"))?;
         let safety = SafetyGate::new(config.safety.clone());
         let (events, _) = broadcast::channel(256);
         let mqtt = match &config.mqtt {
@@ -233,7 +240,11 @@ impl HubRuntime {
             data,
         };
         let _ = self.store.add_event(
-            if kind.contains("error") { "warn" } else { "info" },
+            if kind.contains("error") {
+                "warn"
+            } else {
+                "info"
+            },
             kind,
             &message,
             event.data.as_ref().map(|v| v.to_string()).as_deref(),
@@ -277,9 +288,8 @@ impl HubRuntime {
                     if let Some(publisher) = &self.mqtt {
                         for device in &refreshed {
                             for capability in &device.capabilities {
-                                let _ = publisher
-                                    .publish_discovery(device, capability.metric)
-                                    .await;
+                                let _ =
+                                    publisher.publish_discovery(device, capability.metric).await;
                             }
                             let _ = publisher.publish_device(device).await;
                         }
@@ -304,7 +314,9 @@ impl HubRuntime {
 
         let needs_refresh = {
             let guard = self.devices_refreshed.lock().await;
-            guard.map(|at| at.elapsed() > Duration::from_secs(300)).unwrap_or(true)
+            guard
+                .map(|at| at.elapsed() > Duration::from_secs(300))
+                .unwrap_or(true)
         };
         if needs_refresh {
             self.refresh_devices().await;
@@ -334,8 +346,11 @@ impl HubRuntime {
                 .filter_map(|connector| {
                     let device_interval =
                         device_intervals.get(connector.id()).copied().unwrap_or(0);
-                    let effective_interval =
-                        if device_interval > 0 { device_interval } else { hub_interval };
+                    let effective_interval = if device_interval > 0 {
+                        device_interval
+                    } else {
+                        hub_interval
+                    };
                     let last = last_polled.get(connector.id()).copied().unwrap_or_else(|| {
                         Instant::now() - Duration::from_secs(effective_interval as u64 + 1)
                     });
@@ -371,8 +386,7 @@ impl HubRuntime {
                 summary.connectors += 1;
                 match result {
                     Ok(Ok(readings)) => {
-                        let mut health =
-                            Health::online(format!("{} readings", readings.len()));
+                        let mut health = Health::online(format!("{} readings", readings.len()));
                         health.latency_ms = Some(start.elapsed().as_millis() as u64);
                         measurements.extend(readings);
                         self.health.write().await.insert(id, health);
@@ -462,7 +476,8 @@ impl HubRuntime {
                 );
                 continue;
             }
-            self.run_rule_action(&trigger.rule_id, &trigger.action).await;
+            self.run_rule_action(&trigger.rule_id, &trigger.action)
+                .await;
         }
 
         summary.duration_ms = started.elapsed().as_millis() as u64;
@@ -556,10 +571,7 @@ impl HubRuntime {
     }
 
     /// Execute a command through the safety gate, with audit and idempotency.
-    pub async fn execute_command(
-        &self,
-        request: CommandRequest,
-    ) -> Result<CommandResult, String> {
+    pub async fn execute_command(&self, request: CommandRequest) -> Result<CommandResult, String> {
         if let Some(key) = &request.idempotency_key
             && let Ok(Some(previous)) = self.store.find_command_by_key(key)
         {
@@ -618,7 +630,10 @@ impl HubRuntime {
                 );
                 self.emit(
                     "command_rejected",
-                    format!("{}:{} rejected: {reason}", request.device_id, request.command),
+                    format!(
+                        "{}:{} rejected: {reason}",
+                        request.device_id, request.command
+                    ),
                     None,
                 );
                 Err(reason)
@@ -726,7 +741,11 @@ impl HubRuntime {
         *self.rules.lock().await = engine;
         self.emit(
             "rule_saved",
-            format!("rule '{}' saved ({})", rule.id, if rule.enabled { "enabled" } else { "disabled" }),
+            format!(
+                "rule '{}' saved ({})",
+                rule.id,
+                if rule.enabled { "enabled" } else { "disabled" }
+            ),
             Some(json!({"rule": rule.id})),
         );
         Ok(current)
@@ -779,14 +798,23 @@ impl HubRuntime {
                 r.trim()
                     .to_ascii_lowercase()
                     .chars()
-                    .map(|c| if c.is_ascii_alphanumeric() || c == '_' || c == '-' { c } else { '_' })
+                    .map(|c| {
+                        if c.is_ascii_alphanumeric() || c == '_' || c == '-' {
+                            c
+                        } else {
+                            '_'
+                        }
+                    })
                     .collect::<String>()
                     .trim_matches('_')
                     .to_string()
             })
             .filter(|r| !r.is_empty());
         if let Some(value) = &clean
-            && (value.len() > 40 || !value.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-'))
+            && (value.len() > 40
+                || !value
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-'))
         {
             return Err("role must be 1-40 characters (letters, digits, _ or -)".into());
         }
@@ -905,8 +933,7 @@ impl HubRuntime {
         *self.rules.lock().await = rules;
         *self.safety.lock().await = safety;
         // Force a device refresh on the next poll with the new connectors.
-        *self.devices_refreshed.lock().await =
-            Some(Instant::now() - Duration::from_secs(400));
+        *self.devices_refreshed.lock().await = Some(Instant::now() - Duration::from_secs(400));
         self.emit(
             "config_reloaded",
             "config.toml / .env reloaded (connectors, rules, safety)",
@@ -923,9 +950,7 @@ impl HubRuntime {
             let Some(config_path) = runtime.config_path.clone() else {
                 return;
             };
-            let env_path = config_path
-                .parent()
-                .map(|parent| parent.join(".env"));
+            let env_path = config_path.parent().map(|parent| parent.join(".env"));
             let mut last = file_signature(&config_path, env_path.as_deref());
             loop {
                 tokio::time::sleep(Duration::from_secs(2)).await;
@@ -939,7 +964,9 @@ impl HubRuntime {
                 last = signature;
                 match Config::load_from_files(&config_path, env_path.as_deref()) {
                     Ok(new_config) => match runtime.apply_config(new_config).await {
-                        Ok(()) => tracing::info!(path = %config_path.display(), "configuration reloaded"),
+                        Ok(()) => {
+                            tracing::info!(path = %config_path.display(), "configuration reloaded")
+                        }
                         Err(e) => runtime.emit("config_reload_error", format!("{e}"), None),
                     },
                     Err(e) => runtime.emit(
@@ -1055,9 +1082,22 @@ mod soc_guard_tests {
     #[test]
     fn normalize_device_icon_accepts_keys_and_glyphs() {
         assert_eq!(super::normalize_device_icon(None).unwrap(), None);
-        assert_eq!(super::normalize_device_icon(Some("  ".into())).unwrap(), None);
-        assert_eq!(super::normalize_device_icon(Some(" EV_Charger ".into())).unwrap().as_deref(), Some("ev_charger"));
-        assert_eq!(super::normalize_device_icon(Some("🔥".into())).unwrap().as_deref(), Some("🔥"));
+        assert_eq!(
+            super::normalize_device_icon(Some("  ".into())).unwrap(),
+            None
+        );
+        assert_eq!(
+            super::normalize_device_icon(Some(" EV_Charger ".into()))
+                .unwrap()
+                .as_deref(),
+            Some("ev_charger")
+        );
+        assert_eq!(
+            super::normalize_device_icon(Some("🔥".into()))
+                .unwrap()
+                .as_deref(),
+            Some("🔥")
+        );
         assert!(super::normalize_device_icon(Some("123456789".into())).is_err());
         assert!(super::normalize_device_icon(Some("<svg>".into())).is_err());
         assert!(super::normalize_device_icon(Some("a\nb".into())).is_err());
@@ -1080,10 +1120,7 @@ name = "Slow"
 kind = "simulated"
 poll_interval_secs = 3600
 "#;
-        let dir = std::env::temp_dir().join(format!(
-            "solarhub-h1-interval-{}",
-            std::process::id()
-        ));
+        let dir = std::env::temp_dir().join(format!("solarhub-h1-interval-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("config.toml");
@@ -1094,10 +1131,7 @@ poll_interval_secs = 3600
 
         // First poll: oba konektory sú povinné (nikdy neboli pýtané).
         let summary1 = runtime.poll_once().await;
-        assert_eq!(
-            summary1.connectors, 2,
-            "prvý poll má pýtať oba konektory"
-        );
+        assert_eq!(summary1.connectors, 2, "prvý poll má pýtať oba konektory");
 
         // Second poll immediately: neither interval has elapsed (fast needs 15s,
         // slow needs 3600s), so nothing is polled.
@@ -1127,10 +1161,7 @@ name = "B"
 kind = "simulated"
 poll_interval_secs = 60
 "#;
-        let dir = std::env::temp_dir().join(format!(
-            "solarhub-h1-first-{}",
-            std::process::id()
-        ));
+        let dir = std::env::temp_dir().join(format!("solarhub-h1-first-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("config.toml");
@@ -1140,12 +1171,8 @@ poll_interval_secs = 60
         let runtime = HubRuntime::new(loaded, Some(path)).await.unwrap();
 
         let summary = runtime.poll_once().await;
-        assert_eq!(
-            summary.connectors, 2,
-            "prvý poll má pýtať všetky konektory"
-        );
+        assert_eq!(summary.connectors, 2, "prvý poll má pýtať všetky konektory");
 
         let _ = std::fs::remove_dir_all(&dir);
     }
-
 }

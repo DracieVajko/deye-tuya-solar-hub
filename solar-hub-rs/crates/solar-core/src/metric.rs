@@ -174,15 +174,20 @@ impl CanonicalMetric {
             | UpsPower | Power => MetricUnit::Watt,
             PvVoltage | Pv1Voltage | Pv2Voltage | BatteryVoltage | GridVoltage | GridL2Voltage
             | GridL3Voltage | Voltage => MetricUnit::Volt,
-            PvCurrent | BatteryCurrent | Current | BatteryMaxChargeCurrent
+            PvCurrent
+            | BatteryCurrent
+            | Current
+            | BatteryMaxChargeCurrent
             | BatteryMaxDischargeCurrent => MetricUnit::Ampere,
             BatterySoc | BatteryCapacity | Humidity => MetricUnit::Percent,
             BatteryTemperature | InverterTemperature | Temperature => MetricUnit::Celsius,
             GridFrequency => MetricUnit::Hertz,
-            EnergyProductionToday | EnergyConsumptionToday | EnergyGridImportToday
-            | EnergyGridExportToday | EnergyBatteryChargeToday | EnergyBatteryDischargeToday => {
-                MetricUnit::KilowattHour
-            }
+            EnergyProductionToday
+            | EnergyConsumptionToday
+            | EnergyGridImportToday
+            | EnergyGridExportToday
+            | EnergyBatteryChargeToday
+            | EnergyBatteryDischargeToday => MetricUnit::KilowattHour,
             EnergyProductionTotal | EnergyConsumptionTotal => MetricUnit::KilowattHour,
             InverterWorkMode | InverterEnergyPattern | InverterStatus => MetricUnit::Enum,
             InverterFirmware => MetricUnit::None,

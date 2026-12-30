@@ -3,11 +3,11 @@
 
 use crate::deye::register_map::{RegisterAccess, RegisterMap};
 use crate::deye::settings::{self, SettingDef};
-use serde_json::{Value, json};
 use crate::modbus::{ModbusRtu, ModbusTcp};
 use crate::{ConnectorError, DeviceConnector, Result};
 use async_trait::async_trait;
 use chrono::Utc;
+use serde_json::{Value, json};
 use solar_core::model::{
     Capability, Command, CommandOutcome, CommandResult, Device, DeviceKind, Health, Measurement,
     SourceKind,
@@ -141,7 +141,9 @@ impl DeyeModbusConnector {
         let value = params.get("value").unwrap_or(params);
         let current = self.read_block(def.address, 1).await?;
         let current_raw = current.first().copied().unwrap_or(0);
-        let new_raw = def.encode(value, current_raw).map_err(ConnectorError::Config)?;
+        let new_raw = def
+            .encode(value, current_raw)
+            .map_err(ConnectorError::Config)?;
         self.write_register(def.address, new_raw).await?;
         let readback = self.read_block(def.address, 1).await?;
         let readback_raw = readback.first().copied().unwrap_or(0);
@@ -167,7 +169,6 @@ impl DeyeModbusConnector {
             readback: None,
         })
     }
-
 }
 
 fn param_value(params: &serde_json::Value) -> Option<f64> {
@@ -176,7 +177,6 @@ fn param_value(params: &serde_json::Value) -> Option<f64> {
     }
     params.as_f64()
 }
-
 
 #[async_trait]
 impl DeviceConnector for DeyeModbusConnector {
@@ -215,9 +215,7 @@ impl DeviceConnector for DeyeModbusConnector {
 
     async fn read(&self) -> Result<Vec<Measurement>> {
         let raw = self.read_map().await?;
-        Ok(self
-            .map
-            .decode_all(&self.id, &raw, SourceKind::Local))
+        Ok(self.map.decode_all(&self.id, &raw, SourceKind::Local))
     }
 
     async fn command(&self, command: &Command) -> Result<CommandResult> {
@@ -268,7 +266,10 @@ impl DeviceConnector for DeyeModbusConnector {
                 CommandOutcome::Unknown
             },
             message: if confirmed {
-                format!("wrote {}={} and read back {:?}", command.name, value, readback_value)
+                format!(
+                    "wrote {}={} and read back {:?}",
+                    command.name, value, readback_value
+                )
             } else {
                 format!(
                     "wrote {}={} but read back {:?} (verify on the inverter display)",

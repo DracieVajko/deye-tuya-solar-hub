@@ -54,7 +54,11 @@ pub fn hosts_in_cidr(cidr: &str) -> Result<Vec<Ipv4Addr>, String> {
     if prefix > 30 {
         return Err("prefix must be <= 30 (a /31 or /32 has no usable hosts)".into());
     }
-    let mask = if prefix == 0 { 0 } else { u32::MAX << (32 - prefix) };
+    let mask = if prefix == 0 {
+        0
+    } else {
+        u32::MAX << (32 - prefix)
+    };
     let network = u32::from(address) & mask;
     let broadcast = network | !mask;
     if !is_scannable(Ipv4Addr::from(network)) {
@@ -68,9 +72,7 @@ pub fn hosts_in_cidr(cidr: &str) -> Result<Vec<Ipv4Addr>, String> {
             broadcast - network - 1
         ));
     }
-    Ok(((network + 1)..broadcast)
-        .map(Ipv4Addr::from)
-        .collect())
+    Ok(((network + 1)..broadcast).map(Ipv4Addr::from).collect())
 }
 
 /// Best-effort local subnet detection: /24 around the outbound interface.
@@ -113,7 +115,12 @@ async fn probe_http(host: Ipv4Addr, port: u16) -> Option<String> {
         .and_then(|v| v.to_str().ok())
         .unwrap_or("")
         .to_ascii_lowercase();
-    let body = response.text().await.ok().unwrap_or_default().to_ascii_lowercase();
+    let body = response
+        .text()
+        .await
+        .ok()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
     if server.contains("shelly") || body.contains("shelly") {
         Some("shelly".into())
     } else if body.contains("deye") || body.contains("solarman") {
@@ -167,7 +174,11 @@ pub async fn scan(
             .iter()
             .filter_map(|p| hints_for_port(*p).map(str::to_string))
             .collect();
-        for port in open_ports.iter().copied().filter(|p| matches!(p, 80 | 8080)) {
+        for port in open_ports
+            .iter()
+            .copied()
+            .filter(|p| matches!(p, 80 | 8080))
+        {
             if let Some(hint) = probe_http(host, port).await {
                 hints.push(hint);
             }
@@ -182,7 +193,9 @@ pub async fn scan(
     }
 
     let tuya = if tuya_discovery {
-        discover_tuya(Duration::from_secs(4)).await.unwrap_or_default()
+        discover_tuya(Duration::from_secs(4))
+            .await
+            .unwrap_or_default()
     } else {
         Vec::new()
     };

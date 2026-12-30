@@ -110,8 +110,7 @@ impl ModbusTcp {
         let address = format!("{}:{}", self.host, self.port);
         let mut stream = tokio::time::timeout(self.timeout, TcpStream::connect(&address))
             .await
-            .map_err(|_| ConnectorError::Timeout(format!("connect to {address}")))??
-        ;
+            .map_err(|_| ConnectorError::Timeout(format!("connect to {address}")))??;
         stream.set_nodelay(true).ok();
 
         let transaction = self

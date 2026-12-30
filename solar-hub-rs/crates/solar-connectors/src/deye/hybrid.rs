@@ -88,8 +88,14 @@ impl DeviceConnector for DeyeHybridConnector {
                 self.normalize(&mut measurements);
                 Ok(measurements)
             }
-            Ok(_) => self.read_cloud("local transport returned no readings").await,
-            Err(e) => self.read_cloud(&format!("local transport failed: {e}")).await,
+            Ok(_) => {
+                self.read_cloud("local transport returned no readings")
+                    .await
+            }
+            Err(e) => {
+                self.read_cloud(&format!("local transport failed: {e}"))
+                    .await
+            }
         }
     }
 
@@ -112,10 +118,7 @@ impl DeviceConnector for DeyeHybridConnector {
                 let cloud_health = cloud.health().await;
                 Health {
                     state: HealthState::Degraded,
-                    message: format!(
-                        "local: {}; cloud: {}",
-                        local.message, cloud_health.message
-                    ),
+                    message: format!("local: {}; cloud: {}", local.message, cloud_health.message),
                     checked_at: chrono::Utc::now(),
                     latency_ms: cloud_health.latency_ms,
                 }

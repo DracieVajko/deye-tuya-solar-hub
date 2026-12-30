@@ -7,7 +7,7 @@ use crate::deye::register_map::metric_from_alias;
 use crate::{ConnectorError, DeviceConnector, Result};
 use async_trait::async_trait;
 use chrono::{TimeZone, Utc};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use solar_core::model::{
     Capability, Command, CommandOutcome, CommandResult, Device, DeviceKind, Health, Measurement,
@@ -100,7 +100,10 @@ impl DeyeCloudConnector {
         // Business members need a token that carries companyId. Prefer the
         // configured company_id; otherwise try /account/info once per refresh.
         let company_id = if self.company_id.is_empty() {
-            match self.post_with_token("/account/info", json!({}), &temporary).await {
+            match self
+                .post_with_token("/account/info", json!({}), &temporary)
+                .await
+            {
                 Ok(info) => extract_company_id(&info),
                 Err(_) => None,
             }
@@ -178,14 +181,21 @@ impl DeyeCloudConnector {
                 "Deye cloud HTTP {status} on {path}"
             )));
         }
-        let code = value.get("code").and_then(Value::as_str).unwrap_or("1000000");
+        let code = value
+            .get("code")
+            .and_then(Value::as_str)
+            .unwrap_or("1000000");
         if !matches!(code, "1000000" | "0" | "200") {
             return Err(ConnectorError::Protocol(format!(
                 "Deye cloud error {code}: {}",
                 value.get("msg").and_then(Value::as_str).unwrap_or("")
             )));
         }
-        Ok(value.get("result").or_else(|| value.get("data")).cloned().unwrap_or(value))
+        Ok(value
+            .get("result")
+            .or_else(|| value.get("data"))
+            .cloned()
+            .unwrap_or(value))
     }
 
     async fn post_with_token(&self, path: &str, body: Value, token: &str) -> Result<Value> {
@@ -359,9 +369,8 @@ impl DeyeCloudConnector {
                     }) else {
                         continue;
                     };
-                    let mut measurement =
-                        Measurement::new(&sn, metric, value, SourceKind::Cloud)
-                            .with_source_metric(key);
+                    let mut measurement = Measurement::new(&sn, metric, value, SourceKind::Cloud)
+                        .with_source_metric(key);
                     measurement.ts = collected;
                     out.push(measurement);
                 }
@@ -375,15 +384,23 @@ fn parse_collection_time(value: Option<&Value>) -> chrono::DateTime<Utc> {
     let Some(raw) = value.and_then(Value::as_i64) else {
         return Utc::now();
     };
-    let ms = if raw > 100_000_000_000 { raw } else { raw * 1000 };
-    Utc.timestamp_millis_opt(ms).single().unwrap_or_else(Utc::now)
+    let ms = if raw > 100_000_000_000 {
+        raw
+    } else {
+        raw * 1000
+    };
+    Utc.timestamp_millis_opt(ms)
+        .single()
+        .unwrap_or_else(Utc::now)
 }
 
 fn extract_company_id(value: &Value) -> Option<String> {
-    for scope in [value, value.get("result").unwrap_or(&Value::Null), value.get("data").unwrap_or(&Value::Null)] {
-        let candidate = scope
-            .get("companyId")
-            .or_else(|| scope.get("company_id"));
+    for scope in [
+        value,
+        value.get("result").unwrap_or(&Value::Null),
+        value.get("data").unwrap_or(&Value::Null),
+    ] {
+        let candidate = scope.get("companyId").or_else(|| scope.get("company_id"));
         match candidate {
             Some(Value::String(text)) if !text.is_empty() => return Some(text.clone()),
             Some(Value::Number(number)) => return Some(number.to_string()),
@@ -397,22 +414,54 @@ fn extract_company_id(value: &Value) -> Option<String> {
 /// ever be submitted; everything else is rejected before any network call.
 const CLOUD_ORDERS: &[(&str, &str, &str)] = &[
     ("work_mode", "/order/sys/workMode/update", "workMode"),
-    ("set_inverter_work_mode", "/order/sys/workMode/update", "workMode"),
-    ("energy_pattern", "/order/sys/energyPattern/update", "energyPattern"),
-    ("set_inverter_energy_pattern", "/order/sys/energyPattern/update", "energyPattern"),
+    (
+        "set_inverter_work_mode",
+        "/order/sys/workMode/update",
+        "workMode",
+    ),
+    (
+        "energy_pattern",
+        "/order/sys/energyPattern/update",
+        "energyPattern",
+    ),
+    (
+        "set_inverter_energy_pattern",
+        "/order/sys/energyPattern/update",
+        "energyPattern",
+    ),
     ("solar_sell", "/order/sys/solarSell/control", "solarSell"),
-    ("set_inverter_solar_sell", "/order/sys/solarSell/control", "solarSell"),
+    (
+        "set_inverter_solar_sell",
+        "/order/sys/solarSell/control",
+        "solarSell",
+    ),
     ("max_power", "/order/sys/power/update", "power"),
     ("set_inverter_max_power", "/order/sys/power/update", "power"),
     ("battery_parameter", "/order/battery/parameter/update", ""),
-    ("set_battery_charge_current", "/order/battery/parameter/update", ""),
-    ("set_battery_discharge_current", "/order/battery/parameter/update", ""),
+    (
+        "set_battery_charge_current",
+        "/order/battery/parameter/update",
+        "",
+    ),
+    (
+        "set_battery_discharge_current",
+        "/order/battery/parameter/update",
+        "",
+    ),
     ("tou", "/order/sys/tou/update", ""),
     ("set_inverter_tou", "/order/sys/tou/update", ""),
     ("tou_switch", "/order/sys/tou/switch", "touSwitch"),
-    ("set_inverter_tou_switch", "/order/sys/tou/switch", "touSwitch"),
+    (
+        "set_inverter_tou_switch",
+        "/order/sys/tou/switch",
+        "touSwitch",
+    ),
     ("peak_shaving", "/order/gridPeakShaving/control", ""),
-    ("set_inverter_peak_shaving", "/order/gridPeakShaving/control", ""),
+    (
+        "set_inverter_peak_shaving",
+        "/order/gridPeakShaving/control",
+        "",
+    ),
     ("smart_load", "/order/smartload/update", ""),
     ("set_inverter_smart_load", "/order/smartload/update", ""),
 ];
@@ -430,7 +479,10 @@ fn build_order_payload(
     params: &serde_json::Value,
 ) -> Result<serde_json::Value> {
     let mut payload = serde_json::Map::new();
-    payload.insert("deviceSn".into(), serde_json::Value::String(device_sn.to_string()));
+    payload.insert(
+        "deviceSn".into(),
+        serde_json::Value::String(device_sn.to_string()),
+    );
     match params {
         serde_json::Value::Null => {}
         serde_json::Value::Object(map) => {
@@ -597,10 +649,7 @@ impl DeviceConnector for DeyeCloudConnector {
                 tokio::time::sleep(Duration::from_secs(3)).await;
             }
             match self
-                .post(
-                    &format!("/order/{order_id}"),
-                    serde_json::json!({}),
-                )
+                .post(&format!("/order/{order_id}"), serde_json::json!({}))
                 .await
             {
                 Ok(status_value) => {
@@ -666,7 +715,6 @@ impl DeviceConnector for DeyeCloudConnector {
     }
 }
 
-
 #[cfg(test)]
 mod order_tests {
     use super::*;
@@ -704,12 +752,8 @@ mod order_tests {
 
     #[test]
     fn payload_accepts_value_or_named_fields() {
-        let payload = build_order_payload(
-            "SN1",
-            "workMode",
-            &serde_json::json!({"value": 1}),
-        )
-        .unwrap();
+        let payload =
+            build_order_payload("SN1", "workMode", &serde_json::json!({"value": 1})).unwrap();
         assert_eq!(payload["deviceSn"], "SN1");
         assert_eq!(payload["workMode"], 1);
 
@@ -727,8 +771,6 @@ mod order_tests {
     #[test]
     fn payload_rejects_empty_and_nested_fields() {
         assert!(build_order_payload("SN1", "workMode", &serde_json::json!({})).is_err());
-        assert!(
-            build_order_payload("SN1", "", &serde_json::json!({"a": {"b": 1}})).is_err()
-        );
+        assert!(build_order_payload("SN1", "", &serde_json::json!({"a": {"b": 1}})).is_err());
     }
 }

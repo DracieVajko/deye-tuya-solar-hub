@@ -24,7 +24,11 @@ impl AiClient {
     }
 
     /// Build a compact, human-readable snapshot of the current state.
-    pub fn build_context(overview: &EnergyOverview, devices: &[Device], include_devices: bool) -> String {
+    pub fn build_context(
+        overview: &EnergyOverview,
+        devices: &[Device],
+        include_devices: bool,
+    ) -> String {
         let mut context = String::new();
         context.push_str("Current energy telemetry (value, unit, freshness):\n");
         if overview.values.is_empty() {
@@ -83,8 +87,8 @@ impl AiClient {
                 text.chars().take(200).collect::<String>()
             ));
         }
-        let value: Value = serde_json::from_str(&text)
-            .map_err(|e| format!("invalid JSON from {url}: {e}"))?;
+        let value: Value =
+            serde_json::from_str(&text).map_err(|e| format!("invalid JSON from {url}: {e}"))?;
         let mut models = Vec::new();
         if let Some(data) = value.get("data").and_then(Value::as_array) {
             for item in data {
@@ -129,7 +133,9 @@ impl AiClient {
 
     async fn complete(&self, messages: Value) -> anyhow::Result<String> {
         if !self.config.enabled {
-            anyhow::bail!("AI advisor is disabled (set [ai] enabled = true or run `solarhub setup`)");
+            anyhow::bail!(
+                "AI advisor is disabled (set [ai] enabled = true or run `solarhub setup`)"
+            );
         }
         if self.config.base_url.trim().is_empty() {
             anyhow::bail!("[ai] base_url is empty");
@@ -216,7 +222,8 @@ mod tests {
         assert_eq!(extract_content(&ollama).as_deref(), Some("hi"));
         let legacy = json!({"response": "ok"});
         assert_eq!(extract_content(&legacy).as_deref(), Some("ok"));
-        let reasoning = json!({"choices": [{"message": {"content": "", "reasoning_content": "thinking"}}]});
+        let reasoning =
+            json!({"choices": [{"message": {"content": "", "reasoning_content": "thinking"}}]});
         assert_eq!(extract_content(&reasoning).as_deref(), Some("thinking"));
         assert_eq!(extract_content(&json!({})), None);
     }

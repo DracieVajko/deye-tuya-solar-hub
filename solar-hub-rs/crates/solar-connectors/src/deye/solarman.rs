@@ -168,10 +168,7 @@ impl SolarmanV5 {
         }
         let payload = &response[..3 + byte_count];
         let expected = crc16(payload);
-        let actual = u16::from_le_bytes([
-            response[3 + byte_count],
-            response[3 + byte_count + 1],
-        ]);
+        let actual = u16::from_le_bytes([response[3 + byte_count], response[3 + byte_count + 1]]);
         if expected != actual {
             return Err(ConnectorError::Protocol(format!(
                 "RTU CRC mismatch: expected {expected:04x}, got {actual:04x}"

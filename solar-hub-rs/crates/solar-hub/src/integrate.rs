@@ -10,17 +10,37 @@ use std::process::Command;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const TARGETS: &[(&str, &str, &str)] = &[
-    ("claude-code", "Claude Code", "~/.claude.json or `claude mcp add`"),
-    ("claude-desktop", "Claude Desktop", "claude_desktop_config.json"),
+    (
+        "claude-code",
+        "Claude Code",
+        "~/.claude.json or `claude mcp add`",
+    ),
+    (
+        "claude-desktop",
+        "Claude Desktop",
+        "claude_desktop_config.json",
+    ),
     ("codex", "Codex CLI", "~/.codex/config.toml"),
     ("opencode", "OpenCode", "~/.config/opencode/opencode.json"),
     ("cursor", "Cursor", "~/.cursor/mcp.json"),
-    ("windsurf", "Windsurf", "~/.codeium/windsurf/mcp_config.json"),
+    (
+        "windsurf",
+        "Windsurf",
+        "~/.codeium/windsurf/mcp_config.json",
+    ),
     ("cindy", "Cindy", "plugin solar-energy-hub / MCP"),
     ("hermes", "Hermes", "OpenAI endpoint + MCP"),
     ("claw", "Claw / OpenClaw", "OpenAI endpoint + MCP"),
-    ("chatgpt", "ChatGPT (web/desktop)", "OpenAPI Actions / remote MCP"),
-    ("generic", "Generic OpenAI / MCP client", "base_url + MCP JSON"),
+    (
+        "chatgpt",
+        "ChatGPT (web/desktop)",
+        "OpenAPI Actions / remote MCP",
+    ),
+    (
+        "generic",
+        "Generic OpenAI / MCP client",
+        "base_url + MCP JSON",
+    ),
 ];
 
 fn home() -> PathBuf {
@@ -83,8 +103,7 @@ fn claude_desktop_path() -> PathBuf {
     }
     #[cfg(target_os = "macos")]
     {
-        home()
-            .join("Library/Application Support/Claude/claude_desktop_config.json")
+        home().join("Library/Application Support/Claude/claude_desktop_config.json")
     }
     #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     {
@@ -142,8 +161,7 @@ fn backup(path: &Path) -> Result<()> {
             .unwrap_or_default()
             .as_secs();
         let backup = PathBuf::from(format!("{}.bak-solarhub-{ts}", path.display()));
-        fs::copy(path, &backup)
-            .with_context(|| format!("cannot back up {}", path.display()))?;
+        fs::copy(path, &backup).with_context(|| format!("cannot back up {}", path.display()))?;
         println!("  backup: {}", backup.display());
     }
     Ok(())
@@ -211,7 +229,10 @@ fn show(target: &str, hub: &str) {
         }
         "codex" => {
             println!("Codex CLI");
-            println!("  config file: {}", home().join(".codex/config.toml").display());
+            println!(
+                "  config file: {}",
+                home().join(".codex/config.toml").display()
+            );
             println!("\n[mcp_servers.solarhub]\ncommand = \"solarhub\"\nargs = [\"mcp\"]");
         }
         "opencode" => {
@@ -235,7 +256,10 @@ fn show(target: &str, hub: &str) {
         }
         "cursor" => {
             println!("Cursor");
-            println!("  config file: {}", home().join(".cursor/mcp.json").display());
+            println!(
+                "  config file: {}",
+                home().join(".cursor/mcp.json").display()
+            );
             println!("\n{}", mcp_json_snippet());
         }
         "windsurf" => {
@@ -248,33 +272,62 @@ fn show(target: &str, hub: &str) {
         }
         "cindy" => {
             println!("Cindy");
-            println!("  recommended: install the bundled plugin `solar-energy-hub` (Energy panel + settings + tools).");
-            println!("  alternative MCP server: add a local MCP server with command `solarhub`, args `mcp`.");
-            println!("  plugin settings: Hub URL http://127.0.0.1:8787 (or localhost:8787); credentials stay on the hub.");
+            println!(
+                "  recommended: install the bundled plugin `solar-energy-hub` (Energy panel + settings + tools)."
+            );
+            println!(
+                "  alternative MCP server: add a local MCP server with command `solarhub`, args `mcp`."
+            );
+            println!(
+                "  plugin settings: Hub URL http://127.0.0.1:8787 (or localhost:8787); credentials stay on the hub."
+            );
         }
         "hermes" => {
             println!("Hermes");
-            println!("  Option A - OpenAI-compatible provider/model:\n{}\n", openai_snippet(hub));
-            println!("  Option B - MCP server (if Hermes supports MCP stdio):\n{}", mcp_json_snippet());
+            println!(
+                "  Option A - OpenAI-compatible provider/model:\n{}\n",
+                openai_snippet(hub)
+            );
+            println!(
+                "  Option B - MCP server (if Hermes supports MCP stdio):\n{}",
+                mcp_json_snippet()
+            );
         }
         "claw" => {
             println!("Claw / OpenClaw");
-            println!("  Option A - OpenAI-compatible provider/model:\n{}\n", openai_snippet(hub));
+            println!(
+                "  Option A - OpenAI-compatible provider/model:\n{}\n",
+                openai_snippet(hub)
+            );
             println!("  Option B - MCP server (stdio or HTTP):");
             println!("    stdio: command `solarhub`, args `[\"mcp\"]`");
-            println!("    HTTP : {}/mcp (POST JSON-RPC; add bearer token header if configured)", hub.trim_end_matches('/'));
-            println!("\n  Skill/instructions file you can point an agent at: solar-agent-pack/SKILL.md");
+            println!(
+                "    HTTP : {}/mcp (POST JSON-RPC; add bearer token header if configured)",
+                hub.trim_end_matches('/')
+            );
+            println!(
+                "\n  Skill/instructions file you can point an agent at: solar-agent-pack/SKILL.md"
+            );
         }
         "chatgpt" => {
             println!("ChatGPT (web / desktop custom GPT)");
             println!("  ChatGPT cannot reach 127.0.0.1 directly. Expose the hub over HTTPS first,");
-            println!("  e.g. `cloudflared tunnel --url http://127.0.0.1:8787` or Tailscale Funnel.");
+            println!(
+                "  e.g. `cloudflared tunnel --url http://127.0.0.1:8787` or Tailscale Funnel."
+            );
             println!("  Then import this OpenAPI spec in the GPT Actions editor:");
             println!("    {}/openapi.json", hub.trim_end_matches('/'));
-            println!("  or add the HTTPS `/mcp` URL as a remote MCP connector if your ChatGPT plan supports it.");
-            println!("  Use bearer authentication when the hub has an API token. Read/advice endpoints are");
+            println!(
+                "  or add the HTTPS `/mcp` URL as a remote MCP connector if your ChatGPT plan supports it."
+            );
+            println!(
+                "  Use bearer authentication when the hub has an API token. Read/advice endpoints are"
+            );
             println!("  sufficient for ChatGPT; do not expose command endpoints without a token.");
-            println!("\n  OpenAI-compatible endpoint for API-style clients:\n{}", openai_snippet(hub));
+            println!(
+                "\n  OpenAI-compatible endpoint for API-style clients:\n{}",
+                openai_snippet(hub)
+            );
         }
         "generic" => {
             println!("Generic OpenAI-compatible client / agent harness");
@@ -309,7 +362,10 @@ fn insert_json_server(path: &Path, family: &str) -> Result<bool> {
         return Ok(false);
     }
     if servers.contains_key("solarhub") {
-        println!("  updating mcpServers.solarhub in {} (absolute binary path)", path.display());
+        println!(
+            "  updating mcpServers.solarhub in {} (absolute binary path)",
+            path.display()
+        );
     }
     servers.insert("solarhub".into(), desired);
     let text = serde_json::to_string_pretty(&root)? + "\n";
@@ -346,7 +402,10 @@ fn insert_opencode_json(path: &Path) -> Result<bool> {
         return Ok(false);
     }
     if servers.contains_key("solarhub") {
-        println!("  updating mcp.servers.solarhub in {} (absolute binary path)", path.display());
+        println!(
+            "  updating mcp.servers.solarhub in {} (absolute binary path)",
+            path.display()
+        );
     }
     servers.insert("solarhub".into(), desired);
     let text = serde_json::to_string_pretty(&root)? + "\n";
@@ -362,7 +421,9 @@ fn install(target: &str, hub: &str) -> Result<()> {
             if command_available("claude") {
                 let output = run_tool(
                     "claude",
-                    &["mcp", "add", "--scope", "user", "solarhub", "--", &exe, "mcp"],
+                    &[
+                        "mcp", "add", "--scope", "user", "solarhub", "--", &exe, "mcp",
+                    ],
                 )?;
                 if output.status.success() {
                     println!("Claude Code: MCP server `solarhub` added (user scope).");
@@ -426,7 +487,9 @@ fn install(target: &str, hub: &str) -> Result<()> {
             )?;
         }
         "cindy" => {
-            println!("Cindy: install the bundled plugin directory `solar-agent-pack/cindy` as `solar-energy-hub` via Cindy Forge, or add MCP server `solarhub mcp` in Cindy settings.");
+            println!(
+                "Cindy: install the bundled plugin directory `solar-agent-pack/cindy` as `solar-energy-hub` via Cindy Forge, or add MCP server `solarhub mcp` in Cindy settings."
+            );
         }
         "hermes" | "claw" | "chatgpt" | "generic" => {
             println!("Automatic config files for `{target}` vary by version; use this snippet:\n");
@@ -447,7 +510,10 @@ pub fn run(target: &str, write: bool, hub: &str) -> Result<()> {
         println!("\nMCP stdio command: solarhub mcp");
         println!("HTTP MCP endpoint: {}/mcp", hub.trim_end_matches('/'));
         println!("OpenAI endpoint  : {}", openai_base(hub));
-        println!("OpenAPI spec     : {}/openapi.json", hub.trim_end_matches('/'));
+        println!(
+            "OpenAPI spec     : {}/openapi.json",
+            hub.trim_end_matches('/')
+        );
         return Ok(());
     }
     if target == "all" {

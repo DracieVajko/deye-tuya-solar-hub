@@ -137,9 +137,7 @@ fn sheet_xml(sheet: &Sheet) -> String {
                 }
                 Cell::Number(number) => {
                     if number.is_finite() {
-                        xml.push_str(&format!(
-                            r#"<c r="{reference}"{style}><v>{number}</v></c>"#
-                        ));
+                        xml.push_str(&format!(r#"<c r="{reference}"{style}><v>{number}</v></c>"#));
                     } else {
                         xml.push_str(&format!(r#"<c r="{reference}"{style}/>"#));
                     }
@@ -309,7 +307,10 @@ pub fn write_xlsx(sheets: &[Sheet]) -> Vec<u8> {
     );
     push("xl/styles.xml", styles_xml());
     for (i, sheet) in sheets.iter().enumerate() {
-        push(&format!("xl/worksheets/sheet{}.xml", i + 1), sheet_xml(sheet));
+        push(
+            &format!("xl/worksheets/sheet{}.xml", i + 1),
+            sheet_xml(sheet),
+        );
     }
     build_zip(&entries)
 }
@@ -325,7 +326,10 @@ fn flatten_json_value(value: &Value) -> Cell {
     match value {
         Value::Null => Cell::from(""),
         Value::Bool(b) => Cell::Bool(*b),
-        Value::Number(n) => n.as_f64().map(Cell::Number).unwrap_or_else(|| Cell::from(n.to_string())),
+        Value::Number(n) => n
+            .as_f64()
+            .map(Cell::Number)
+            .unwrap_or_else(|| Cell::from(n.to_string())),
         Value::String(s) => Cell::from(s.clone()),
         other => Cell::from(other.to_string()),
     }
@@ -339,7 +343,10 @@ fn settings_rows(device_id: &str, snapshot: &Value, out: &mut Vec<Vec<Cell>>) {
             let label = entry.get("label").and_then(Value::as_str).unwrap_or(key);
             let unit = entry.get("unit").and_then(Value::as_str).unwrap_or("");
             let group = entry.get("group").and_then(Value::as_str).unwrap_or("");
-            let writable = entry.get("writable").and_then(Value::as_bool).unwrap_or(false);
+            let writable = entry
+                .get("writable")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
             out.push(vec![
                 Cell::from(device_id),
                 Cell::from(kind),
@@ -362,8 +369,14 @@ fn settings_rows(device_id: &str, snapshot: &Value, out: &mut Vec<Vec<Cell>>) {
         for program in tou {
             let index = program.get("index").and_then(Value::as_u64).unwrap_or(0);
             let time = program.get("time").and_then(Value::as_str).unwrap_or("");
-            let power = program.get("power_w").and_then(Value::as_f64).unwrap_or(0.0);
-            let soc = program.get("soc_percent").and_then(Value::as_f64).unwrap_or(0.0);
+            let power = program
+                .get("power_w")
+                .and_then(Value::as_f64)
+                .unwrap_or(0.0);
+            let soc = program
+                .get("soc_percent")
+                .and_then(Value::as_f64)
+                .unwrap_or(0.0);
             let charge = program.get("charge").and_then(Value::as_str).unwrap_or("");
             out.push(vec![
                 Cell::from(device_id),
@@ -424,34 +437,140 @@ pub fn build_sheets(
         .row_owned(xrow!("period_from", analysis.from.to_rfc3339(), ""))
         .row_owned(xrow!("period_to", analysis.to.to_rfc3339(), ""))
         .row_owned(xrow!("currency", currency.as_str(), ""))
-        .row_owned(xrow!("import_price_per_kwh", analysis.prices.import_price_per_kwh, currency.as_str()))
-        .row_owned(xrow!("export_price_per_kwh", analysis.prices.export_price_per_kwh, currency.as_str()))
-        .row_owned(xrow!("low_tariff_enabled", analysis.prices.low_tariff_enabled, ""))
-        .row_owned(xrow!("low_tariff_import_price_per_kwh", analysis.prices.low_tariff_import_price_per_kwh, currency.as_str()))
-        .row_owned(xrow!("low_tariff_export_price_per_kwh", analysis.prices.low_tariff_export_price_per_kwh, currency.as_str()))
-        .row_owned(xrow!("low_tariff_window", format!("{}–{}", analysis.prices.low_tariff_start, analysis.prices.low_tariff_end), ""))
-        .row_owned(xrow!("grid_fee_per_day", analysis.prices.grid_fee_per_day, currency.as_str()))
-        .row_owned(xrow!("timezone_offset_minutes", analysis.prices.timezone_offset_minutes, "min"))
+        .row_owned(xrow!(
+            "import_price_per_kwh",
+            analysis.prices.import_price_per_kwh,
+            currency.as_str()
+        ))
+        .row_owned(xrow!(
+            "export_price_per_kwh",
+            analysis.prices.export_price_per_kwh,
+            currency.as_str()
+        ))
+        .row_owned(xrow!(
+            "low_tariff_enabled",
+            analysis.prices.low_tariff_enabled,
+            ""
+        ))
+        .row_owned(xrow!(
+            "low_tariff_import_price_per_kwh",
+            analysis.prices.low_tariff_import_price_per_kwh,
+            currency.as_str()
+        ))
+        .row_owned(xrow!(
+            "low_tariff_export_price_per_kwh",
+            analysis.prices.low_tariff_export_price_per_kwh,
+            currency.as_str()
+        ))
+        .row_owned(xrow!(
+            "low_tariff_window",
+            format!(
+                "{}–{}",
+                analysis.prices.low_tariff_start, analysis.prices.low_tariff_end
+            ),
+            ""
+        ))
+        .row_owned(xrow!(
+            "grid_fee_per_day",
+            analysis.prices.grid_fee_per_day,
+            currency.as_str()
+        ))
+        .row_owned(xrow!(
+            "timezone_offset_minutes",
+            analysis.prices.timezone_offset_minutes,
+            "min"
+        ))
         .row_owned(xrow!("pv_kwh", analysis.totals.pv_kwh, "kWh"))
         .row_owned(xrow!("load_kwh", analysis.totals.load_kwh, "kWh"))
-        .row_owned(xrow!("grid_import_kwh", analysis.totals.grid_import_kwh, "kWh"))
-        .row_owned(xrow!("grid_export_kwh", analysis.totals.grid_export_kwh, "kWh"))
-        .row_owned(xrow!("battery_charge_kwh", analysis.totals.battery_charge_kwh, "kWh"))
-        .row_owned(xrow!("battery_discharge_kwh", analysis.totals.battery_discharge_kwh, "kWh"))
-        .row_owned(xrow!("self_consumed_kwh", analysis.totals.self_consumed_kwh, "kWh"))
-        .row_owned(xrow!("import_cost", analysis.totals.import_cost, currency.as_str()))
-        .row_owned(xrow!("export_revenue", analysis.totals.export_revenue, currency.as_str()))
-        .row_owned(xrow!("grid_fee", analysis.totals.grid_fee, currency.as_str()))
-        .row_owned(xrow!("net_cost", analysis.totals.net_cost, currency.as_str()))
-        .row_owned(xrow!("savings_vs_grid", analysis.totals.savings_vs_grid, currency.as_str()))
-        .row_owned(xrow!("self_consumption_rate", analysis.totals.self_consumption_rate, "%"))
-        .row_owned(xrow!("self_sufficiency_rate", analysis.totals.self_sufficiency_rate, "%"))
-        .row_owned(xrow!("co2_avoided_kg", analysis.totals.co2_avoided_kg, "kg"))
-        .row_owned(xrow!("peak_pv_hours", analysis.peak_pv_window.clone().unwrap_or_default(), ""))
-        .row_owned(xrow!("peak_load_hours", analysis.peak_load_window.clone().unwrap_or_default(), ""));
+        .row_owned(xrow!(
+            "grid_import_kwh",
+            analysis.totals.grid_import_kwh,
+            "kWh"
+        ))
+        .row_owned(xrow!(
+            "grid_export_kwh",
+            analysis.totals.grid_export_kwh,
+            "kWh"
+        ))
+        .row_owned(xrow!(
+            "battery_charge_kwh",
+            analysis.totals.battery_charge_kwh,
+            "kWh"
+        ))
+        .row_owned(xrow!(
+            "battery_discharge_kwh",
+            analysis.totals.battery_discharge_kwh,
+            "kWh"
+        ))
+        .row_owned(xrow!(
+            "self_consumed_kwh",
+            analysis.totals.self_consumed_kwh,
+            "kWh"
+        ))
+        .row_owned(xrow!(
+            "import_cost",
+            analysis.totals.import_cost,
+            currency.as_str()
+        ))
+        .row_owned(xrow!(
+            "export_revenue",
+            analysis.totals.export_revenue,
+            currency.as_str()
+        ))
+        .row_owned(xrow!(
+            "grid_fee",
+            analysis.totals.grid_fee,
+            currency.as_str()
+        ))
+        .row_owned(xrow!(
+            "net_cost",
+            analysis.totals.net_cost,
+            currency.as_str()
+        ))
+        .row_owned(xrow!(
+            "savings_vs_grid",
+            analysis.totals.savings_vs_grid,
+            currency.as_str()
+        ))
+        .row_owned(xrow!(
+            "self_consumption_rate",
+            analysis.totals.self_consumption_rate,
+            "%"
+        ))
+        .row_owned(xrow!(
+            "self_sufficiency_rate",
+            analysis.totals.self_sufficiency_rate,
+            "%"
+        ))
+        .row_owned(xrow!(
+            "co2_avoided_kg",
+            analysis.totals.co2_avoided_kg,
+            "kg"
+        ))
+        .row_owned(xrow!(
+            "peak_pv_hours",
+            analysis.peak_pv_window.clone().unwrap_or_default(),
+            ""
+        ))
+        .row_owned(xrow!(
+            "peak_load_hours",
+            analysis.peak_load_window.clone().unwrap_or_default(),
+            ""
+        ));
 
-    let mut daily = Sheet::new("Daily energy")
-        .row_owned(xrow!("date", "pv_kwh", "load_kwh", "grid_import_kwh", "grid_export_kwh", "battery_charge_kwh", "battery_discharge_kwh", "import_cost", "export_revenue", "net_cost", "currency"));
+    let mut daily = Sheet::new("Daily energy").row_owned(xrow!(
+        "date",
+        "pv_kwh",
+        "load_kwh",
+        "grid_import_kwh",
+        "grid_export_kwh",
+        "battery_charge_kwh",
+        "battery_discharge_kwh",
+        "import_cost",
+        "export_revenue",
+        "net_cost",
+        "currency"
+    ));
     for d in &analysis.daily {
         daily = daily.row_owned(vec![
             Cell::from(d.date.clone()),
@@ -469,7 +588,12 @@ pub fn build_sheets(
     }
 
     let mut hourly = Sheet::new("Hourly profile").row_owned(xrow!(
-        "hour", "pv_w", "load_w", "grid_w", "battery_soc_pct", "samples",
+        "hour",
+        "pv_w",
+        "load_w",
+        "grid_w",
+        "battery_soc_pct",
+        "samples",
     ));
     for p in &analysis.hourly_profile {
         hourly = hourly.row_owned(vec![
@@ -483,7 +607,19 @@ pub fn build_sheets(
     }
 
     let mut usage = Sheet::new("Device usage").row_owned(xrow!(
-        "device_id", "name", "kind", "role", "room", "online", "latest_power_w", "energy_total_kwh", "energy_today_kwh", "period_energy_kwh", "estimated_cost", "currency", "metrics_count",
+        "device_id",
+        "name",
+        "kind",
+        "role",
+        "room",
+        "online",
+        "latest_power_w",
+        "energy_total_kwh",
+        "energy_today_kwh",
+        "period_energy_kwh",
+        "estimated_cost",
+        "currency",
+        "metrics_count",
     ));
     for d in &analysis.devices {
         usage = usage.row_owned(vec![
@@ -504,7 +640,17 @@ pub fn build_sheets(
     }
 
     let mut device_sheet = Sheet::new("Devices").row_owned(xrow!(
-        "id", "name", "kind", "manufacturer", "model", "firmware", "role", "room", "icon", "online", "controls",
+        "id",
+        "name",
+        "kind",
+        "manufacturer",
+        "model",
+        "firmware",
+        "role",
+        "room",
+        "icon",
+        "online",
+        "controls",
     ));
     for d in devices {
         device_sheet = device_sheet.row_owned(vec![
@@ -523,7 +669,14 @@ pub fn build_sheets(
     }
 
     let mut latest_sheet = Sheet::new("Latest telemetry").row_owned(xrow!(
-        "device_id", "metric", "source_metric", "value", "unit", "ts", "source", "quality",
+        "device_id",
+        "metric",
+        "source_metric",
+        "value",
+        "unit",
+        "ts",
+        "source",
+        "quality",
     ));
     for m in latest {
         latest_sheet = latest_sheet.row_owned(vec![
@@ -539,7 +692,14 @@ pub fn build_sheets(
     }
 
     let mut history = Sheet::new("History").row_owned(xrow!(
-        "device_id", "metric", "source_metric", "value", "unit", "ts", "source", "quality",
+        "device_id",
+        "metric",
+        "source_metric",
+        "value",
+        "unit",
+        "ts",
+        "source",
+        "quality",
     ));
     for m in measurements {
         history = history.row_owned(vec![
@@ -555,7 +715,15 @@ pub fn build_sheets(
     }
 
     let mut settings = Sheet::new("Settings snapshot").row_owned(xrow!(
-        "device_id", "kind", "section", "key", "label_or_time", "value", "unit", "details", "writable",
+        "device_id",
+        "kind",
+        "section",
+        "key",
+        "label_or_time",
+        "value",
+        "unit",
+        "details",
+        "writable",
     ));
     let mut cached_ids: Vec<&String> = cached_settings.keys().collect();
     cached_ids.sort();
@@ -566,7 +734,14 @@ pub fn build_sheets(
     }
 
     let mut recs = Sheet::new("AI recommendations").row_owned(xrow!(
-        "id", "priority", "title", "detail", "window", "template", "rule_when", "rule_action",
+        "id",
+        "priority",
+        "title",
+        "detail",
+        "window",
+        "template",
+        "rule_when",
+        "rule_action",
     ));
     for r in &analysis.recommendations {
         let (rule_when, rule_action) = r
@@ -619,13 +794,7 @@ pub async fn build_workbook(
     let config = runtime.config_snapshot().await;
     let devices = runtime.devices_snapshot().await;
     let overview = runtime.overview().await;
-    let analysis = analysis::build_analysis(
-        &runtime.store,
-        &config,
-        &devices,
-        &overview,
-        hours,
-    )?;
+    let analysis = analysis::build_analysis(&runtime.store, &config, &devices, &overview, hours)?;
     let from = analysis.from;
     let to = analysis.to;
     let measurements = runtime
@@ -633,10 +802,7 @@ pub async fn build_workbook(
         .list_measurements_between(Some(from), Some(to), 100_000)
         .map_err(|e| e.to_string())?;
     let latest = runtime.store.latest_all().map_err(|e| e.to_string())?;
-    let cached_settings = runtime
-        .store
-        .list_cached_settings()
-        .unwrap_or_default();
+    let cached_settings = runtime.store.list_cached_settings().unwrap_or_default();
     let sheets = build_sheets(
         &analysis,
         &measurements,
@@ -658,13 +824,7 @@ pub async fn build_dataset(
     let config = runtime.config_snapshot().await;
     let devices = runtime.devices_snapshot().await;
     let overview = runtime.overview().await;
-    let analysis = analysis::build_analysis(
-        &runtime.store,
-        &config,
-        &devices,
-        &overview,
-        hours,
-    )?;
+    let analysis = analysis::build_analysis(&runtime.store, &config, &devices, &overview, hours)?;
     let cached = runtime.store.list_cached_settings().unwrap_or_default();
     let latest_all = runtime.store.latest_all().unwrap_or_default();
     let mut device_payload = Vec::new();
@@ -709,7 +869,10 @@ pub async fn build_dataset(
     let rules = runtime.rules_snapshot().await;
     let mut prices = serde_json::to_value(&analysis.prices).unwrap_or_default();
     if let Some(obj) = prices.as_object_mut() {
-        obj.insert("co2_kg_per_kwh".into(), serde_json::json!(config.energy.co2_kg_per_kwh));
+        obj.insert(
+            "co2_kg_per_kwh".into(),
+            serde_json::json!(config.energy.co2_kg_per_kwh),
+        );
     }
     Ok(serde_json::json!({
         "generated_at": Utc::now(),

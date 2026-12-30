@@ -40,7 +40,9 @@ pub fn push(entry: LogEntry) {
 
 pub fn snapshot(limit: usize, min_level: Option<&str>, query: Option<&str>) -> Vec<LogEntry> {
     let min_rank = min_level.map(level_rank).unwrap_or(0);
-    let needle = query.map(|q| q.trim().to_lowercase()).filter(|q| !q.is_empty());
+    let needle = query
+        .map(|q| q.trim().to_lowercase())
+        .filter(|q| !q.is_empty());
     let guard = match buffer().lock() {
         Ok(g) => g,
         Err(e) => e.into_inner(),

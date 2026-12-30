@@ -80,7 +80,11 @@ pub fn platform_asset_name() -> Option<String> {
     } else {
         return None;
     };
-    let ext = if cfg!(target_os = "windows") { "zip" } else { "tar.gz" };
+    let ext = if cfg!(target_os = "windows") {
+        "zip"
+    } else {
+        "tar.gz"
+    };
     Some(format!("solarhub-{os}-{arch}.{ext}"))
 }
 
@@ -278,7 +282,13 @@ pub fn start() -> Result<()> {
 
 /// `solarhub update --from-ui`: the updater started by [`start`].
 pub async fn run_from_ui() -> Result<()> {
-    let options = UpdateOptions { check: false, force: false, tag: None, yes: true, repo: None };
+    let options = UpdateOptions {
+        check: false,
+        force: false,
+        tag: None,
+        yes: true,
+        repo: None,
+    };
     let result = run(options).await;
     match &result {
         // On Windows a helper swaps the file after this process ends.
@@ -328,10 +338,8 @@ fn private_temp_dir(prefix: &str) -> Result<PathBuf> {
     let mut rng = rand::thread_rng();
     for _ in 0..8 {
         let token = rng.next_u64();
-        let dir = std::env::temp_dir().join(format!(
-            "{prefix}-{}-{token:016x}",
-            std::process::id()
-        ));
+        let dir =
+            std::env::temp_dir().join(format!("{prefix}-{}-{token:016x}", std::process::id()));
         #[allow(unused_mut)]
         let mut builder = std::fs::DirBuilder::new();
         #[cfg(unix)]
@@ -377,7 +385,10 @@ async fn download_bytes(client: &reqwest::Client, url: &str) -> Result<Vec<u8>> 
     {
         let _ = std::fs::remove_dir_all(&temp_dir);
         if bytes.len() > 200 * 1024 * 1024 {
-            bail!("release asset is unexpectedly large ({} bytes)", bytes.len());
+            bail!(
+                "release asset is unexpectedly large ({} bytes)",
+                bytes.len()
+            );
         }
         return Ok(bytes);
     }
@@ -397,7 +408,10 @@ async fn download_bytes(client: &reqwest::Client, url: &str) -> Result<Vec<u8>> 
         .await
         .map_err(|e| anyhow!("download read failed: {e}"))?;
     if bytes.len() > 200 * 1024 * 1024 {
-        bail!("release asset is unexpectedly large ({} bytes)", bytes.len());
+        bail!(
+            "release asset is unexpectedly large ({} bytes)",
+            bytes.len()
+        );
     }
     Ok(bytes.to_vec())
 }
@@ -415,9 +429,7 @@ fn verify_checksum(bytes: &[u8], checksum_text: &str) -> Result<()> {
     hasher.update(bytes);
     let actual = hex::encode(hasher.finalize());
     if actual != expected {
-        bail!(
-            "checksum mismatch: expected {expected}, downloaded {actual}; refusing to install"
-        );
+        bail!("checksum mismatch: expected {expected}, downloaded {actual}; refusing to install");
     }
     Ok(())
 }
@@ -562,7 +574,11 @@ fn run_privileged(command: &str, args: &[&str]) -> Result<()> {
         Command::new("sudo").arg(command).args(args).status()?
     };
     if !status.success() {
-        bail!("{command} {} failed (exit {:?})", args.join(" "), status.code());
+        bail!(
+            "{command} {} failed (exit {:?})",
+            args.join(" "),
+            status.code()
+        );
     }
     Ok(())
 }
@@ -638,11 +654,7 @@ fn restart_unix() -> Result<()> {
         .args(["bootout", &format!("gui/{uid}/com.solarhub")])
         .status();
     let status = Command::new("launchctl")
-        .args([
-            "bootstrap",
-            &format!("gui/{uid}"),
-            &plist.to_string_lossy(),
-        ])
+        .args(["bootstrap", &format!("gui/{uid}"), &plist.to_string_lossy()])
         .status()?;
     if !status.success() {
         bail!("launchctl bootstrap failed; restart the hub manually");
@@ -660,8 +672,9 @@ fn restart_unix() -> Result<()> {
         .map(|s| s.success())
         .unwrap_or(false);
     if unit.exists() || active {
-        run_privileged("systemctl", &["restart", "solarhub"])
-            .context("binary updated, but systemd restart failed; run `sudo systemctl restart solarhub`")?;
+        run_privileged("systemctl", &["restart", "solarhub"]).context(
+            "binary updated, but systemd restart failed; run `sudo systemctl restart solarhub`",
+        )?;
         println!("systemd service 'solarhub' restarted with the new version.");
     } else {
         println!("No systemd service detected; start `solarhub serve` to use the new version.");
@@ -820,9 +833,7 @@ async fn download_release(release: &ReleaseInfo) -> Result<Download> {
     let bytes = download_bytes(&client, asset_url).await?;
     let checksum_name = format!("{asset}.sha256");
     let checksum_url = release.assets.get(&checksum_name).ok_or_else(|| {
-        anyhow::anyhow!(
-            "release has no {checksum_name}; refusing to install an unverified update"
-        )
+        anyhow::anyhow!("release has no {checksum_name}; refusing to install an unverified update")
     })?;
     let checksum_bytes = download_bytes(&client, checksum_url).await?;
     let checksum_text = String::from_utf8_lossy(&checksum_bytes);
@@ -838,7 +849,10 @@ async fn download_release(release: &ReleaseInfo) -> Result<Download> {
     };
     let new_bin = extract_archive(&archive, &extract_dir, exe_name)?;
     check_runs(&new_bin, &release.version)?;
-    Ok(Download { folder: temp_base, binary: new_bin })
+    Ok(Download {
+        folder: temp_base,
+        binary: new_bin,
+    })
 }
 
 pub async fn run(options: UpdateOptions) -> Result<()> {
@@ -869,23 +883,39 @@ pub async fn run(options: UpdateOptions) -> Result<()> {
             if names.is_empty() {
                 "(none)".to_string()
             } else {
-                names.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", ")
+                names
+                    .iter()
+                    .map(|s| s.as_str())
+                    .collect::<Vec<_>>()
+                    .join(", ")
             }
         );
     }
     if options.check {
         if newer {
-            println!("Update available: {current} -> {} ({asset})", release.version);
+            println!(
+                "Update available: {current} -> {} ({asset})",
+                release.version
+            );
             println!("Run `solarhub update` to install it.");
         } else {
-            println!("Already up to date ({current}); newest release is {}.", release.version);
+            println!(
+                "Already up to date ({current}); newest release is {}.",
+                release.version
+            );
         }
         return Ok(());
     }
     if newer {
-        println!("Update available: {current} -> {} ({asset})", release.version);
+        println!(
+            "Update available: {current} -> {} ({asset})",
+            release.version
+        );
     } else {
-        println!("Reinstalling latest version {} ({asset})...", release.version);
+        println!(
+            "Reinstalling latest version {} ({asset})...",
+            release.version
+        );
     }
     if !options.yes {
         if !std::io::stdin().is_terminal() {
@@ -901,7 +931,10 @@ pub async fn run(options: UpdateOptions) -> Result<()> {
         }
     }
     println!("Downloading {asset}...");
-    let Download { folder: temp_base, binary: new_bin } = download_release(&release).await?;
+    let Download {
+        folder: temp_base,
+        binary: new_bin,
+    } = download_release(&release).await?;
     println!("Checksum verified (SHA-256).");
     #[cfg(target_os = "windows")]
     {
