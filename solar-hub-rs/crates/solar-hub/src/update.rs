@@ -848,6 +848,13 @@ struct Download {
     binary: PathBuf,
 }
 
+/// The temp folder goes away when the download is dropped, also on error.
+impl Drop for Download {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.folder);
+    }
+}
+
 /// The new program has to start here before it replaces the old one.
 fn check_runs(binary: &Path, version: &str) -> Result<()> {
     let output = Command::new(binary)
@@ -880,10 +887,13 @@ async fn download_release(release: &ReleaseInfo) -> Result<Download> {
     let checksum_bytes = download_bytes(&client, checksum_url).await?;
     let checksum_text = String::from_utf8_lossy(&checksum_bytes);
     verify_checksum(&bytes, &checksum_text)?;
-    let temp_base = private_temp_dir("solarhub-update")?;
-    let archive = temp_base.join(&asset);
+    let mut download = Download {
+        folder: private_temp_dir("solarhub-update")?,
+        binary: PathBuf::new(),
+    };
+    let archive = download.folder.join(&asset);
     std::fs::write(&archive, &bytes)?;
-    let extract_dir = temp_base.join("extracted");
+    let extract_dir = download.folder.join("extracted");
     let exe_name = if cfg!(target_os = "windows") {
         "solarhub.exe"
     } else {
@@ -891,10 +901,8 @@ async fn download_release(release: &ReleaseInfo) -> Result<Download> {
     };
     let new_bin = extract_archive(&archive, &extract_dir, exe_name)?;
     check_runs(&new_bin, &release.version)?;
-    Ok(Download {
-        folder: temp_base,
-        binary: new_bin,
-    })
+    download.binary = new_bin;
+    Ok(download)
 }
 
 pub async fn run(options: UpdateOptions) -> Result<()> {
@@ -973,23 +981,21 @@ pub async fn run(options: UpdateOptions) -> Result<()> {
         }
     }
     println!("Downloading {asset}...");
-    let Download {
-        folder: temp_base,
-        binary: new_bin,
-    } = download_release(&release).await?;
+    let download = download_release(&release).await?;
+    let new_bin = download.binary.clone();
     println!("Checksum verified (SHA-256).");
     #[cfg(target_os = "windows")]
     {
         install_windows(&new_bin)?;
-        let _ = std::fs::remove_dir_all(&temp_base);
+        drop(download);
         println!("Update to {} staged; restarting shortly.", release.version);
     }
     #[cfg(unix)]
     {
         let installed = install_unix(&new_bin)?;
         println!("Updated binary: {}", installed.display());
+        drop(download);
         restart_unix()?;
-        let _ = std::fs::remove_dir_all(&temp_base);
         println!("Update to {} complete.", release.version);
     }
     Ok(())
