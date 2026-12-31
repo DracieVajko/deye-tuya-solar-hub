@@ -1,5 +1,10 @@
 # Changelog — Deye & Tuya Solar Hub (standalone)
 
+## [Unreleased]
+
+- **Agent interface:** `solarhub agent doctor` (JSON problems with fix commands), `agent setup` (non-interactive, flags or answers file, keys only from env/file/prompt), `agent providers list|set|test`, `agent integrate` (+ `--remove`, `--skill`), `agent mcp`. The hub writes `agent.json` so agents find it.
+- **MCP tools:** `capabilities`, `get_config`, `update_config`, `update_check`, `update_status`, `update_apply`, `temp_files`, `temp_clean`, `service_status`, `service_restart`. Changes need `confirm: true` and are logged to `agent-audit.log`.
+
 ## 1.0.13 — 2026-12-31
 
 - Installers: Windows setup (Start menu, uninstall entry, optional start at sign-in), macOS "Solar Hub.app" in a .dmg, Linux .deb with a per-user service. The existing archives stay for the built-in updater.
