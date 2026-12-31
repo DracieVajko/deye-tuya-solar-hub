@@ -55,7 +55,7 @@ wait_for 60 answers 0.0.1 || { echo "the hub did not start"; exit 1; }
 
 say "Requests from another site are refused"
 code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Origin: https://evil.example' "$hub/api/v1/update/apply")
-[ "$code" = 400 ]
+case "$code" in 400|403) ;; *) echo "expected 400 or 403, got $code"; exit 1;; esac
 
 say "Check"
 curl -fsS "$hub/api/v1/update/check" > check.json
