@@ -9,7 +9,7 @@ use crate::mcp::McpServer;
 use crate::pv;
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 use axum::extract::{Path, Query, Request, State};
-use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
+use axum::http::{HeaderValue, StatusCode, header};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
@@ -133,7 +133,8 @@ pub fn router(runtime: AppState) -> Router {
         .route("/api/v1/tuya/discover", get(tuya_discover))
         .route("/api/v1/ws/telemetry", get(ws_telemetry))
         .with_state(state)
-        .layer(middleware::from_fn_with_state(runtime, auth))
+        .layer(middleware::from_fn_with_state(runtime.clone(), auth))
+        .layer(middleware::from_fn_with_state(runtime, browser_guard))
         .layer(middleware::from_fn(security_headers))
 }
 
@@ -163,6 +164,61 @@ async fn security_headers(request: Request, next: Next) -> Response {
         );
     }
     response
+}
+
+/// `true` when the Host header names this computer directly: an IP literal or
+/// `localhost`. DNS rebinding needs a domain name that the attacker controls.
+fn host_is_direct(host: &str, configured: &str) -> bool {
+    let name = if let Some(rest) = host.strip_prefix('[') {
+        rest.split(']').next().unwrap_or_default()
+    } else {
+        host.rsplit_once(':').map_or(host, |(name, port)| {
+            if port.chars().all(|c| c.is_ascii_digit()) {
+                name
+            } else {
+                host
+            }
+        })
+    };
+    let name = name.trim_end_matches('.');
+    name.eq_ignore_ascii_case("localhost")
+        || name.parse::<std::net::IpAddr>().is_ok()
+        || (!configured.is_empty() && name.eq_ignore_ascii_case(configured))
+}
+
+/// Without an API token the browser is the only gate, so refuse what a foreign
+/// web page could send through it: DNS-rebinding requests (foreign Host),
+/// cross-site writes and cross-site WebSocket connections (foreign Origin).
+async fn browser_guard(State(runtime): State<AppState>, request: Request, next: Next) -> Response {
+    let config = runtime.config_snapshot().await;
+    if !config.hub.api_token.trim().is_empty() {
+        return next.run(request).await;
+    }
+    let headers = request.headers();
+    let host = headers
+        .get(header::HOST)
+        .and_then(|value| value.to_str().ok())
+        .unwrap_or_default();
+    if !host.is_empty() && !host_is_direct(host, &config.hub.host) {
+        return (
+            StatusCode::MISDIRECTED_REQUEST,
+            Json(json!({"error": "unknown Host; open the hub by its IP address or localhost, or set hub.api_token"})),
+        )
+            .into_response();
+    }
+    let unsafe_method = !matches!(
+        *request.method(),
+        axum::http::Method::GET | axum::http::Method::HEAD | axum::http::Method::OPTIONS
+    );
+    let websocket = headers.contains_key(header::UPGRADE);
+    if (unsafe_method || websocket) && !same_origin(headers) {
+        return (
+            StatusCode::FORBIDDEN,
+            Json(json!({"error": "cross-site request refused"})),
+        )
+            .into_response();
+    }
+    next.run(request).await
 }
 
 fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
@@ -1930,18 +1986,21 @@ async fn ai_chat(
     })))
 }
 
-async fn mcp_http(
-    State(runtime): State<AppState>,
-    headers: HeaderMap,
-    Json(message): Json<Value>,
-) -> Response {
+fn loopback_base(host: &str, port: u16) -> String {
+    let host = match host.trim() {
+        "" | "0.0.0.0" => "127.0.0.1".to_string(),
+        "::" | "[::]" => "[::1]".to_string(),
+        h if h.contains(':') && !h.starts_with('[') => format!("[{h}]"),
+        h => h.to_string(),
+    };
+    format!("http://{host}:{port}")
+}
+
+async fn mcp_http(State(runtime): State<AppState>, Json(message): Json<Value>) -> Response {
     let config = runtime.config_snapshot().await;
-    let host = headers
-        .get(header::HOST)
-        .and_then(|value| value.to_str().ok())
-        .map(str::to_string)
-        .unwrap_or_else(|| format!("{}:{}", config.hub.host, config.hub.port));
-    let base = format!("http://{host}");
+    // Never take the address from the request: a forged Host header would make
+    // the hub send its own API token to another server.
+    let base = loopback_base(&config.hub.host, config.hub.port);
     let server = McpServer::new(&base, &config.hub.api_token);
     match server.handle_message(&message).await {
         Some(envelope) => Json(envelope).into_response(),
@@ -1993,7 +2052,53 @@ async fn handle_socket(mut socket: WebSocket, runtime: AppState) {
 
 #[cfg(test)]
 mod tests {
-    use super::constant_time_eq;
+    use super::{constant_time_eq, host_is_direct, loopback_base, same_origin};
+    use axum::http::{HeaderMap, HeaderValue, header};
+
+    #[test]
+    fn rebinding_hosts_are_refused_and_direct_hosts_pass() {
+        for ok in [
+            "127.0.0.1:8787",
+            "localhost:8787",
+            "[::1]:8787",
+            "192.168.1.5",
+            "LOCALHOST",
+            "solarhub.lan:80",
+        ] {
+            assert!(host_is_direct(ok, "solarhub.lan"), "{ok}");
+        }
+        for bad in [
+            "evil.example:8787",
+            "127.0.0.1.evil.example",
+            "localhost.evil.example:8787",
+        ] {
+            assert!(!host_is_direct(bad, "127.0.0.1"), "{bad}");
+        }
+    }
+
+    #[test]
+    fn cross_site_origin_is_detected() {
+        let mut headers = HeaderMap::new();
+        headers.insert(header::HOST, HeaderValue::from_static("127.0.0.1:8787"));
+        assert!(same_origin(&headers));
+        headers.insert(
+            header::ORIGIN,
+            HeaderValue::from_static("http://127.0.0.1:8787"),
+        );
+        assert!(same_origin(&headers));
+        headers.insert(
+            header::ORIGIN,
+            HeaderValue::from_static("https://evil.example"),
+        );
+        assert!(!same_origin(&headers));
+    }
+
+    #[test]
+    fn mcp_base_ignores_request_host() {
+        assert_eq!(loopback_base("0.0.0.0", 8787), "http://127.0.0.1:8787");
+        assert_eq!(loopback_base("127.0.0.1", 9000), "http://127.0.0.1:9000");
+        assert_eq!(loopback_base("::", 1), "http://[::1]:1");
+    }
 
     #[test]
     fn bearer_compare_is_constant_time_equivalent() {
