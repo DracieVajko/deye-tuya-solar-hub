@@ -92,6 +92,7 @@ fn github_client() -> Result<reqwest::Client> {
     reqwest::Client::builder()
         .user_agent(format!("solarhub-updater/{}", current_version()))
         .timeout(Duration::from_secs(30))
+        .https_only(true)
         .build()
         .context("cannot build HTTP client")
 }
@@ -357,6 +358,9 @@ fn private_temp_dir(prefix: &str) -> Result<PathBuf> {
 }
 
 async fn download_bytes(client: &reqwest::Client, url: &str) -> Result<Vec<u8>> {
+    if !url.starts_with("https://") {
+        bail!("refusing a release download that is not HTTPS: {url}");
+    }
     // Prefer the system curl when available: it handles GitHub's redirect to
     // the CDN and system proxies consistently on Windows/macOS/Linux/Pi.
     let temp_dir = private_temp_dir("solarhub-download")?;
@@ -365,6 +369,10 @@ async fn download_bytes(client: &reqwest::Client, url: &str) -> Result<Vec<u8>> 
     let curl = Command::new("curl")
         .args([
             "-fsSL",
+            "--proto",
+            "=https",
+            "--proto-redir",
+            "=https",
             "--retry",
             "2",
             "--connect-timeout",
@@ -1043,6 +1051,19 @@ mod tests {
         assert_eq!(std::fs::read_dir(&out).unwrap().count(), 1);
         assert!(extract_archive(&archive, &out, "missing").is_err());
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn refuses_plain_http_downloads() {
+        let client = github_client().unwrap();
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        let error = runtime
+            .block_on(download_bytes(&client, "http://127.0.0.1:9/asset.zip"))
+            .unwrap_err();
+        assert!(error.to_string().contains("not HTTPS"));
     }
 
     #[test]
