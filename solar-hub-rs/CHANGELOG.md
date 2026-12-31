@@ -1,5 +1,11 @@
 # Changelog — Deye & Tuya Solar Hub (standalone)
 
+## 1.0.13 — 2026-12-31
+
+- Installers: Windows setup (Start menu, uninstall entry, optional start at sign-in), macOS "Solar Hub.app" in a .dmg, Linux .deb with a per-user service. The existing archives stay for the built-in updater.
+- Settings: Show/Hide button on every key field; e-mail, Tuya Access ID and Deye App ID are no longer masked. Saved secrets are still never sent to the page.
+- Updater: signs the macOS app again after an update; restarts the per-user Linux service.
+
 ## 1.0.12 — 2026-12-28
 
 - **Updates from the web page on newer Linux:** installing failed with "cannot extract release archive" where `tar` is new (for example Ubuntu 26.04). The hub now takes only the program out of the archive, and release archives have no subfolders any more, so 1.0.11 can install them too.

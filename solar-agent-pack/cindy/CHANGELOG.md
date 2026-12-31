@@ -1,5 +1,9 @@
 # Changelog — Deye & Tuya Solar Hub (Cindy plugin)
 
+## 1.0.13 — 2026-12-31 (unified with standalone hub 1.0.13)
+
+- Version aligned with the hub (installers, Show/Hide on key fields). No plugin behavior changes.
+
 ## 1.0.12 — 2026-12-28 (unified with standalone hub 1.0.12)
 
 - Version aligned with the hub, which can now install updates from its web page on newer Linux too. No plugin behavior changes.
