@@ -1,5 +1,9 @@
 # Changelog — Deye & Tuya Solar Hub (Cindy plugin)
 
+## 1.0.14 — 2026-12-31 (unified with standalone hub 1.0.14)
+
+- Version aligned with the hub. The hub blocks DNS rebinding and requests from other websites; if you open it by a DNS name without a token, set `hub.host` or `hub.api_token`. No plugin behavior changes.
+
 ## 1.0.13 — 2026-12-31 (unified with standalone hub 1.0.13)
 
 - Version aligned with the hub (installers, Show/Hide on key fields). No plugin behavior changes.
