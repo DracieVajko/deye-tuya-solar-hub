@@ -110,6 +110,8 @@ pub fn router(runtime: AppState) -> Router {
         .route("/api/v1/update/check", get(update_check))
         .route("/api/v1/update/apply", post(update_apply))
         .route("/api/v1/update/status", get(update_status))
+        .route("/api/v1/maintenance/temp", get(temp_measure))
+        .route("/api/v1/maintenance/temp/clean", post(temp_clean))
         .route("/api/v1/config", get(config_get))
         .route("/api/v1/config/hub", axum::routing::put(config_hub))
         .route("/api/v1/config/mqtt", axum::routing::put(config_mqtt))
@@ -1049,6 +1051,50 @@ async fn update_apply(headers: axum::http::HeaderMap) -> Result<Json<Value>, Api
     Ok(Json(json!({
         "started": true,
         "message": "Update started. The hub will restart automatically; this page will reconnect.",
+    })))
+}
+
+/// Size of the hub's own temporary files (see `tempclean`).
+async fn temp_measure() -> Json<Value> {
+    let report = tokio::task::spawn_blocking(|| {
+        crate::tempclean::measure(
+            &crate::tempclean::Places::system(),
+            crate::tempclean::FRESH_AGE,
+        )
+    })
+    .await
+    .unwrap_or_default();
+    Json(json!({
+        "bytes": report.bytes,
+        "files": report.files,
+        "busy": crate::update::status()["state"] == "running",
+    }))
+}
+
+async fn temp_clean(headers: axum::http::HeaderMap) -> Result<Json<Value>, ApiError> {
+    if !same_origin(&headers) {
+        return Err(ApiError::bad_request(
+            "temporary files can be removed only from the hub's own page",
+        ));
+    }
+    if crate::update::status()["state"] == "running" {
+        return Err(ApiError {
+            status: StatusCode::CONFLICT,
+            message: "an update is running; try again when it has finished".into(),
+        });
+    }
+    let report = tokio::task::spawn_blocking(|| {
+        crate::tempclean::clean(
+            &crate::tempclean::Places::system(),
+            crate::tempclean::FRESH_AGE,
+        )
+    })
+    .await
+    .map_err(|error| ApiError::internal(error.to_string()))?;
+    Ok(Json(json!({
+        "freed_bytes": report.bytes,
+        "removed": report.files,
+        "skipped": report.skipped,
     })))
 }
 

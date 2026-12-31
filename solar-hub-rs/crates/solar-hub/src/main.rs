@@ -17,6 +17,7 @@ mod pv;
 mod safety;
 mod service;
 mod setup;
+mod tempclean;
 mod update;
 
 use crate::service::ServiceAction;
@@ -646,6 +647,7 @@ async fn main() -> anyhow::Result<()> {
                 errors = ?initial.errors,
                 "initial poll finished"
             );
+            tokio::task::spawn_blocking(tempclean::sweep_stale);
             runtime.spawn_scheduler();
             runtime.spawn_watcher();
             pv::spawn_refresher(runtime.clone());

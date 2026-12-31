@@ -1426,6 +1426,15 @@
             <div class="sub" id="update-notes" style="white-space:pre-wrap"></div>
           </div>
 
+          <div class="panel" id="temp-panel">
+            <div class="section-title"><h3 data-i18n="temp_h3">Temporary files</h3></div>
+            <p class="sub" data-i18n="temp_hint">Removes only the hub's own temporary and update files. Energy history, the database, settings and the previous version kept for rollback stay.</p>
+            <div class="actions" style="margin-top:0">
+              <button class="btn" id="temp-clean-btn" type="button" data-i18n="temp_clean_btn">Remove temporary files</button>
+            </div>
+            <div class="sub" id="temp-status" role="status" style="margin-top:10px"></div>
+          </div>
+
           <div class="panel">
             <div class="section-title"><h3 data-i18n="hub_api_h3">Hub &amp; API</h3></div>
             <div class="form-grid">
@@ -16361,6 +16370,20 @@ const I18N_STANDARD_FILL = {
   pt: {"show_secret":"Mostrar","hide_secret":"Ocultar","ai_max_tokens":"Máx. de tokens","rule_cooldown_short":"espera","tou_slot":"Faixa"}
 };
 Object.entries(I18N_STANDARD_FILL).forEach(([lang, table]) => { I18N[lang] = Object.assign(I18N[lang] || {}, table); });
+const TEMP_I18N = {
+  en: {"temp_h3": "Temporary files", "temp_hint": "Removes only the hub's own temporary and update files. Energy history, the database, settings and the previous version kept for rollback stay.", "temp_clean_btn": "Remove temporary files", "temp_confirm": "Remove {size} of temporary files ({files} files)?", "temp_freed": "Freed {size}.", "temp_none": "There are no temporary files to remove.", "temp_busy": "An update is running. Try again when it has finished.", "temp_checking": "Checking the size…"},
+  sk: {"temp_h3": "Dočasné súbory", "temp_hint": "Odstráni len dočasné a aktualizačné súbory hubu. História energie, databáza, nastavenia a predchádzajúca verzia pre návrat zostanú.", "temp_clean_btn": "Odstrániť dočasné súbory", "temp_confirm": "Odstrániť {size} dočasných súborov ({files} súborov)?", "temp_freed": "Uvoľnené {size}.", "temp_none": "Nie sú žiadne dočasné súbory na odstránenie.", "temp_busy": "Prebieha aktualizácia. Skúste to znova, keď skončí.", "temp_checking": "Zisťujem veľkosť…"},
+  cs: {"temp_h3": "Dočasné soubory", "temp_hint": "Odstraní jen dočasné a aktualizační soubory hubu. Historie energie, databáze, nastavení a předchozí verze pro návrat zůstanou.", "temp_clean_btn": "Odstranit dočasné soubory", "temp_confirm": "Odstranit {size} dočasných souborů ({files} souborů)?", "temp_freed": "Uvolněno {size}.", "temp_none": "Nejsou žádné dočasné soubory k odstranění.", "temp_busy": "Probíhá aktualizace. Zkuste to znovu, až skončí.", "temp_checking": "Zjišťuji velikost…"},
+  de: {"temp_h3": "Temporäre Dateien", "temp_hint": "Entfernt nur die eigenen temporären und Update-Dateien des Hubs. Energieverlauf, Datenbank, Einstellungen und die für ein Zurücksetzen behaltene Vorversion bleiben.", "temp_clean_btn": "Temporäre Dateien entfernen", "temp_confirm": "{size} temporäre Dateien entfernen ({files} Dateien)?", "temp_freed": "{size} freigegeben.", "temp_none": "Es gibt keine temporären Dateien zum Entfernen.", "temp_busy": "Ein Update läuft. Versuchen Sie es erneut, wenn es fertig ist.", "temp_checking": "Größe wird ermittelt…"},
+  pl: {"temp_h3": "Pliki tymczasowe", "temp_hint": "Usuwa tylko własne pliki tymczasowe i pliki aktualizacji huba. Historia energii, baza danych, ustawienia i poprzednia wersja do przywrócenia zostają.", "temp_clean_btn": "Usuń pliki tymczasowe", "temp_confirm": "Usunąć {size} plików tymczasowych ({files} plików)?", "temp_freed": "Zwolniono {size}.", "temp_none": "Brak plików tymczasowych do usunięcia.", "temp_busy": "Trwa aktualizacja. Spróbuj ponownie po jej zakończeniu.", "temp_checking": "Sprawdzanie rozmiaru…"},
+  hu: {"temp_h3": "Ideiglenes fájlok", "temp_hint": "Csak a hub saját ideiglenes és frissítési fájljait törli. Az energiaelőzmények, az adatbázis, a beállítások és a visszaállításhoz megőrzött előző verzió megmarad.", "temp_clean_btn": "Ideiglenes fájlok törlése", "temp_confirm": "Törli a(z) {size} ideiglenes fájlt ({files} fájl)?", "temp_freed": "Felszabadítva: {size}.", "temp_none": "Nincs törlendő ideiglenes fájl.", "temp_busy": "Frissítés fut. Próbálja újra, ha befejeződött.", "temp_checking": "Méret ellenőrzése…"},
+  uk: {"temp_h3": "Тимчасові файли", "temp_hint": "Видаляє лише власні тимчасові файли та файли оновлення хаба. Історія енергії, база даних, налаштування та попередня версія для відкату залишаються.", "temp_clean_btn": "Видалити тимчасові файли", "temp_confirm": "Видалити {size} тимчасових файлів ({files} файлів)?", "temp_freed": "Звільнено {size}.", "temp_none": "Немає тимчасових файлів для видалення.", "temp_busy": "Триває оновлення. Спробуйте знову, коли воно завершиться.", "temp_checking": "Перевірка розміру…"},
+  es: {"temp_h3": "Archivos temporales", "temp_hint": "Elimina solo los archivos temporales y de actualización del propio hub. El historial de energía, la base de datos, los ajustes y la versión anterior guardada para volver atrás se conservan.", "temp_clean_btn": "Eliminar archivos temporales", "temp_confirm": "¿Eliminar {size} de archivos temporales ({files} archivos)?", "temp_freed": "Liberado: {size}.", "temp_none": "No hay archivos temporales que eliminar.", "temp_busy": "Hay una actualización en curso. Vuelva a intentarlo cuando termine.", "temp_checking": "Comprobando el tamaño…"},
+  fr: {"temp_h3": "Fichiers temporaires", "temp_hint": "Supprime uniquement les fichiers temporaires et de mise à jour du hub. L'historique d'énergie, la base de données, les réglages et la version précédente gardée pour revenir en arrière restent.", "temp_clean_btn": "Supprimer les fichiers temporaires", "temp_confirm": "Supprimer {size} de fichiers temporaires ({files} fichiers) ?", "temp_freed": "{size} libérés.", "temp_none": "Aucun fichier temporaire à supprimer.", "temp_busy": "Une mise à jour est en cours. Réessayez quand elle sera terminée.", "temp_checking": "Calcul de la taille…"},
+  it: {"temp_h3": "File temporanei", "temp_hint": "Rimuove solo i file temporanei e di aggiornamento dell'hub. Lo storico dell'energia, il database, le impostazioni e la versione precedente conservata per il ripristino restano.", "temp_clean_btn": "Rimuovi file temporanei", "temp_confirm": "Rimuovere {size} di file temporanei ({files} file)?", "temp_freed": "Liberati {size}.", "temp_none": "Non ci sono file temporanei da rimuovere.", "temp_busy": "È in corso un aggiornamento. Riprova al termine.", "temp_checking": "Verifica della dimensione…"},
+  pt: {"temp_h3": "Ficheiros temporários", "temp_hint": "Remove apenas os ficheiros temporários e de atualização do próprio hub. O histórico de energia, a base de dados, as definições e a versão anterior guardada para reverter ficam.", "temp_clean_btn": "Remover ficheiros temporários", "temp_confirm": "Remover {size} de ficheiros temporários ({files} ficheiros)?", "temp_freed": "Libertados {size}.", "temp_none": "Não há ficheiros temporários para remover.", "temp_busy": "Está a decorrer uma atualização. Tente novamente quando terminar.", "temp_checking": "A verificar o tamanho…"},
+};
+Object.entries(TEMP_I18N).forEach(([lang, table]) => { I18N[lang] = Object.assign(I18N[lang] || {}, table); });
 // I18N END
 function t(key) {
   const table = I18N[state.lang] || {};
@@ -19465,7 +19488,9 @@ document.getElementById('update-apply-btn').addEventListener('click', async () =
   if (!state.update || !state.update.update_available) return;
   if (!confirm(t('update_confirm') + ' ' + state.update.latest_version + '?')) return;
   const btn = document.getElementById('update-apply-btn');
+  const tempBtn = document.getElementById('temp-clean-btn');
   btn.disabled = true;
+  tempBtn.disabled = true;
   setStatusText('update-status', t('update_starting'));
   try {
     const reply = await api('/api/v1/update/apply', { method: 'POST' });
@@ -19476,6 +19501,7 @@ document.getElementById('update-apply-btn').addEventListener('click', async () =
       clearInterval(timer);
       setStatusText('update-status', text, failed);
       btn.disabled = false;
+      tempBtn.disabled = false;
     };
     const timer = setInterval(async () => {
       try {
@@ -19495,6 +19521,36 @@ document.getElementById('update-apply-btn').addEventListener('click', async () =
     }, 2000);
   } catch (error) {
     setStatusText('update-status', error.message, true);
+    btn.disabled = false;
+    tempBtn.disabled = false;
+  }
+});
+
+/* ----- Temporary files ----- */
+function fmtSize(bytes) {
+  const units = ['B', 'KB', 'MB', 'GB'];
+  let value = Number(bytes) || 0;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) { value /= 1024; unit += 1; }
+  const digits = unit === 0 || value >= 100 ? 0 : 1;
+  return value.toLocaleString(state.lang, { maximumFractionDigits: digits }) + ' ' + units[unit];
+}
+document.getElementById('temp-clean-btn').addEventListener('click', async () => {
+  const btn = document.getElementById('temp-clean-btn');
+  btn.disabled = true;
+  try {
+    setStatusText('temp-status', t('temp_checking'));
+    const size = await api('/api/v1/maintenance/temp');
+    if (size.busy) { setStatusText('temp-status', t('temp_busy')); return; }
+    if (!size.files) { setStatusText('temp-status', t('temp_none')); return; }
+    setStatusText('temp-status', fmtSize(size.bytes));
+    if (!confirm(tf('temp_confirm', { size: fmtSize(size.bytes), files: size.files }))) return;
+    const done = await api('/api/v1/maintenance/temp/clean', { method: 'POST' });
+    setStatusText('temp-status', tf('temp_freed', { size: fmtSize(done.freed_bytes) }));
+    toast(tf('temp_freed', { size: fmtSize(done.freed_bytes) }));
+  } catch (error) {
+    setStatusText('temp-status', error.message, true);
+  } finally {
     btn.disabled = false;
   }
 });

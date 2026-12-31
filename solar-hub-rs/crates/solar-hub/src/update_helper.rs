@@ -148,7 +148,7 @@ async fn install_latest() -> Result<String> {
     let previous = exe.with_extension("previous");
     std::fs::copy(&exe, &previous).context("cannot keep the current version")?;
     install_unix(&download.binary)?;
-    let _ = std::fs::remove_dir_all(&download.folder);
+    drop(download);
     if systemctl(&["restart", "solarhub"]) && stays_up() {
         let _ = std::fs::remove_file(&previous);
         return Ok(release.version);
