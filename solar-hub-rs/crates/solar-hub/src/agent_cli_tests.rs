@@ -176,3 +176,10 @@ fn redact_hides_secret_fields_only() {
     assert_eq!(out["nested"][0]["port"], 1);
     assert_eq!(out["key_env"], "VAR");
 }
+
+#[test]
+fn ask_is_refused_without_a_terminal() {
+    let error = prompt_secret_if(false, "AI key").unwrap_err().to_string();
+    assert!(error.contains("not a terminal"));
+    assert!(error.contains("--*-env"));
+}

@@ -16,7 +16,7 @@ use clap::{Args, Subcommand};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use solar_core::config::{Config, DeviceConfig, TransportConfig};
-use std::io::{BufRead, IsTerminal, Write};
+use std::io::{IsTerminal, Write};
 use std::path::{Path, PathBuf};
 
 #[derive(Subcommand)]
@@ -354,16 +354,18 @@ impl SecretSource {
 /// Ask on the controlling terminal. Refuses when stdin is not a terminal, so
 /// an agent cannot feed a key through a pipe into a visible transcript.
 fn prompt_secret(label: &str) -> Result<String> {
-    if !std::io::stdin().is_terminal() {
+    prompt_secret_if(std::io::stdin().is_terminal(), label)
+}
+
+/// Hidden input (no echo) via `rpassword`; refused when stdin is not a terminal.
+pub(crate) fn prompt_secret_if(is_terminal: bool, label: &str) -> Result<String> {
+    if !is_terminal {
         bail!(
-            "{label}: --ask needs a terminal; set the key in an environment variable and use --*-env instead"
+            "{label}: --ask needs an interactive terminal (stdin is not a terminal); put the key in an environment variable or file and use --*-env / --*-file instead"
         );
     }
-    eprint!("{label} (input is visible, press Enter when done): ");
-    std::io::stderr().flush().ok();
-    let mut line = String::new();
-    std::io::stdin().lock().read_line(&mut line)?;
-    Ok(line)
+    rpassword::prompt_password(format!("{label} (hidden input): "))
+        .context("cannot read the key from the terminal")
 }
 
 // ---------------------------------------------------------------------------
