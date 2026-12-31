@@ -1,0 +1,16 @@
+#!/bin/bash
+# Solar Hub.app entry point: starts the hub in the background when it is not
+# running yet, then opens the dashboard in the default browser.
+set -u
+here="$(cd "$(dirname "$0")" && pwd)"
+url="http://127.0.0.1:8787/"
+cfg="${SOLARHUB_CONFIG:-$HOME/.config/solarhub/config.toml}"
+logs="$HOME/Library/Logs"
+up() { /usr/bin/curl -fsS -m 2 "${url}api/v1/healthz" >/dev/null 2>&1; }
+if ! up; then
+  mkdir -p "$(dirname "$cfg")" "$logs"
+  [ -f "$cfg" ] || "$here/solarhub" --config "$cfg" init >/dev/null 2>&1 || true
+  nohup "$here/solarhub" --config "$cfg" serve >>"$logs/solarhub.out.log" 2>>"$logs/solarhub.err.log" &
+  for _ in $(seq 1 40); do up && break; sleep 1; done
+fi
+/usr/bin/open "$url"

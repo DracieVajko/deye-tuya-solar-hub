@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Solar Hub
+GenericName=Energy hub
+Comment=Local solar and battery dashboard
+Exec=/usr/share/solarhub/solarhub-open
+Icon=solarhub
+Terminal=false
+Categories=Utility;Monitor;
+StartupNotify=false

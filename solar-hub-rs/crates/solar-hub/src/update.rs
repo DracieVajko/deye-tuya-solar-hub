@@ -623,7 +623,33 @@ fn install_unix(new_bin: &Path) -> Result<PathBuf> {
             )
         })?;
     }
+    #[cfg(target_os = "macos")]
+    resign_app_bundle(&target);
     Ok(target)
+}
+
+/// Replacing the program inside "Solar Hub.app" breaks the bundle's ad-hoc
+/// signature, and Apple Silicon refuses to start a program with a broken
+/// signature. Sign the bundle again after the update.
+#[cfg(target_os = "macos")]
+fn resign_app_bundle(program: &Path) {
+    let Some(app) = program
+        .ancestors()
+        .find(|p| p.extension().is_some_and(|e| e == "app"))
+    else {
+        return;
+    };
+    let signed = Command::new("codesign")
+        .args(["--force", "--deep", "--sign", "-"])
+        .arg(app)
+        .status()
+        .is_ok_and(|s| s.success());
+    if !signed {
+        eprintln!(
+            "warning: could not sign {} again; run `codesign --force --deep -s -` on it",
+            app.display()
+        );
+    }
 }
 
 #[cfg(target_os = "macos")]
@@ -665,6 +691,22 @@ fn restart_unix() -> Result<()> {
 
 #[cfg(target_os = "linux")]
 fn restart_unix() -> Result<()> {
+    // The .deb installs a per-user unit; restart that one when it runs.
+    let user_active = Command::new("systemctl")
+        .args(["--user", "is-active", "--quiet", "solarhub"])
+        .status()
+        .is_ok_and(|s| s.success());
+    if user_active {
+        let ok = Command::new("systemctl")
+            .args(["--user", "restart", "solarhub"])
+            .status()
+            .is_ok_and(|s| s.success());
+        if !ok {
+            bail!("binary updated, but restart failed; run `systemctl --user restart solarhub`");
+        }
+        println!("user service 'solarhub' restarted with the new version.");
+        return Ok(());
+    }
     let unit = Path::new("/etc/systemd/system/solarhub.service");
     let active = Command::new("systemctl")
         .args(["is-active", "--quiet", "solarhub"])

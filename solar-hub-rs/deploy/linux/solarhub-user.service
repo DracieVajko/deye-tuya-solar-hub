@@ -1,0 +1,12 @@
+[Unit]
+Description=Solar Hub (local energy hub, per user)
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/solarhub serve
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
