@@ -122,12 +122,21 @@ $iconSrc = @(
 ) | Where-Object { Test-Path $_ } | Select-Object -First 1
 if ($iconSrc) { Copy-Item -Path $iconSrc -Destination $iconPath -Force }
 
-# Start menu entry: starts the hub again after Exit in the tray menu.
+# Opens the dashboard and starts the hub first when it is not running.
+$openVbs = Join-Path $installDir "solarhub-open.vbs"
+$openSrc = @(
+    (Join-Path $ScriptDir "solarhub-open.vbs"),
+    (Join-Path $ScriptDir "deploy\windows\solarhub-open.vbs")
+) | Where-Object { Test-Path $_ } | Select-Object -First 1
+if ($openSrc) { Copy-Item -Path $openSrc -Destination $openVbs -Force }
+$linkTarget = if (Test-Path $openVbs) { $openVbs } else { $startVbs }
+
+# Start menu entry: opens the dashboard (and starts the hub after Exit in the tray menu).
 $startMenuLink = Join-Path ([Environment]::GetFolderPath("Programs")) "Solar Hub.lnk"
 try {
     $link = (New-Object -ComObject WScript.Shell).CreateShortcut($startMenuLink)
     $link.TargetPath = Join-Path $env:SystemRoot "System32\wscript.exe"
-    $link.Arguments = "`"$startVbs`""
+    $link.Arguments = "`"$linkTarget`""
     $link.WorkingDirectory = $installDir
     $link.Description = "Solar Hub"
     if (Test-Path $iconPath) { $link.IconLocation = "$iconPath,0" }

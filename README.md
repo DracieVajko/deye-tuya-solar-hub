@@ -39,14 +39,22 @@ Rust hub + Web UI 2.0 + Cindy plugin &amp; agent pack — with REST/WebSocket, M
 
 ## Install
 
-Choose a release archive from [GitHub Releases](https://github.com/DracieVajko/deye-tuya-solar-hub/releases/latest), or build from source.
+Download the installer for your system from [GitHub Releases](https://github.com/DracieVajko/deye-tuya-solar-hub/releases/latest). Each file has a `.sha256` checksum next to it.
 
-| Platform | Command |
-|---|---|
-| **Windows** | download `solarhub-windows-x86_64.zip` and run `powershell -ExecutionPolicy Bypass -File .\install.ps1` (or `install.cmd`) |
-| **Linux / Raspberry Pi** | download `solarhub-linux-x86_64.tar.gz` or `solarhub-linux-aarch64.tar.gz`, then `./install.sh` (installs systemd service + auto-start) |
-| **macOS** | download `solarhub-macos-x86_64.tar.gz` or `solarhub-macos-aarch64.tar.gz`, then `./install.sh` (installs `~/.local/bin` + LaunchAgent) |
-| **From source** | `cd solar-hub-rs && cargo build --release`, then use `solar-hub-rs/install.ps1` / `install.sh` |
+| Platform | Installer | What you get |
+|---|---|---|
+| **Windows 10/11** | `SolarHub-<version>-windows-x64-setup.exe` | Installs for your user only (no administrator). Start menu entry **Solar Hub** opens the dashboard, optional "Start Solar Hub when I sign in", tray icon, uninstall in Settings > Apps. Windows may show "Windows protected your PC" because the installer is not code-signed: choose **More info > Run anyway**. |
+| **macOS 11+** | `SolarHub-<version>-macos-aarch64.dmg` (Apple Silicon) or `-macos-x86_64.dmg` (Intel) | Drag **Solar Hub** to Applications. Opening it starts the hub in the background and opens the dashboard. The app is not notarized: the first time, right-click it and choose **Open**. To start it at login, see the LaunchAgent in [`INSTALL.md`](solar-hub-rs/INSTALL.md) (`com.solarhub.plist` is inside the app under `Contents/Resources`). |
+| **Debian / Ubuntu / Raspberry Pi OS** | `solarhub_<version>_amd64.deb` or `_arm64.deb` | `sudo apt install ./solarhub_<version>_arm64.deb`, then `systemctl --user enable --now solarhub` to start it now and at login. **Solar Hub** appears in the app menu. |
+| **Other Linux / headless** | `solarhub-linux-x86_64.tar.gz` or `solarhub-linux-aarch64.tar.gz` | Unpack, then `./install.sh` (installs a systemd service with auto-start) |
+| **Portable / scripted** | `solarhub-windows-x86_64.zip`, `solarhub-macos-*.tar.gz` | Windows: `install.cmd`; macOS: `./install.sh` |
+| **From source** | | `cd solar-hub-rs && cargo build --release`, then `solar-hub-rs/install.ps1` / `install.sh` |
+
+The dashboard is at <http://127.0.0.1:8787/>. Then run `solarhub setup` (or use the dashboard) to add your devices.
+
+**Updates:** `solarhub update` or the update button in the dashboard. Installing a newer installer over the old one also works and keeps your settings.
+
+**Uninstall:** Windows: Settings > Apps > Solar Hub (asks whether to delete your settings and history; the default keeps them). macOS: quit the hub (`pkill -f "Solar Hub.app"`) and delete the app. Debian: `systemctl --user disable --now solarhub; sudo apt remove solarhub`. Your settings stay in the config folder below.
 
 Full guide: [`solar-hub-rs/INSTALL.md`](solar-hub-rs/INSTALL.md)
 
@@ -66,6 +74,8 @@ solarhub integrate list # Claude, Codex, OpenCode, Cursor, Windsurf, Cindy, Herm
 | OS | Binary | Config | Auto-start |
 |---|---|---|---|
 | Windows | `%LOCALAPPDATA%\solarhub\solarhub.exe` | `%APPDATA%\solarhub\config.toml` + `.env` | Hidden background + custom tray icon, Startup `SolarHub.vbs`; toggle with `solarhub service toggle` |
+| Debian package | `/usr/bin/solarhub` | `~/.config/solarhub/config.toml` + `.env` | `systemctl --user enable --now solarhub` |
+| macOS app | `/Applications/Solar Hub.app` | `~/.config/solarhub/config.toml` + `.env` | opening the app; optional LaunchAgent `com.solarhub` |
 | Linux / Pi | `/usr/local/bin/solarhub` | `/home/solarhub/.config/solarhub/config.toml` + `.env` | systemd `solarhub` |
 | macOS | `~/.local/bin/solarhub` | `~/.config/solarhub/config.toml` + `.env` | LaunchAgent `com.solarhub` |
 

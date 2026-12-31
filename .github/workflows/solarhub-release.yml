@@ -42,35 +42,83 @@ jobs:
       - name: Build
         shell: bash
         run: cargo build --release --target "${{ matrix.target }}" --manifest-path solar-hub-rs/Cargo.toml
-      - name: Package
+      - name: Version
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/solarhub-v* ]]; then
+            VERSION="${GITHUB_REF_NAME#solarhub-v}"
+          else
+            VERSION=$(grep -m1 '^version' solar-hub-rs/Cargo.toml | cut -d'"' -f2)
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+      # The self-updater (crates/solar-hub/src/update.rs) downloads exactly
+      # solarhub-<os>-<arch>.zip|tar.gz: keep these names. Installers are extra.
+      - name: Package archive
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p dist
+          mkdir -p dist out
           if [ "${{ matrix.os }}" = "windows-latest" ]; then
             ASSET="solarhub-${{ matrix.label }}.zip"
             cp "solar-hub-rs/target/${{ matrix.target }}/release/solarhub.exe" dist/solarhub.exe
             cp solar-hub-rs/install.ps1 solar-hub-rs/install.cmd dist/
             cp solar-hub-rs/deploy/windows/solarhub-tray.ps1 solar-hub-rs/deploy/windows/solarhub.ico dist/
-            (cd dist && 7z a "../$ASSET" .)
+            cp solar-hub-rs/deploy/windows/solarhub-open.vbs dist/
+            cp solar-hub-rs/deploy/windows/uninstall.ps1 dist/
+            (cd dist && 7z a "../out/$ASSET" .)
           else
             ASSET="solarhub-${{ matrix.label }}.tar.gz"
-            bash solar-hub-rs/deploy/pack.sh "solar-hub-rs/target/${{ matrix.target }}/release/solarhub" "$ASSET"
+            bash solar-hub-rs/deploy/pack.sh "solar-hub-rs/target/${{ matrix.target }}/release/solarhub" "out/$ASSET"
           fi
-          if command -v sha256sum >/dev/null 2>&1; then
-            HASH=$(sha256sum "$ASSET" | awk '{print $1}')
-          else
-            HASH=$(shasum -a 256 "$ASSET" | awk '{print $1}')
-          fi
-          printf '%s *%s\n' "$HASH" "$ASSET" > "$ASSET.sha256"
-          echo "ASSET=$ASSET" >> "$GITHUB_ENV"
-          echo "CHECKSUM=$ASSET.sha256" >> "$GITHUB_ENV"
+      - name: Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+          & $iscc /Qp "/DAppVersion=$env:VERSION" "/DPayloadDir=$PWD\dist" "/DOutDir=$PWD\out" solar-hub-rs\deploy\windows\solarhub.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: macOS app and disk image
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          arch="${{ matrix.label }}"; arch="${arch#macos-}"
+          bash solar-hub-rs/deploy/macos/build-app.sh \
+            "solar-hub-rs/target/${{ matrix.target }}/release/solarhub" "$VERSION" \
+            "out/SolarHub-$VERSION-macos-$arch.dmg"
+      - name: Debian package
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          case "${{ matrix.target }}" in
+            x86_64-*) deb_arch=amd64 ;;
+            aarch64-*) deb_arch=arm64 ;;
+          esac
+          bash solar-hub-rs/deploy/linux/build-deb.sh \
+            "solar-hub-rs/target/${{ matrix.target }}/release/solarhub" "$VERSION" "$deb_arch" \
+            "out/solarhub_${VERSION}_${deb_arch}.deb"
+      - name: Checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd out
+          for f in *; do
+            case "$f" in *.sha256) continue ;; esac
+            if command -v sha256sum >/dev/null 2>&1; then
+              HASH=$(sha256sum "$f" | awk '{print $1}')
+            else
+              HASH=$(shasum -a 256 "$f" | awk '{print $1}')
+            fi
+            printf '%s *%s\n' "$HASH" "$f" > "$f.sha256"
+          done
+          ls -l
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: solarhub-${{ matrix.label }}
-          path: |
-            ${{ env.ASSET }}
-            ${{ env.CHECKSUM }}
+          path: out/*
+          if-no-files-found: error
 
   release:
     if: startsWith(github.ref, 'refs/tags/solarhub-v')
