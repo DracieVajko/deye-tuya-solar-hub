@@ -2,6 +2,7 @@
 //! devices and manage configuration.
 
 mod agent;
+mod agent_cli;
 mod ai;
 mod analysis;
 mod api;
@@ -183,6 +184,11 @@ enum Commands {
         #[arg(long, default_value_t = 10)]
         count: u16,
     },
+    /// Agent entry point: doctor, setup, providers, integrate, mcp (JSON output).
+    Agent {
+        #[command(subcommand)]
+        command: agent_cli::AgentCommand,
+    },
     /// Print version and build information.
     Version,
 }
@@ -274,6 +280,10 @@ async fn resolve_hub(cli: &Cli, explicit: Option<&str>) -> String {
         }
     }
     let mut candidates: Vec<String> = Vec::new();
+    let config_path = resolve_config_path(cli);
+    if let Some(found) = agent_cli::discovered_base(&agent_cli::data_dir_for(&config_path)) {
+        candidates.push(found);
+    }
     if let Ok(config) = load_config(cli) {
         let host = match config.hub.host.as_str() {
             "" | "0.0.0.0" | "::" => "127.0.0.1",
@@ -296,6 +306,21 @@ async fn resolve_hub(cli: &Cli, explicit: Option<&str>) -> String {
         .into_iter()
         .next()
         .unwrap_or_else(|| "http://127.0.0.1:8787".into())
+}
+
+async fn run_mcp(cli: &Cli, hub: Option<&str>, token: Option<String>) -> anyhow::Result<()> {
+    init_tracing("warn");
+    let base = resolve_hub(cli, hub).await;
+    let token = token.unwrap_or_else(|| {
+        load_config(cli)
+            .map(|c| c.hub.api_token)
+            .unwrap_or_default()
+    });
+    let config_path = resolve_config_path(cli);
+    mcp::McpServer::new(&base, &token)
+        .with_local(agent_cli::data_dir_for(&config_path))
+        .run_stdio()
+        .await
 }
 
 async fn hub_json(
@@ -524,6 +549,70 @@ async fn main() -> anyhow::Result<()> {
             let hub = display_hub(&cli, hub.as_deref());
             integrate::run(target, *write, &hub)?;
         }
+        Commands::Agent { command } => {
+            let config_path = resolve_config_path(&cli);
+            let print = |value: serde_json::Value| {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&value).unwrap_or_default()
+                )
+            };
+            match command {
+                agent_cli::AgentCommand::Doctor { hub } => {
+                    let report = agent_cli::doctor(&config_path, hub.as_deref()).await;
+                    let ok = report["ok"] == true;
+                    print(report);
+                    if !ok {
+                        std::process::exit(2);
+                    }
+                }
+                agent_cli::AgentCommand::Setup(args) => {
+                    print(agent_cli::setup(&config_path, args).await?);
+                }
+                agent_cli::AgentCommand::Providers { action } => match action {
+                    agent_cli::ProviderAction::List => {
+                        print(agent_cli::providers_list(&config_path))
+                    }
+                    agent_cli::ProviderAction::Set {
+                        name,
+                        base_url,
+                        model,
+                        key_env,
+                        key_file,
+                        ask,
+                    } => print(agent_cli::providers_set(
+                        &config_path,
+                        name,
+                        base_url.as_deref(),
+                        model.as_deref(),
+                        agent_cli::SecretSource::pick(key_env.as_ref(), key_file.as_ref(), *ask),
+                    )?),
+                    agent_cli::ProviderAction::Test => {
+                        print(agent_cli::providers_test(&config_path).await)
+                    }
+                },
+                agent_cli::AgentCommand::Integrate {
+                    target,
+                    write,
+                    remove,
+                    skill,
+                    hub,
+                } => {
+                    let hub = display_hub(&cli, hub.as_deref());
+                    if *remove {
+                        integrate::remove(target)?;
+                    } else {
+                        integrate::run(target, *write, &hub)?;
+                    }
+                    if *skill {
+                        integrate::install_skill(target)?;
+                    }
+                }
+                agent_cli::AgentCommand::Mcp { hub, token } => {
+                    run_mcp(&cli, hub.as_deref(), token.clone()).await?;
+                }
+            }
+        }
         Commands::Update {
             check,
             force,
@@ -653,6 +742,17 @@ async fn main() -> anyhow::Result<()> {
             pv::spawn_refresher(runtime.clone());
             let router = api::router(runtime.clone());
             let listener = tokio::net::TcpListener::bind((host.as_str(), port)).await?;
+            let data_dir = agent_cli::data_dir_for(&resolve_config_path(&cli));
+            let token_set = !runtime
+                .config_snapshot()
+                .await
+                .hub
+                .api_token
+                .trim()
+                .is_empty();
+            if let Err(error) = agent_cli::write_discovery(&data_dir, &host, port, token_set) {
+                tracing::warn!(%error, "cannot write agent.json");
+            }
             println!("Solar Hub listening on http://{host}:{port}");
             println!("  API docs:  http://{host}:{port}/api/v1/healthz");
             println!("  WebSocket: ws://{host}:{port}/api/v1/ws/telemetry");
@@ -661,16 +761,10 @@ async fn main() -> anyhow::Result<()> {
                     let _ = tokio::signal::ctrl_c().await;
                 })
                 .await?;
+            agent_cli::remove_discovery(&data_dir);
         }
         Commands::Mcp { hub, token } => {
-            init_tracing("warn");
-            let base = resolve_hub(&cli, hub.as_deref()).await;
-            let token = token.clone().unwrap_or_else(|| {
-                load_config(&cli)
-                    .map(|c| c.hub.api_token)
-                    .unwrap_or_default()
-            });
-            mcp::McpServer::new(&base, &token).run_stdio().await?;
+            run_mcp(&cli, hub.as_deref(), token.clone()).await?;
         }
         Commands::Scan {
             subnet,
