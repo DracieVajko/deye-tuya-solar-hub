@@ -5,6 +5,13 @@
 - **Agent interface:** `solarhub agent doctor` (JSON problems with fix commands), `agent setup` (non-interactive, flags or answers file, keys only from env/file/prompt), `agent providers list|set|test`, `agent integrate` (+ `--remove`, `--skill`), `agent mcp`. The hub writes `agent.json` so agents find it.
 - **MCP tools:** `capabilities`, `get_config`, `update_config`, `update_check`, `update_status`, `update_apply`, `temp_files`, `temp_clean`, `service_status`, `service_restart`. Changes need `confirm: true` and are logged to `agent-audit.log`.
 
+## 1.0.14 — 2026-12-31
+
+- **Security:** the hub now blocks DNS rebinding and requests from other websites (foreign host names get 421, writes and WebSocket from another site get 403). **If you open the hub by a DNS name without a token, set `hub.host` or `hub.api_token`**, otherwise the hub refuses the request. Opening it by localhost or an IP address keeps working.
+- **Security:** the MCP endpoint no longer builds its hub address from the request, and updates are downloaded only over HTTPS.
+- **Remove temporary files:** new button in Settings shows how much space the hub's temporary files take and removes them. Leftovers from failed updates are cleaned automatically.
+- **Look:** one font and five text sizes on all pages; translations completed in 11 languages; long texts wrap on phones.
+
 ## 1.0.13 — 2026-12-31
 
 - Installers: Windows setup (Start menu, uninstall entry, optional start at sign-in), macOS "Solar Hub.app" in a .dmg, Linux .deb with a per-user service. The existing archives stay for the built-in updater.

@@ -1610,7 +1610,7 @@ dependencies = [
 
 [[package]]
 name = "solar-connectors"
-version = "1.0.13"
+version = "1.0.14"
 dependencies = [
  "aes",
  "async-trait",
@@ -1636,7 +1636,7 @@ dependencies = [
 
 [[package]]
 name = "solar-core"
-version = "1.0.13"
+version = "1.0.14"
 dependencies = [
  "chrono",
  "rusqlite",
@@ -1648,7 +1648,7 @@ dependencies = [
 
 [[package]]
 name = "solar-hub"
-version = "1.0.13"
+version = "1.0.14"
 dependencies = [
  "anyhow",
  "axum",
