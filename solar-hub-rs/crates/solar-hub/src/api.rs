@@ -2047,7 +2047,10 @@ async fn mcp_http(State(runtime): State<AppState>, Json(message): Json<Value>) -
     // Never take the address from the request: a forged Host header would make
     // the hub send its own API token to another server.
     let base = loopback_base(&config.hub.host, config.hub.port);
-    let server = McpServer::new(&base, &config.hub.api_token);
+    let audit_dir = runtime
+        .config_path()
+        .map(|path| crate::agent_cli::data_dir_for(&path));
+    let server = McpServer::new(&base, &config.hub.api_token).with_audit(audit_dir);
     match server.handle_message(&message).await {
         Some(envelope) => Json(envelope).into_response(),
         None => StatusCode::ACCEPTED.into_response(),

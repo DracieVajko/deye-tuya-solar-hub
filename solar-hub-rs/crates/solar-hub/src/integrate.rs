@@ -549,3 +549,241 @@ pub fn run(target: &str, write: bool, hub: &str) -> Result<()> {
         Ok(())
     }
 }
+
+// ---------------------------------------------------------------------------
+// Removal and skill install (`solarhub agent integrate --remove / --skill`).
+
+const SKILL: &str = include_str!("../../../../skills/solarhub/SKILL.md");
+
+/// Remove `solarhub` from a JSON object found at `keys` (e.g. ["mcpServers"]).
+/// Backs the file up first; other entries stay untouched.
+pub(crate) fn remove_json_entry(path: &Path, keys: &[&str]) -> Result<bool> {
+    if !path.exists() {
+        return Ok(false);
+    }
+    let text = fs::read_to_string(path)?;
+    let mut root: Value = serde_json::from_str(&text)
+        .with_context(|| format!("{} is not valid JSON; not modifying it", path.display()))?;
+    let mut node = &mut root;
+    for key in keys {
+        match node.get_mut(*key) {
+            Some(next) => node = next,
+            None => return Ok(false),
+        }
+    }
+    let removed = node
+        .as_object_mut()
+        .map(|map| map.remove("solarhub").is_some())
+        .unwrap_or(false);
+    if removed {
+        println!("  removing solarhub from {}", path.display());
+        write_text(path, &(serde_json::to_string_pretty(&root)? + "\n"))?;
+    }
+    Ok(removed)
+}
+
+/// Remove the `[mcp_servers.solarhub]` table from a Codex config.
+pub(crate) fn remove_codex_entry(path: &Path) -> Result<bool> {
+    let Ok(text) = fs::read_to_string(path) else {
+        return Ok(false);
+    };
+    let mut out = Vec::new();
+    let mut skipping = false;
+    let mut removed = false;
+    for line in text.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with('[') {
+            skipping = trimmed == "[mcp_servers.solarhub]"
+                || trimmed.starts_with("[mcp_servers.solarhub.");
+            removed |= skipping;
+        }
+        if !skipping {
+            out.push(line);
+        }
+    }
+    if removed {
+        println!("  removing [mcp_servers.solarhub] from {}", path.display());
+        let mut body = out.join("\n");
+        while body.ends_with("\n\n") {
+            body.pop();
+        }
+        if !body.ends_with('\n') {
+            body.push('\n');
+        }
+        write_text(path, &body)?;
+    }
+    Ok(removed)
+}
+
+fn remove_one(target: &str) -> Result<bool> {
+    match target {
+        "claude-code" => remove_json_entry(&home().join(".claude.json"), &["mcpServers"]),
+        "claude-desktop" => remove_json_entry(&claude_desktop_path(), &["mcpServers"]),
+        "codex" => remove_codex_entry(&home().join(".codex/config.toml")),
+        "opencode" => remove_json_entry(
+            &home().join(".config/opencode/opencode.json"),
+            &["mcp", "servers"],
+        ),
+        "cursor" => remove_json_entry(&home().join(".cursor/mcp.json"), &["mcpServers"]),
+        "windsurf" => remove_json_entry(
+            &home().join(".codeium/windsurf/mcp_config.json"),
+            &["mcpServers"],
+        ),
+        other => bail!("`{other}` has no config file solarhub writes; nothing to remove"),
+    }
+}
+
+pub fn remove(target: &str) -> Result<()> {
+    let target = normalize(target);
+    let targets: Vec<&str> = if target == "all" {
+        vec![
+            "claude-code",
+            "claude-desktop",
+            "codex",
+            "opencode",
+            "cursor",
+            "windsurf",
+        ]
+    } else {
+        vec![target.as_str()]
+    };
+    for id in targets {
+        let removed = remove_one(id)?;
+        println!(
+            "{id}: {}",
+            if removed {
+                "removed"
+            } else {
+                "no solarhub entry"
+            }
+        );
+    }
+    Ok(())
+}
+
+/// Folder the agent skill goes into for a harness, if it supports skills.
+pub(crate) fn skill_dir(target: &str, home: &Path) -> Option<PathBuf> {
+    match target {
+        "claude-code" | "claude-desktop" => Some(home.join(".claude/skills/solarhub")),
+        "opencode" => Some(home.join(".config/opencode/skills/solarhub")),
+        _ => None,
+    }
+}
+
+pub(crate) fn write_skill(dir: &Path) -> Result<PathBuf> {
+    let path = dir.join("SKILL.md");
+    write_text(&path, SKILL)?;
+    Ok(path)
+}
+
+pub fn install_skill(target: &str) -> Result<()> {
+    let target = normalize(target);
+    let targets: Vec<&str> = if target == "all" {
+        vec!["claude-code", "opencode"]
+    } else {
+        vec![target.as_str()]
+    };
+    for id in targets {
+        match skill_dir(id, &home()) {
+            Some(dir) => println!("{id}: skill written to {}", write_skill(&dir)?.display()),
+            None => println!("{id}: no skill folder for this harness; see AGENTS.md"),
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp(tag: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "solarhub-integrate-{tag}-{}-{}",
+            std::process::id(),
+            rand::random::<u32>()
+        ));
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn backups(dir: &Path) -> usize {
+        fs::read_dir(dir)
+            .unwrap()
+            .flatten()
+            .filter(|e| e.file_name().to_string_lossy().contains(".bak-solarhub-"))
+            .count()
+    }
+
+    #[test]
+    fn json_merge_keeps_other_servers_and_remove_undoes_it() {
+        let home = temp("json");
+        let path = home.join(".claude.json");
+        fs::write(
+            &path,
+            r#"{"theme":"dark","mcpServers":{"other":{"command":"x"}}}"#,
+        )
+        .unwrap();
+        assert!(insert_json_server(&path, "test").unwrap());
+        let merged: Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(merged["theme"], "dark");
+        assert_eq!(merged["mcpServers"]["other"]["command"], "x");
+        assert_eq!(merged["mcpServers"]["solarhub"]["args"][0], "mcp");
+        assert_eq!(backups(&home), 1);
+        // Second run changes nothing.
+        assert!(!insert_json_server(&path, "test").unwrap());
+        assert!(remove_json_entry(&path, &["mcpServers"]).unwrap());
+        let after: Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        assert!(after["mcpServers"].get("solarhub").is_none());
+        assert_eq!(after["mcpServers"]["other"]["command"], "x");
+        assert!(!remove_json_entry(&path, &["mcpServers"]).unwrap());
+    }
+
+    #[test]
+    fn invalid_json_is_never_overwritten() {
+        let home = temp("bad");
+        let path = home.join("mcp.json");
+        fs::write(&path, "{not json").unwrap();
+        assert!(insert_json_server(&path, "test").is_err());
+        assert!(remove_json_entry(&path, &["mcpServers"]).is_err());
+        assert_eq!(fs::read_to_string(&path).unwrap(), "{not json");
+    }
+
+    #[test]
+    fn opencode_merge_and_remove() {
+        let home = temp("oc");
+        let path = home.join("opencode.json");
+        fs::write(&path, r#"{"mcp":{"servers":{"keep":{"type":"local"}}}}"#).unwrap();
+        assert!(insert_opencode_json(&path).unwrap());
+        assert!(remove_json_entry(&path, &["mcp", "servers"]).unwrap());
+        let after: Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        assert!(after["mcp"]["servers"]["keep"].is_object());
+        assert!(after["mcp"]["servers"].get("solarhub").is_none());
+    }
+
+    #[test]
+    fn codex_remove_keeps_other_tables() {
+        let home = temp("codex");
+        let path = home.join("config.toml");
+        fs::write(
+            &path,
+            "model = \"x\"\n\n[mcp_servers.solarhub]\ncommand = \"s\"\nargs = [\"mcp\"]\n\n[mcp_servers.other]\ncommand = \"o\"\n",
+        )
+        .unwrap();
+        assert!(remove_codex_entry(&path).unwrap());
+        let text = fs::read_to_string(&path).unwrap();
+        assert!(!text.contains("solarhub"));
+        assert!(text.contains("[mcp_servers.other]"));
+        assert!(text.contains("model = \"x\""));
+        assert_eq!(backups(&home), 1);
+    }
+
+    #[test]
+    fn skill_goes_into_fake_home() {
+        let home = temp("skill");
+        let dir = skill_dir("claude-code", &home).unwrap();
+        let path = write_skill(&dir).unwrap();
+        assert!(path.starts_with(&home));
+        assert!(fs::read_to_string(path).unwrap().contains("solarhub agent"));
+        assert!(skill_dir("cursor", &home).is_none());
+    }
+}

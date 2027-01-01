@@ -89,6 +89,8 @@ The plugin source is in [`solar-agent-pack/cindy/`](solar-agent-pack/cindy/) (ve
 
 ## Works with every harness
 
+Agents: read [`AGENTS.md`](AGENTS.md). One entry point: `solarhub agent doctor | setup | providers | integrate | mcp` ([quick start](docs/agent-quickstart.md)).
+
 | Harness | Integration |
 |---|---|
 | **Cindy** | Plugin `solar-energy-hub` (Energy panel, charts/logs, Tuya DP controls, settings, model picker, **18 tools**) in [`solar-agent-pack/cindy/`](solar-agent-pack/cindy/) |

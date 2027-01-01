@@ -68,7 +68,7 @@ pub fn run(config_path: &Path) -> anyhow::Result<()> {
     }
 }
 
-fn load_raw(path: &Path) -> anyhow::Result<Config> {
+pub(crate) fn load_raw(path: &Path) -> anyhow::Result<Config> {
     if !path.exists() {
         return Ok(Config::default());
     }
@@ -82,7 +82,7 @@ fn load_raw(path: &Path) -> anyhow::Result<Config> {
     })
 }
 
-fn save(path: &Path, config: &Config) -> anyhow::Result<()> {
+pub(crate) fn save(path: &Path, config: &Config) -> anyhow::Result<()> {
     if let Some(parent) = path.parent()
         && !parent.as_os_str().is_empty()
     {
@@ -551,7 +551,7 @@ fn setup_ai(
     Ok(())
 }
 
-fn upsert_device(config: &mut Config, device: DeviceConfig) {
+pub(crate) fn upsert_device(config: &mut Config, device: DeviceConfig) {
     match config.devices.iter_mut().find(|d| d.id == device.id) {
         Some(existing) => *existing = device,
         None => config.devices.push(device),
@@ -636,7 +636,7 @@ pub struct EnvFile {
 }
 
 impl EnvFile {
-    fn load(path: &Path) -> anyhow::Result<Self> {
+    pub(crate) fn load(path: &Path) -> anyhow::Result<Self> {
         let lines = std::fs::read_to_string(path)
             .map(|text| text.lines().map(str::to_string).collect())
             .unwrap_or_default();
@@ -644,7 +644,7 @@ impl EnvFile {
         Ok(Self { lines })
     }
 
-    fn value(&self, key: &str) -> Option<String> {
+    pub(crate) fn value(&self, key: &str) -> Option<String> {
         let prefix = format!("{key}=");
         self.lines.iter().rev().find_map(|line| {
             line.strip_prefix(&prefix)
@@ -652,11 +652,11 @@ impl EnvFile {
         })
     }
 
-    fn has_nonempty(&self, key: &str) -> bool {
+    pub(crate) fn has_nonempty(&self, key: &str) -> bool {
         self.value(key).map(|v| !v.is_empty()).unwrap_or(false)
     }
 
-    fn set(&mut self, key: &str, value: &str) -> anyhow::Result<()> {
+    pub(crate) fn set(&mut self, key: &str, value: &str) -> anyhow::Result<()> {
         let assignment = if value.is_empty() {
             format!("{key}=")
         } else {
@@ -686,7 +686,7 @@ impl EnvFile {
         }
     }
 
-    fn save(&mut self, path: &Path) -> anyhow::Result<()> {
+    pub(crate) fn save(&mut self, path: &Path) -> anyhow::Result<()> {
         if let Some(parent) = path.parent()
             && !parent.as_os_str().is_empty()
         {
